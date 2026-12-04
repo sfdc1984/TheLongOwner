@@ -5,42 +5,42 @@ import { VIDEO_HIGHLIGHTS } from "../data/elevateData";
 
 const GALLERY_PHOTOS = [
   {
-    src: "/media/photos/elevate-side-blr.jpg",
+    src: "media/photos/elevate-side-blr.jpg",
     title: "Platinum White Pearl • Bengaluru",
     tag: "Arrival Profile",
   },
   {
-    src: "/media/photos/bonnet-sunset-idols.jpg",
+    src: "media/photos/bonnet-sunset-idols.jpg",
     title: "Dash View & Bonnet Flanks at Dusk",
     tag: "MP NH 44",
   },
   {
-    src: "/media/photos/gantry-blr-1204.jpg",
+    src: "media/photos/gantry-blr-1204.jpg",
     title: "Seoni 27 • Nagpur 154 • Bengaluru 1204",
     tag: "Milestone Gantry",
   },
   {
-    src: "/media/photos/satpura-rock-cut.jpg",
+    src: "media/photos/satpura-rock-cut.jpg",
     title: "Satpura Basalt Cut Pass",
     tag: "Central India",
   },
   {
-    src: "/media/photos/gantry-blr-654.jpg",
+    src: "media/photos/gantry-blr-654.jpg",
     title: "Bengaluru 654 km • Telangana Run",
     tag: "Southbound",
   },
   {
-    src: "/media/photos/boot-packed.jpg",
+    src: "media/photos/boot-packed.jpg",
     title: "458L Tourer Boot Packed Full",
     tag: "Practicality",
   },
   {
-    src: "/media/photos/elevate-arrival-neon.jpg",
+    src: "media/photos/elevate-arrival-neon.jpg",
     title: "02:59 AM Brigade El Dorado Arrival",
     tag: "Finale",
   },
   {
-    src: "/media/photos/diecast-garage.jpg",
+    src: "media/photos/diecast-garage.jpg",
     title: "Enthusiast Spirit • Die-Cast Garage",
     tag: "Culture",
   },

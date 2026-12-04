@@ -558,7 +558,7 @@ export function RouteDiorama() {
               <div className="grid sm:grid-cols-2 gap-4">
                 <figure className="rounded-2xl overflow-hidden border border-white/10 bg-black">
                   <img
-                    src="/media/photos/route-google-line.jpg"
+                    src="media/photos/route-google-line.jpg"
                     alt="Jalandhar to Bengaluru full route map"
                     className="w-full max-h-[60vh] object-contain mx-auto"
                   />
@@ -568,7 +568,7 @@ export function RouteDiorama() {
                 </figure>
                 <figure className="rounded-2xl overflow-hidden border border-white/10 bg-black">
                   <img
-                    src="/media/photos/route-google-pins.jpg"
+                    src="media/photos/route-google-pins.jpg"
                     alt="India pin drop coverage map"
                     className="w-full max-h-[60vh] object-contain mx-auto"
                   />

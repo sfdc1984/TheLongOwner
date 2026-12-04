@@ -14,50 +14,50 @@ const CLUSTER_SNAPS = [
     odo: "22,568 km",
     avg: "15.0 km/l",
     range: "569 km range",
-    image: "/media/photos/cluster-start.jpg",
+    image: "media/photos/cluster-start.jpg",
   },
   {
     label: "MP Highway @ 78 km/h",
     odo: "23,613 km",
     avg: "20.1 km/l",
     range: "502 km range",
-    image: "/media/photos/cluster-mp-20kmpl.jpg",
+    image: "media/photos/cluster-mp-20kmpl.jpg",
   },
   {
     label: "MP Night @ 75 km/h",
     odo: "23,835 km",
     avg: "20.0 km/l",
     range: "560 km range",
-    image: "/media/photos/cluster-night-20kmpl.jpg",
+    image: "media/photos/cluster-night-20kmpl.jpg",
   },
   {
     label: "Satpura @ 80 km/h",
     odo: "23,949 km",
     avg: "20.2 km/l",
     range: "494 km range",
-    image: "/media/photos/cluster-day-80kmh.jpg",
+    image: "media/photos/cluster-day-80kmh.jpg",
   },
   {
     label: "Sport (S) Mode @ 78 km/h",
     odo: "24,241 km",
     avg: "19.2 km/l",
     range: "579 km range",
-    image: "/media/photos/cluster-sport-mode.jpg",
+    image: "media/photos/cluster-sport-mode.jpg",
   },
   {
     label: "BLR Arrival • 03:02 AM",
     odo: "25,249 km",
     avg: "16.0 km/l",
     range: "163 km range",
-    image: "/media/photos/cluster-arrival-3am.jpg",
+    image: "media/photos/cluster-arrival-3am.jpg",
   },
 ];
 
 const APP_LOGS = [
-  { label: "Legs 06–08 (99/100 Streak)", img: "/media/photos/hc-trips-2.png" },
-  { label: "Legs 05–06 (Narsinghpur → Nirmal)", img: "/media/photos/hc-trips-3.png" },
-  { label: "Legs 02–04 (Delhi → Narsinghpur)", img: "/media/photos/hc-trips-4.png" },
-  { label: "Leg 01 (Jalandhar → Delhi)", img: "/media/photos/hc-trips-7.png" },
+  { label: "Legs 06–08 (99/100 Streak)", img: "media/photos/hc-trips-2.png" },
+  { label: "Legs 05–06 (Narsinghpur → Nirmal)", img: "media/photos/hc-trips-3.png" },
+  { label: "Legs 02–04 (Delhi → Narsinghpur)", img: "media/photos/hc-trips-4.png" },
+  { label: "Leg 01 (Jalandhar → Delhi)", img: "media/photos/hc-trips-7.png" },
 ];
 
 export function TelemetryTheater() {

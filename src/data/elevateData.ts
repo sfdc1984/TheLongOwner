@@ -131,7 +131,7 @@ export const SHOWROOM_BAYS: ShowroomBay[] = [
       "Natural knee angle avoids accelerator-ankle strain in 8h stints",
       "Tan leatherette bolstering stays supportive from 18°C Punjab mornings to 31°C Deccan afternoons",
     ],
-    image: "/media/photos/elevate-side-blr.jpg",
+    image: "media/photos/elevate-side-blr.jpg",
     studioAngleLabel: "Side Profile",
     discoveryId: "h-point",
   },
@@ -151,7 +151,7 @@ export const SHOWROOM_BAYS: ShowroomBay[] = [
       "Effortless placement through Satpura ghat curves and toll lanes",
       "Pairs cleanly with LaneWatch camera and tight urban parking bays",
     ],
-    image: "/media/photos/bonnet-golden-hour.jpg",
+    image: "media/photos/bonnet-golden-hour.jpg",
     studioAngleLabel: "Bonnet Sightline",
     discoveryId: "bonnet-flanks",
   },
@@ -171,7 +171,7 @@ export const SHOWROOM_BAYS: ShowroomBay[] = [
       "16.0 km/l honest mixed city + highway average over 4,006 km Trip A",
       "Instant Sport (S) paddle responsiveness for swift highway overtakes",
     ],
-    image: "/media/photos/cluster-mp-20kmpl.jpg",
+    image: "media/photos/cluster-mp-20kmpl.jpg",
     studioAngleLabel: "MID Telemetry",
     discoveryId: "driver-fatigue",
   },
@@ -191,7 +191,7 @@ export const SHOWROOM_BAYS: ShowroomBay[] = [
       "Planted high-speed stability on Betwa bridges & Hyderabad ORR",
       "No wallow or harsh crash over abrupt highway undulations",
     ],
-    image: "/media/photos/elevate-front.jpg",
+    image: "media/photos/elevate-front.jpg",
     studioAngleLabel: "Front Stance",
     discoveryId: "h-point",
   },
@@ -211,7 +211,7 @@ export const SHOWROOM_BAYS: ShowroomBay[] = [
       "Auto-headlights eliminate micro-decisions entering tunnels & dusk",
       "Lead-car movement alert rescues distracted bumper-to-bumper moments",
     ],
-    image: "/media/photos/elevate-arrival-neon.jpg",
+    image: "media/photos/elevate-arrival-neon.jpg",
     studioAngleLabel: "Night LEDs",
     discoveryId: "auto-headlights",
   },
@@ -231,7 +231,7 @@ export const SHOWROOM_BAYS: ShowroomBay[] = [
       "Generous rear legroom & tan leatherette cabin stays clutter-tolerant",
       "Rear AC vents & generous glasshouse keep long afternoon stretches airy",
     ],
-    image: "/media/photos/boot-packed.jpg",
+    image: "media/photos/boot-packed.jpg",
     studioAngleLabel: "458L Boot",
     discoveryId: "honda-connect-insights",
   },
@@ -241,7 +241,7 @@ export const STUDIO_ANGLES: StudioAngle[] = [
   {
     id: "side",
     label: "Side Profile",
-    image: "/media/photos/elevate-side-blr.jpg",
+    image: "media/photos/elevate-side-blr.jpg",
     caption: "Platinum White Pearl resting in Bengaluru after 2,681 km across India.",
     metric: "220 mm Ground Clearance",
     hotspots: [
@@ -290,7 +290,7 @@ export const STUDIO_ANGLES: StudioAngle[] = [
   {
     id: "front",
     label: "Front Stance",
-    image: "/media/photos/elevate-front.jpg",
+    image: "media/photos/elevate-front.jpg",
     caption: "Bold upright grille, twin-LED headlamps, and sculpted bonnet flank lines.",
     metric: "PB08FH5426 • ZX CVT",
     hotspots: [
@@ -323,7 +323,7 @@ export const STUDIO_ANGLES: StudioAngle[] = [
   {
     id: "rear",
     label: "Rear Three-Quarter",
-    image: "/media/photos/elevate-rear.jpg",
+    image: "media/photos/elevate-rear.jpg",
     caption: "Clean upright tailgate geometry maximizing usable vertical cargo space.",
     metric: "1,790 mm Width",
     hotspots: [
@@ -348,7 +348,7 @@ export const STUDIO_ANGLES: StudioAngle[] = [
   {
     id: "boot",
     label: "458L Boot Load",
-    image: "/media/photos/boot-packed.jpg",
+    image: "media/photos/boot-packed.jpg",
     caption: "Actual Jalandhar departure load — hard-shell cases + bags under the parcel shelf.",
     metric: "458 Litres Verified",
     hotspots: [
@@ -373,7 +373,7 @@ export const STUDIO_ANGLES: StudioAngle[] = [
   {
     id: "cabin",
     label: "Tan Cabin",
-    image: "/media/photos/cabin-rear-tan.jpg",
+    image: "media/photos/cabin-rear-tan.jpg",
     caption: "Tan leatherette upholstery, rear AC vents, and cross-country travel gear.",
     metric: "2,650 mm Wheelbase",
     hotspots: [
@@ -398,7 +398,7 @@ export const STUDIO_ANGLES: StudioAngle[] = [
   {
     id: "cockpit",
     label: "Cockpit POV",
-    image: "/media/photos/cockpit-cruise.jpg",
+    image: "media/photos/cockpit-cruise.jpg",
     caption: "Driver command view: 10.25-inch CarPlay nav, tactile wheel & clear flanks.",
     metric: "10.25\" Display + Honda Sensing",
     hotspots: [
@@ -423,7 +423,7 @@ export const STUDIO_ANGLES: StudioAngle[] = [
   {
     id: "night",
     label: "Night Arrival",
-    image: "/media/photos/elevate-arrival-neon.jpg",
+    image: "media/photos/elevate-arrival-neon.jpg",
     caption: "02:59 AM arrival under Brigade El Dorado lights after the 406.36 km finale.",
     metric: "99/100 Night Score",
     hotspots: [
@@ -459,9 +459,9 @@ export const ROUTE_LEGS: RouteLeg[] = [
     story:
       "Packed the 458L boot to the brim at dawn, stopped by Prestige Honda Jalandhar for a pre-trip check, and rolled south down NH 44 through crisp 18°C Punjab morning air toward Delhi.",
     elevatePro: "458L boot swallowed all luggage with rear visibility intact.",
-    photo: "/media/photos/prestige-honda-check.jpg",
-    secondaryPhoto: "/media/photos/boot-packed.jpg",
-    video: "/media/videos/yamuna-expressway.mp4",
+    photo: "media/photos/prestige-honda-check.jpg",
+    secondaryPhoto: "media/photos/boot-packed.jpg",
+    video: "media/videos/yamuna-expressway.mp4",
     videoLabel: "NH 44 North Corridor",
   },
   {
@@ -483,9 +483,9 @@ export const ROUTE_LEGS: RouteLeg[] = [
     story:
       "After two days of local NCR errands (scoring 94–100/100 in Honda Connect), the real southbound push began: Delhi traffic melting into sweeping expressway tarmac down to Gwalior by nightfall.",
     elevatePro: "Zero knee fatigue across an almost 9-hour urban-to-highway stint.",
-    photo: "/media/photos/gantry-gwalior.jpg",
-    secondaryPhoto: "/media/photos/hc-live-gwalior.png",
-    video: "/media/videos/yamuna-expressway.mp4",
+    photo: "media/photos/gantry-gwalior.jpg",
+    secondaryPhoto: "media/photos/hc-live-gwalior.png",
+    video: "media/videos/yamuna-expressway.mp4",
     videoLabel: "Expressway Cruise POV",
   },
   {
@@ -507,9 +507,9 @@ export const ROUTE_LEGS: RouteLeg[] = [
     story:
       "Cruising steady at 78–82 km/h across river bridges and rolling Vindhya foothills, the Elevate's MID locked onto 20.1 km/l with 502 km of range still showing on the tank.",
     elevatePro: "Bonnet flanks made narrow bridge & truck passes effortless.",
-    photo: "/media/photos/bonnet-mp-crest.jpg",
-    secondaryPhoto: "/media/photos/cluster-mp-20kmpl.jpg",
-    video: "/media/videos/mp-bonnet-horizon.mp4",
+    photo: "media/photos/bonnet-mp-crest.jpg",
+    secondaryPhoto: "media/photos/cluster-mp-20kmpl.jpg",
+    video: "media/videos/mp-bonnet-horizon.mp4",
     videoLabel: "Bundelkhand Horizon & Bonnet Flanks",
   },
   {
@@ -531,9 +531,9 @@ export const ROUTE_LEGS: RouteLeg[] = [
     story:
       "Fastest average speed leg of the expedition at 57.13 km/h. Captured the golden amber MP sunset over the white bonnet ridges before auto-LEDs took over into Narsinghpur.",
     elevatePro: "Crisp LED beam spread + 20.3 km/l night cluster telemetry.",
-    photo: "/media/photos/bonnet-golden-hour.jpg",
-    secondaryPhoto: "/media/photos/cluster-night-20kmpl.jpg",
-    video: "/media/videos/night-led-cruise.mp4",
+    photo: "media/photos/bonnet-golden-hour.jpg",
+    secondaryPhoto: "media/photos/cluster-night-20kmpl.jpg",
+    video: "media/videos/night-led-cruise.mp4",
     videoLabel: "Night LED Highway Cruise",
   },
   {
@@ -555,9 +555,9 @@ export const ROUTE_LEGS: RouteLeg[] = [
     story:
       "Climbing through dramatic basalt rock cuts and the elevated wildlife corridor of Pench toward Seoni and Nagpur, holding 20.2 km/l while passing the iconic 'Bengaluru 1204 km' gantry.",
     elevatePro: "Whisper-quiet CVT through elevated forest corridor & climbs.",
-    photo: "/media/photos/satpura-rock-cut.jpg",
-    secondaryPhoto: "/media/photos/gantry-blr-1204.jpg",
-    video: "/media/videos/pench-green-corridor.mp4",
+    photo: "media/photos/satpura-rock-cut.jpg",
+    secondaryPhoto: "media/photos/gantry-blr-1204.jpg",
+    video: "media/videos/pench-green-corridor.mp4",
     videoLabel: "Pench Green Corridor",
   },
   {
@@ -579,9 +579,9 @@ export const ROUTE_LEGS: RouteLeg[] = [
     story:
       "Tested Sport (S) mode responsiveness across Vidarbha stretches before settling into an effortless 72 km/h night rhythm into Nirmal, earning the first 99/100 Honda Connect score of the trip.",
     elevatePro: "First 99/100 Honda Connect score — smooth braking & pacing.",
-    photo: "/media/photos/night-led-throw.jpg",
-    secondaryPhoto: "/media/photos/cluster-sport-mode.jpg",
-    video: "/media/videos/cockpit-tan-dash.mp4",
+    photo: "media/photos/night-led-throw.jpg",
+    secondaryPhoto: "media/photos/cluster-sport-mode.jpg",
+    video: "media/videos/cockpit-tan-dash.mp4",
     videoLabel: "Cabin & Infotainment View",
   },
   {
@@ -603,9 +603,9 @@ export const ROUTE_LEGS: RouteLeg[] = [
     story:
       "Left Nirmal with a highway coffee stop, engaged Sport (S) mode at 116–120 km/h across Hyderabad's sweeping 8-lane Outer Ring Road, passed the 'Bengaluru 654 km' marker, and pushed deep into Rayalaseema by dusk.",
     elevatePro: "Planted high-speed stability in Sport mode at 116–120 km/h on Hyderabad ORR.",
-    photo: "/media/photos/hyderabad-orr.jpg",
-    secondaryPhoto: "/media/photos/gantry-blr-654.jpg",
-    video: "/media/videos/hyderabad-orr-sweep.mp4",
+    photo: "media/photos/hyderabad-orr.jpg",
+    secondaryPhoto: "media/photos/gantry-blr-654.jpg",
+    video: "media/videos/hyderabad-orr-sweep.mp4",
     videoLabel: "Hyderabad ORR Sweep • Sport Mode 116–120 km/h",
   },
   {
@@ -627,9 +627,9 @@ export const ROUTE_LEGS: RouteLeg[] = [
     story:
       "Longest single stint of the expedition — 406.36 km non-stop through the cool 22°C Deccan night past Kempegowda Airport signs, rolling under the neon archway of Brigade El Dorado at 02:59 AM with a third consecutive 99/100 score.",
     elevatePro: "Stepped out at 3:02 AM remarkably fresh after 7h 34m.",
-    photo: "/media/photos/elevate-arrival-neon.jpg",
-    secondaryPhoto: "/media/photos/cluster-arrival-3am.jpg",
-    video: "/media/videos/bangalore-2am-approach.mp4",
+    photo: "media/photos/elevate-arrival-neon.jpg",
+    secondaryPhoto: "media/photos/cluster-arrival-3am.jpg",
+    video: "media/videos/bangalore-2am-approach.mp4",
     videoLabel: "2:00 AM Bengaluru Approach",
   },
 ];
@@ -672,7 +672,7 @@ export const DISCOVERIES: DiscoveryArticle[] = [
     tryItYourself:
       "Spend 30–40 minutes in the Elevate, then drive a rival compact SUV back-to-back. Pay attention to your knees, hips, and ankle tension rather than brochure plastics.",
     evidenceTags: ["Long-distance ownership", "Ergonomics", "Nov 2026 8-leg test"],
-    photo: "/media/photos/elevate-side-blr.jpg",
+    photo: "media/photos/elevate-side-blr.jpg",
     photoCaption: "220 mm clearance paired with sedan-natural H-Point posture.",
   },
   {
@@ -712,7 +712,7 @@ export const DISCOVERIES: DiscoveryArticle[] = [
     tryItYourself:
       "Sit in the driver's seat, raise your seating position until both bonnet ridges sit cleanly in your lower peripheral view, and notice how quickly lane centering becomes instinct.",
     evidenceTags: ["Flagship Study", "Spatial Sightlines", "MP & Ghat Roads"],
-    photo: "/media/photos/bonnet-golden-hour.jpg",
+    photo: "media/photos/bonnet-golden-hour.jpg",
     photoCaption: "Sculpted Platinum White Pearl bonnet flanks framing NH 44 at golden hour.",
     isFlagship: true,
   },
@@ -753,7 +753,7 @@ export const DISCOVERIES: DiscoveryArticle[] = [
     tryItYourself:
       "Leave the stalk in AUTO for an entire dusk-to-night highway transition and note how seamlessly visibility adapts while your focus stays forward.",
     evidenceTags: ["Cognitive Load", "LED Lighting", "Night Driving"],
-    photo: "/media/photos/night-led-throw.jpg",
+    photo: "media/photos/night-led-throw.jpg",
     photoCaption: "72 km/h night cruise at 19.3 km/l with clean LED beam cut-off.",
   },
   {
@@ -793,7 +793,7 @@ export const DISCOVERIES: DiscoveryArticle[] = [
     tryItYourself:
       "Pay attention during your next long signal wait — notice how Honda tuned the delay so it never chimes prematurely if you're already releasing the brake.",
     evidenceTags: ["Honda Sensing", "Urban Commute", "ADAS Tuning"],
-    photo: "/media/photos/cockpit-cruise.jpg",
+    photo: "media/photos/cockpit-cruise.jpg",
     photoCaption: "Clean MID alerts paired with uncluttered cockpit ergonomics.",
   },
   {
@@ -833,7 +833,7 @@ export const DISCOVERIES: DiscoveryArticle[] = [
     tryItYourself:
       "Check your own shoulder tension after 3 hours on a divided highway — good ergonomics feel invisible while bad ones shout.",
     evidenceTags: ["CVT Refinement", "Endurance", "794 km Day"],
-    photo: "/media/photos/cluster-day-80kmh.jpg",
+    photo: "media/photos/cluster-day-80kmh.jpg",
     photoCaption: "80 km/h effortless cruise, 20.2 km/l average, calm low-RPM composure.",
   },
   {
@@ -873,7 +873,7 @@ export const DISCOVERIES: DiscoveryArticle[] = [
     tryItYourself:
       "Review one completed Honda Connect leg right after a long drive — spot the single harsh-brake moment and notice how anticipation fixes it next stint.",
     evidenceTags: ["Telemetry", "Honda Connect", "PB08FH5426"],
-    photo: "/media/photos/hc-trips-2.png",
+    photo: "media/photos/hc-trips-2.png",
     photoCaption: "Real Honda Connect trip logs from PB08FH5426 showing 99/100 scores.",
   },
 ];
@@ -884,8 +884,8 @@ export const VIDEO_HIGHLIGHTS: VideoHighlight[] = [
     title: "North Corridor Cruise",
     location: "Delhi – Agra – Gwalior Corridor",
     timestamp: "23 Nov 2026 • 13:22",
-    src: "/media/videos/yamuna-expressway.mp4",
-    poster: "/media/photos/gantry-gwalior.jpg",
+    src: "media/videos/yamuna-expressway.mp4",
+    poster: "media/photos/gantry-gwalior.jpg",
     caption: "Wide expressway tarmac settling into rhythm south of Delhi.",
     coords: "27.50°N, 76.86°E",
     tag: "Expressway",
@@ -895,8 +895,8 @@ export const VIDEO_HIGHLIGHTS: VideoHighlight[] = [
     title: "Bundelkhand Bonnet Horizon",
     location: "Madhya Pradesh NH 44",
     timestamp: "24 Nov 2026 • 13:19",
-    src: "/media/videos/mp-bonnet-horizon.mp4",
-    poster: "/media/photos/bonnet-mp-crest.jpg",
+    src: "media/videos/mp-bonnet-horizon.mp4",
+    poster: "media/photos/bonnet-mp-crest.jpg",
     caption: "Watch the sculpted white bonnet flanks frame open MP asphalt.",
     coords: "25.39°N, 78.49°E",
     tag: "Bonnet Flanks",
@@ -906,8 +906,8 @@ export const VIDEO_HIGHLIGHTS: VideoHighlight[] = [
     title: "River Bridge Crossing",
     location: "Bundelkhand River Span, MP",
     timestamp: "24 Nov 2026 • 14:10",
-    src: "/media/videos/betwa-bridge.mp4",
-    poster: "/media/photos/river-bridge-mp.jpg",
+    src: "media/videos/betwa-bridge.mp4",
+    poster: "media/photos/river-bridge-mp.jpg",
     caption: "Window view gliding across sparkling sunlit waters in central India.",
     coords: "25.13°N, 78.46°E",
     tag: "Scenic",
@@ -917,8 +917,8 @@ export const VIDEO_HIGHLIGHTS: VideoHighlight[] = [
     title: "79 km/h @ 20.3 km/l Live",
     location: "Sagar – Narsinghpur Push",
     timestamp: "24 Nov 2026 • 18:44",
-    src: "/media/videos/cluster-79kmh.mp4",
-    poster: "/media/photos/cluster-night-20kmpl.jpg",
+    src: "media/videos/cluster-79kmh.mp4",
+    poster: "media/photos/cluster-night-20kmpl.jpg",
     caption: "Real-time MID reading: 79 km/h, 20.3 km/l AVG, 535 km range, 1,700 RPM.",
     coords: "23.19°N, 79.10°E",
     tag: "Telemetry",
@@ -928,8 +928,8 @@ export const VIDEO_HIGHLIGHTS: VideoHighlight[] = [
     title: "Pench Green Corridor",
     location: "Seoni – Pench, MP",
     timestamp: "25 Nov 2026 • 12:54",
-    src: "/media/videos/pench-green-corridor.mp4",
-    poster: "/media/photos/satpura-rock-cut.jpg",
+    src: "media/videos/pench-green-corridor.mp4",
+    poster: "media/photos/satpura-rock-cut.jpg",
     caption: "Lush sound-barriered forest stretch skirting Pench Tiger Reserve.",
     coords: "21.78°N, 79.48°E",
     tag: "Forest Ghats",
@@ -939,8 +939,8 @@ export const VIDEO_HIGHLIGHTS: VideoHighlight[] = [
     title: "Inside the Tan Cabin",
     location: "Satpura Highway, MP",
     timestamp: "25 Nov 2026 • 11:54",
-    src: "/media/videos/cockpit-tan-dash.mp4",
-    poster: "/media/photos/cockpit-cruise.jpg",
+    src: "media/videos/cockpit-tan-dash.mp4",
+    poster: "media/photos/cockpit-cruise.jpg",
     caption: "Wide cabin view: dual-tone tan leatherette, steering ergonomics & road ahead.",
     coords: "22.38°N, 79.54°E",
     tag: "Interior",
@@ -950,8 +950,8 @@ export const VIDEO_HIGHLIGHTS: VideoHighlight[] = [
     title: "Hyderabad ORR Sweep • Sport Mode",
     location: "Outer Ring Road, Telangana",
     timestamp: "26 Nov 2026 • 14:48",
-    src: "/media/videos/hyderabad-orr-sweep.mp4",
-    poster: "/media/photos/hyderabad-orr.jpg",
+    src: "media/videos/hyderabad-orr-sweep.mp4",
+    poster: "media/photos/hyderabad-orr.jpg",
     caption: "Sweeping 8-lane expressway curves in Sport (S) mode at 116–120 km/h — rock-solid chassis composure.",
     coords: "17.52°N, 78.39°E",
     tag: "Sport Mode • 116–120 km/h",
@@ -961,8 +961,8 @@ export const VIDEO_HIGHLIGHTS: VideoHighlight[] = [
     title: "02:08 AM Bengaluru Approach",
     location: "Devanahalli – Yelahanka NH 44",
     timestamp: "27 Nov 2026 • 02:08",
-    src: "/media/videos/bangalore-2am-approach.mp4",
-    poster: "/media/photos/blr-airport-sign.jpg",
+    src: "media/videos/bangalore-2am-approach.mp4",
+    poster: "media/photos/blr-airport-sign.jpg",
     caption: "Final midnight sprint under Bengaluru airport approach lights after 2,500+ km.",
     coords: "13.46°N, 77.72°E",
     tag: "Finale",
