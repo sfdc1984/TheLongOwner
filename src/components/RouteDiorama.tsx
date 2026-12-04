@@ -1,0 +1,586 @@
+import { useEffect, useRef, useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import {
+  Play,
+  Pause,
+  Volume2,
+  VolumeX,
+  MapPin,
+  Gauge,
+  Clock,
+  Award,
+  Layers,
+  ChevronRight,
+  ChevronLeft,
+  Film,
+  Image as ImageIcon,
+  Check,
+  Move,
+  Globe2,
+  Map as MapIcon,
+  X,
+} from "lucide-react";
+import { ROUTE_LEGS, RouteLeg } from "../data/elevateData";
+import { NH44ThreeScene } from "./NH44ThreeScene";
+
+function playCheckpointChime(ctx: AudioContext | null) {
+  if (!ctx) return;
+  try {
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(523.25, now);
+    osc.frequency.exponentialRampToValueAtTime(783.99, now + 0.14);
+    gain.gain.setValueAtTime(0.05, now);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.35);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.36);
+  } catch {
+    // ignore audio context restrictions
+  }
+}
+
+export function RouteDiorama() {
+  const [activeIdx, setActiveIdx] = useState(0);
+  const [is3D, setIs3D] = useState(true);
+  const [overviewMode, setOverviewMode] = useState(false);
+  const [showGpsModal, setShowGpsModal] = useState(false);
+  const [autoPlay, setAutoPlay] = useState(false);
+  const [showVideo, setShowVideo] = useState(false);
+  const [soundOn, setSoundOn] = useState(false);
+  const [visited, setVisited] = useState<Record<string, boolean>>({
+    "leg-1": true,
+  });
+
+  const audioCtxRef = useRef<AudioContext | null>(null);
+  const humGainRef = useRef<GainNode | null>(null);
+
+  const activeLeg: RouteLeg = ROUTE_LEGS[activeIdx];
+  const visitedCount = Object.keys(visited).length;
+
+  const selectLeg = (idx: number) => {
+    const leg = ROUTE_LEGS[idx];
+    setActiveIdx(idx);
+    setShowVideo(false);
+    setVisited((prev) => ({ ...prev, [leg.id]: true }));
+    if (soundOn) playCheckpointChime(audioCtxRef.current);
+  };
+
+  useEffect(() => {
+    if (!autoPlay) return;
+    const timer = window.setInterval(() => {
+      setActiveIdx((prev) => {
+        const next = (prev + 1) % ROUTE_LEGS.length;
+        const leg = ROUTE_LEGS[next];
+        setVisited((v) => ({ ...v, [leg.id]: true }));
+        setShowVideo(false);
+        return next;
+      });
+    }, 4800);
+    return () => window.clearInterval(timer);
+  }, [autoPlay]);
+
+  const toggleSound = () => {
+    if (!soundOn) {
+      try {
+        const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+        if (!audioCtxRef.current) {
+          const ctx = new Ctx();
+          const osc = ctx.createOscillator();
+          const filter = ctx.createBiquadFilter();
+          const gain = ctx.createGain();
+          osc.type = "triangle";
+          osc.frequency.value = 68;
+          filter.type = "lowpass";
+          filter.frequency.value = 140;
+          gain.gain.value = 0.025;
+          osc.connect(filter);
+          filter.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start();
+          audioCtxRef.current = ctx;
+          humGainRef.current = gain;
+        } else {
+          audioCtxRef.current.resume();
+          if (humGainRef.current) humGainRef.current.gain.value = 0.025;
+        }
+        playCheckpointChime(audioCtxRef.current);
+        setSoundOn(true);
+      } catch {
+        setSoundOn(false);
+      }
+    } else {
+      if (humGainRef.current) humGainRef.current.gain.value = 0;
+      setSoundOn(false);
+    }
+  };
+
+  useEffect(() => {
+    return () => {
+      audioCtxRef.current?.close().catch(() => {});
+    };
+  }, []);
+
+  return (
+    <section id="expedition" className="relative py-20 sm:py-28 bg-[#090d14] border-t border-white/10">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-8">
+        {/* Section Header */}
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+          <div className="space-y-2 max-w-2xl">
+            <div className="text-xs font-mono uppercase tracking-[0.2em] text-[#e4b04a]">
+              Nov 2026 Grand Expedition • Interactive Corridor Diorama
+            </div>
+            <h2 className="font-serif text-4xl sm:text-5xl font-semibold text-white tracking-tight">
+              Jalandhar → Bengaluru on NH 44
+            </h2>
+            <p className="text-sm sm:text-base text-[#a9b6c7] leading-relaxed">
+              Seven days, eight documented highway stints, and{" "}
+              <span className="text-white font-medium">2,563.14 km</span> of cross-country
+              tarmac logged via Honda Connect (<span className="font-mono text-white">PB08FH5426</span>). Click any waypoint or launch Auto-Drive
+              to watch the Elevate travel south across India.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => setAutoPlay((v) => !v)}
+              className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
+                autoPlay
+                  ? "bg-[#d93829] text-white shadow-lg shadow-red-900/30"
+                  : "bg-[#e4b04a] text-[#07090d] hover:bg-[#f2c365]"
+              }`}
+            >
+              {autoPlay ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+              <span>{autoPlay ? "Pause Expedition" : "Auto-Drive Route"}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setOverviewMode((v) => !v)}
+              className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-full border text-xs font-semibold transition-colors cursor-pointer ${
+                overviewMode
+                  ? "bg-white text-[#07090d] border-white"
+                  : "bg-white/5 border-white/15 text-white hover:bg-white/10"
+              }`}
+            >
+              <Globe2 className="w-3.5 h-3.5 text-[#e4b04a]" />
+              <span>{overviewMode ? "Zoom to Leg" : "Full India Overview"}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setShowGpsModal(true)}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-white/5 border border-white/15 text-xs font-semibold text-white hover:bg-white/10 transition-colors cursor-pointer"
+            >
+              <MapIcon className="w-3.5 h-3.5 text-[#58a6ff]" />
+              <span>GPS Track Proof</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setIs3D((v) => !v)}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-white/5 border border-white/15 text-xs font-semibold text-white hover:bg-white/10 transition-colors cursor-pointer"
+            >
+              <Layers className="w-3.5 h-3.5 text-[#e4b04a]" />
+              <span>{is3D ? "3D Diorama On" : "2D Survey Grid"}</span>
+            </button>
+          </div>
+        </div>
+
+        {/* 7-State All-India Corridor Spine */}
+        <div className="rounded-2xl bg-[#11161f] border border-white/10 px-4 py-3 flex items-center justify-between gap-3 overflow-x-auto">
+          {[
+            { state: "Punjab", city: "Jalandhar", leg: 0 },
+            { state: "Delhi NCR", city: "New Delhi", leg: 1 },
+            { state: "Chambal", city: "Gwalior", leg: 2 },
+            { state: "Vindhya", city: "Sagar", leg: 3 },
+            { state: "Satpura", city: "Narsinghpur", leg: 4 },
+            { state: "Vidarbha", city: "Pench/MH", leg: 5 },
+            { state: "Deccan", city: "Nirmal/HYD", leg: 6 },
+            { state: "Karnataka", city: "Bengaluru", leg: 7 },
+          ].map((stop, idx) => {
+            const isCurrent = idx === activeIdx;
+            const isReached = idx <= activeIdx;
+            return (
+              <button
+                key={stop.city}
+                type="button"
+                onClick={() => {
+                  setOverviewMode(false);
+                  selectLeg(stop.leg);
+                }}
+                className="flex items-center gap-2 shrink-0 group cursor-pointer"
+              >
+                <span
+                  className={`w-2.5 h-2.5 rounded-full transition-all ${
+                    isCurrent
+                      ? "bg-[#ffd100] scale-125 shadow-[0_0_10px_#ffd100]"
+                      : isReached
+                      ? "bg-[#e4b04a]"
+                      : "bg-white/20"
+                  }`}
+                />
+                <div className="text-left leading-tight">
+                  <div
+                    className={`text-[10px] font-mono uppercase ${
+                      isCurrent ? "text-[#ffd100]" : "text-[#7f8d9e]"
+                    }`}
+                  >
+                    {stop.state}
+                  </div>
+                  <div
+                    className={`text-xs font-semibold ${
+                      isCurrent
+                        ? "text-white"
+                        : "text-white/70 group-hover:text-white"
+                    }`}
+                  >
+                    {stop.city}
+                  </div>
+                </div>
+                {idx < 7 && (
+                  <span
+                    className={`hidden md:block w-5 h-[1px] ml-1 ${
+                      idx < activeIdx ? "bg-[#e4b04a]" : "bg-white/15"
+                    }`}
+                  />
+                )}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Route 66-Inspired Interactive Diorama Frame */}
+        <div className="rounded-3xl overflow-hidden border border-white/15 shadow-[0_32px_100px_rgba(0,0,0,0.7)] bg-[#141a15]">
+          {/* Persistent Cream Top HUD Bar (Expedia Route 66 homage) */}
+          <div className="bg-[#f6f0dc] text-[#1f1c14] px-4 sm:px-6 py-3 border-b border-black/10 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3 text-xs font-bold tracking-tight">
+              <span className="text-[#0c3c78]">TheLongOwner</span>
+              <span className="opacity-30">|</span>
+              <span className="px-2 py-0.5 rounded bg-[#1f1c14] text-[#ffd100] font-mono text-[10px]">
+                NH 44
+              </span>
+            </div>
+
+            <div className="flex items-center gap-2.5">
+              <span className="font-serif italic text-base sm:text-lg font-semibold">
+                7 Days
+              </span>
+              <span className="inline-flex items-center justify-center px-2 py-0.5 rounded-md border-2 border-[#1f1c14] bg-white font-mono text-[10px] font-bold leading-none">
+                NH44
+              </span>
+              <span className="font-serif italic text-base sm:text-lg font-semibold">
+                2,681 km
+              </span>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <div className="hidden sm:flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/5 text-[11px] font-mono font-semibold">
+                <span>LEG {activeIdx + 1}/8</span>
+              </div>
+              <div className="px-3 py-1.5 rounded-md bg-[#ffd100] text-[#1f1c14] font-mono text-[11px] font-bold tracking-wide shadow-xs">
+                CHECKPOINTS {visitedCount}/8
+              </div>
+            </div>
+          </div>
+
+          {/* Main Diorama Canvas + Diegetic Popup Split */}
+          <div className="relative grid lg:grid-cols-12 min-h-[580px] bg-[#161d18]">
+            {/* Left / Center Real Three.js 3D Tilt-Shift Terrain World */}
+            <div className="lg:col-span-7 relative overflow-hidden min-h-[420px] sm:min-h-[560px]">
+              {/* Tilt-shift depth-of-field soft edge vignette */}
+              <div className="pointer-events-none absolute inset-x-0 top-0 h-14 bg-gradient-to-b from-[#161d18]/80 to-transparent z-20" />
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#161d18]/90 to-transparent z-20" />
+
+              {/* Top-left floating active waypoint + drag hint */}
+              <div className="pointer-events-none absolute top-4 left-4 right-4 z-30 flex flex-wrap items-center justify-between gap-2">
+                <div className="px-3.5 py-1.5 rounded-full bg-black/70 backdrop-blur-md border border-[#ffd100]/40 text-xs font-semibold text-white flex items-center gap-2">
+                  <span className="w-2 h-2 rounded-full bg-[#ffd100] animate-pulse" />
+                  <span>
+                    {activeLeg.from} → {activeLeg.to}
+                  </span>
+                </div>
+                <div className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/60 backdrop-blur-md border border-white/10 text-[10px] font-mono text-white/75">
+                  <Move className="w-3 h-3 text-[#ffd100]" />
+                  <span>DRAG TO ORBIT • CLICK BEACONS</span>
+                </div>
+              </div>
+
+              <NH44ThreeScene
+                activeIdx={activeIdx}
+                is3D={is3D}
+                overviewMode={overviewMode}
+                onSelectLeg={(idx) => {
+                  setOverviewMode(false);
+                  selectLeg(idx);
+                }}
+              />
+
+              {/* Bottom-left Sound Toggle (Route 66 homage) */}
+              <button
+                type="button"
+                onClick={toggleSound}
+                className="absolute bottom-4 left-4 z-30 inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-[#f6f0dc]/90 text-[#1f1c14] text-xs font-semibold shadow-lg hover:bg-[#f6f0dc] transition-colors cursor-pointer"
+              >
+                {soundOn ? (
+                  <Volume2 className="w-3.5 h-3.5 text-[#d93829]" />
+                ) : (
+                  <VolumeX className="w-3.5 h-3.5" />
+                )}
+                <span className="uppercase tracking-wider text-[10px]">
+                  {soundOn ? "Sound On" : "Turn On Sound"}
+                </span>
+              </button>
+
+              {/* Step Controls bottom-right of map */}
+              <div className="absolute bottom-4 right-4 z-30 flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() =>
+                    selectLeg((activeIdx - 1 + ROUTE_LEGS.length) % ROUTE_LEGS.length)
+                  }
+                  aria-label="Previous leg"
+                  className="p-2 rounded-full bg-black/65 text-white border border-white/15 hover:bg-black cursor-pointer"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => selectLeg((activeIdx + 1) % ROUTE_LEGS.length)}
+                  aria-label="Next leg"
+                  className="p-2 rounded-full bg-black/65 text-white border border-white/15 hover:bg-black cursor-pointer"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            {/* Right Diegetic Cream Landmark Story Card (Route 66 Hertz Card inspired) */}
+            <div className="lg:col-span-5 bg-[#12171f]/95 border-t lg:border-t-0 lg:border-l border-white/10 p-5 sm:p-6 flex flex-col justify-between gap-5">
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={activeLeg.id}
+                  initial={{ opacity: 0, x: 14 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: -10 }}
+                  transition={{ duration: 0.32 }}
+                  className="space-y-4"
+                >
+                  {/* Warm Cream Diegetic Landmark Card */}
+                  <div className="rounded-2xl overflow-hidden bg-[#f6f0dc] text-[#1f1c14] shadow-xl border border-black/10">
+                    <div className="relative aspect-[16/9] bg-black">
+                      {showVideo && activeLeg.video ? (
+                        <video
+                          key={activeLeg.video}
+                          src={activeLeg.video}
+                          poster={activeLeg.photo}
+                          controls
+                          autoPlay
+                          muted
+                          playsInline
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <img
+                          src={activeLeg.photo}
+                          alt={activeLeg.landmarkTitle}
+                          className="w-full h-full object-cover"
+                        />
+                      )}
+
+                      <div className="absolute top-3 left-3 px-2.5 py-1 rounded bg-[#1f1c14]/85 text-[#ffd100] font-mono text-[10px] font-bold">
+                        {activeLeg.landmarkBadge}
+                      </div>
+
+                      {activeLeg.video && (
+                        <button
+                          type="button"
+                          onClick={() => setShowVideo((v) => !v)}
+                          className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#1f1c14]/90 text-white text-[11px] font-semibold hover:bg-black transition-colors cursor-pointer"
+                        >
+                          {showVideo ? (
+                            <>
+                              <ImageIcon className="w-3.5 h-3.5 text-[#ffd100]" />
+                              <span>View Photo</span>
+                            </>
+                          ) : (
+                            <>
+                              <Film className="w-3.5 h-3.5 text-[#ffd100]" />
+                              <span>Play Road Clip</span>
+                            </>
+                          )}
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="p-4 space-y-2">
+                      <div className="flex items-center justify-between text-[11px] font-mono text-[#6a5c43]">
+                        <span>{activeLeg.dateRange}</span>
+                        <span>
+                          {activeLeg.coords.lat.toFixed(2)}°N,{" "}
+                          {activeLeg.coords.lon.toFixed(2)}°E
+                        </span>
+                      </div>
+
+                      <h3 className="text-lg font-bold leading-snug text-[#1f1c14]">
+                        {activeLeg.from} → {activeLeg.to}
+                      </h3>
+                      <p className="text-xs sm:text-sm text-[#3d3629] leading-relaxed">
+                        {activeLeg.story}
+                      </p>
+
+                      <div className="pt-2 border-t border-black/10 flex items-center justify-between text-xs font-semibold text-[#8c5209]">
+                        <span>Elevate Pro: {activeLeg.elevatePro}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Honda Connect Leg Telemetry Grid */}
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    <div className="rounded-xl bg-white/[0.04] border border-white/10 p-3">
+                      <div className="flex items-center gap-1 text-[10px] text-[#9eaab6] uppercase">
+                        <MapPin className="w-3 h-3 text-[#e4b04a]" />
+                        <span>Distance</span>
+                      </div>
+                      <div className="text-base font-bold text-white mt-1 tabular-nums">
+                        {activeLeg.distanceKm} km
+                      </div>
+                    </div>
+
+                    <div className="rounded-xl bg-white/[0.04] border border-white/10 p-3">
+                      <div className="flex items-center gap-1 text-[10px] text-[#9eaab6] uppercase">
+                        <Gauge className="w-3 h-3 text-[#58a6ff]" />
+                        <span>Avg Speed</span>
+                      </div>
+                      <div className="text-base font-bold text-white mt-1 tabular-nums">
+                        {activeLeg.avgSpeedKmh} km/h
+                      </div>
+                    </div>
+
+                    <div className="rounded-xl bg-white/[0.04] border border-white/10 p-3">
+                      <div className="flex items-center gap-1 text-[10px] text-[#9eaab6] uppercase">
+                        <Clock className="w-3 h-3 text-[#34A853]" />
+                        <span>Duration</span>
+                      </div>
+                      <div className="text-base font-bold text-white mt-1 tabular-nums">
+                        {activeLeg.duration}
+                      </div>
+                    </div>
+
+                    <div className="rounded-xl bg-white/[0.04] border border-white/10 p-3">
+                      <div className="flex items-center gap-1 text-[10px] text-[#9eaab6] uppercase">
+                        <Award className="w-3 h-3 text-[#ffd100]" />
+                        <span>Score</span>
+                      </div>
+                      <div className="text-base font-bold text-[#ffd100] mt-1 tabular-nums">
+                        {activeLeg.driveScore} / 100
+                      </div>
+                    </div>
+                  </div>
+                </motion.div>
+              </AnimatePresence>
+
+              {/* 8-Leg Quick Switcher Timeline */}
+              <div className="space-y-2 pt-2 border-t border-white/10">
+                <div className="flex items-center justify-between text-[11px] font-mono text-[#9eaab6]">
+                  <span>SELECT HIGHWAY LEG</span>
+                  <span>{activeLeg.odometerHint}</span>
+                </div>
+                <div className="grid grid-cols-4 sm:grid-cols-8 gap-1.5">
+                  {ROUTE_LEGS.map((l, idx) => {
+                    const active = idx === activeIdx;
+                    const done = Boolean(visited[l.id]);
+                    return (
+                      <button
+                        key={l.id}
+                        type="button"
+                        onClick={() => selectLeg(idx)}
+                        className={`py-2 px-1 rounded-lg text-[11px] font-mono font-bold transition-all cursor-pointer flex flex-col items-center gap-0.5 ${
+                          active
+                            ? "bg-[#ffd100] text-[#1f1c14] shadow-md"
+                            : done
+                            ? "bg-white/10 text-white hover:bg-white/15"
+                            : "bg-white/[0.03] text-white/50 hover:bg-white/10"
+                        }`}
+                      >
+                        <span>0{idx + 1}</span>
+                        {done && !active && <Check className="w-2.5 h-2.5 text-[#e4b04a]" />}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Verified All-India GPS Track Modal */}
+      <AnimatePresence>
+        {showGpsModal && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setShowGpsModal(false)}
+            className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4"
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.96, y: 12 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96 }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-4xl rounded-3xl bg-[#11161f] border border-white/15 p-5 sm:p-7 space-y-5 shadow-2xl"
+            >
+              <div className="flex items-center justify-between gap-4">
+                <div>
+                  <div className="text-xs font-mono uppercase tracking-wider text-[#e4b04a]">
+                    Real Navigation & Ownership Map Logs
+                  </div>
+                  <h3 className="text-xl font-semibold text-white mt-0.5">
+                    Jalandhar → Bengaluru All-India GPS Track (PB08FH5426)
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowGpsModal(false)}
+                  className="p-2 rounded-full bg-white/5 hover:bg-white/15 text-white cursor-pointer"
+                  aria-label="Close GPS proof"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="grid sm:grid-cols-2 gap-4">
+                <figure className="rounded-2xl overflow-hidden border border-white/10 bg-black">
+                  <img
+                    src="media/photos/route-google-line.jpg"
+                    alt="Jalandhar to Bengaluru full route map"
+                    className="w-full max-h-[60vh] object-contain mx-auto"
+                  />
+                  <figcaption className="px-4 py-2.5 bg-[#0b1016] text-xs text-[#9eaab6]">
+                    Planned & driven 2,681 km NH 44 cross-country corridor from Punjab to Karnataka.
+                  </figcaption>
+                </figure>
+                <figure className="rounded-2xl overflow-hidden border border-white/10 bg-black">
+                  <img
+                    src="media/photos/route-google-pins.jpg"
+                    alt="India pin drop coverage map"
+                    className="w-full max-h-[60vh] object-contain mx-auto"
+                  />
+                  <figcaption className="px-4 py-2.5 bg-[#0b1016] text-xs text-[#9eaab6]">
+                    Cumulative all-India exploration pins alongside the Nov 2026 central spine.
+                  </figcaption>
+                </figure>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </section>
+  );
+}

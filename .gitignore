@@ -1,0 +1,6 @@
+node_modules
+dist
+.DS_Store
+Nov 2026
+*.local
+tsconfig.tsbuildinfo
