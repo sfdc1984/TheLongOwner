@@ -644,7 +644,7 @@ export const DISCOVERIES: DiscoveryArticle[] = [
       "Understanding the H-Point — an engineering decision you feel long before you know its name.",
     cardSummary:
       "Why the Elevate feels natural over 400 km stints despite 220 mm SUV ground clearance.",
-    readTime: "6 min read",
+    readTime: "2 min read",
     odometerContext: "Validated over 25,249 km",
     insightQuote:
       "The H-Point isn't something you notice after five minutes. It's something your body notices after five hours.",
@@ -684,7 +684,7 @@ export const DISCOVERIES: DiscoveryArticle[] = [
       "Two raised lines on the bonnet quietly became my primary reference points during highway passes, mountain roads, and tight parking manoeuvres.",
     cardSummary:
       "Subtle body lines that make judging the vehicle's width surprisingly intuitive.",
-    readTime: "8 min read",
+    readTime: "2 min read",
     odometerContext: "16,445 km → 25,249 km",
     insightQuote:
       "You don't calculate the width of your car. You feel it — and the bonnet flanks are quietly teaching you where the edges are.",
@@ -725,7 +725,7 @@ export const DISCOVERIES: DiscoveryArticle[] = [
       "I used to think auto headlights were a mere convenience feature. Shaded ghats and dusk expressways changed my mind.",
     cardSummary:
       "Reducing driver workload without adding unnecessary dashboard complexity.",
-    readTime: "5 min read",
+    readTime: "1 min read",
     odometerContext: "Verified across MP & Telangana dusk legs",
     insightQuote:
       "The best feature is often the one you stop noticing — because it quietly did its job before you even asked.",
@@ -765,7 +765,7 @@ export const DISCOVERIES: DiscoveryArticle[] = [
       "A small Honda Sensing traffic-jam alert that becomes genuinely useful in daily commuting.",
     cardSummary:
       "Why Lead Car Departure Notification only seems to fire during real distraction.",
-    readTime: "5 min read",
+    readTime: "1 min read",
     odometerContext: "Bengaluru & Delhi urban grids",
     insightQuote:
       "This isn't a feature for the highway. It's a feature for the ten seconds your mind wanders in a traffic jam.",
@@ -805,7 +805,7 @@ export const DISCOVERIES: DiscoveryArticle[] = [
       "No single spec-sheet bullet explains it. A quiet stack of small engineering choices does.",
     cardSummary:
       "How H-Point posture, bonnet visibility, and smooth CVT delivery compound to cut fatigue.",
-    readTime: "7 min read",
+    readTime: "2 min read",
     odometerContext: "2,681 km in 7 days",
     insightQuote:
       "Fatigue isn't caused by one bad decision. It's prevented by a dozen good ones you never notice.",
@@ -845,7 +845,7 @@ export const DISCOVERIES: DiscoveryArticle[] = [
       "Honda Connect isn't a scoreboard to boast about. Treated properly, it's an instrument.",
     cardSummary:
       "Using real telematics data across 35+ trips to validate smoothness, economy, and safety.",
-    readTime: "6 min read",
+    readTime: "1 min read",
     odometerContext: "98 Overall • 99 Economy • 99 Safety",
     insightQuote:
       "When the car grades every harsh brake and corner, you naturally evolve into a smoother, safer, higher-mileage driver.",
