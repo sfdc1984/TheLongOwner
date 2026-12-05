@@ -86,9 +86,11 @@ export function DriveLabSection({ selectedId, onSelectId }: DriveLabSectionProps
                 <img
                   src={item.photo}
                   alt={item.title}
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                  className={`w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ${
+                    item.id === "bonnet-flanks" ? "object-bottom" : "object-center"
+                  }`}
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#141b24] via-transparent to-transparent" />
+                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#141b24]/45 via-transparent to-transparent" />
                 <div className="absolute top-3.5 left-3.5 flex items-center gap-2">
                   <span className="px-2.5 py-1 rounded-full bg-black/70 backdrop-blur-md border border-white/10 font-mono text-[11px] text-[#e4b04a]">
                     DISCOVERY {item.number}
@@ -210,7 +212,9 @@ export function DriveLabSection({ selectedId, onSelectId }: DriveLabSectionProps
                   <img
                     src={activeArticle.photo}
                     alt={activeArticle.title}
-                    className="w-full max-h-[420px] object-cover"
+                    className={`w-full max-h-[460px] object-cover ${
+                      activeArticle.id === "bonnet-flanks" ? "object-bottom" : "object-center"
+                    }`}
                   />
                   <figcaption className="px-4 py-2.5 bg-[#141b24] text-xs text-[#9eaab6]">
                     {activeArticle.photoCaption}

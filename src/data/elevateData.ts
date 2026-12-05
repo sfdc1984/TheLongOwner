@@ -151,7 +151,7 @@ export const SHOWROOM_BAYS: ShowroomBay[] = [
       "Effortless placement through Satpura ghat curves and toll lanes",
       "Pairs cleanly with LaneWatch camera and tight urban parking bays",
     ],
-    image: "media/photos/bonnet-golden-hour.jpg",
+    image: "media/photos/telangana-expressway.jpg",
     studioAngleLabel: "Bonnet Sightline",
     discoveryId: "bonnet-flanks",
   },
@@ -712,8 +712,8 @@ export const DISCOVERIES: DiscoveryArticle[] = [
     tryItYourself:
       "Sit in the driver's seat, raise your seating position until both bonnet ridges sit cleanly in your lower peripheral view, and notice how quickly lane centering becomes instinct.",
     evidenceTags: ["Flagship Study", "Spatial Sightlines", "MP & Ghat Roads"],
-    photo: "media/photos/bonnet-golden-hour.jpg",
-    photoCaption: "Sculpted Platinum White Pearl bonnet flanks framing NH 44 at golden hour.",
+    photo: "media/photos/telangana-expressway.jpg",
+    photoCaption: "Both sculpted Platinum White Pearl bonnet flanks cleanly framing the highway lanes ahead.",
     isFlagship: true,
   },
   {

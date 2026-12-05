@@ -174,13 +174,15 @@ export function ShowroomHero({
                           transition={{ duration: 1.05, ease: [0.22, 1, 0.36, 1] }}
                           className="pointer-events-none absolute inset-y-0 w-1/3 z-20 bg-gradient-to-r from-transparent via-[#ffd100]/25 to-transparent -skew-x-12"
                         />
-                        <div className="aspect-[16/10] w-full overflow-hidden relative">
+                        <div className="aspect-[16/9] w-full overflow-hidden relative">
                           <img
                             src={bay.image}
                             alt={bay.title}
-                            className="w-full h-full object-cover"
+                            className={`w-full h-full object-cover ${
+                              bay.id === "bay-02" ? "object-bottom" : "object-center"
+                            }`}
                           />
-                          <div className="absolute inset-0 bg-gradient-to-t from-[#07090d] via-[#07090d]/25 to-transparent" />
+                          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#07090d]/45 via-transparent to-transparent" />
 
                           {/* Bay Badge top-left */}
                           <div className="absolute top-3 left-3 sm:top-4 sm:left-4 flex items-center gap-2">
@@ -207,9 +209,9 @@ export function ShowroomHero({
                           </div>
                         </div>
 
-                        {/* Glassmorphic Bay Card (stacked on mobile, overlay on sm+, hidden in Full Car View) */}
+                        {/* Unobstructed Bay Details Strip docked cleanly below the photo */}
                         {!cleanPhotoView && (
-                          <div className="sm:absolute sm:inset-x-4 sm:bottom-4 p-4 sm:p-5 sm:rounded-2xl bg-[#0b1018]/92 sm:bg-[#0b1018]/85 sm:backdrop-blur-xl border-t sm:border border-white/15 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                          <div className="p-4 sm:p-5 bg-[#0b1018]/95 border-t border-white/12 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                             <div className="space-y-1.5 max-w-lg">
                               <div className="text-[11px] font-mono uppercase tracking-[0.16em] text-[#e4b04a]">
                                 Why Owners Love It • {bay.title}
