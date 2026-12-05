@@ -38,6 +38,64 @@ function toWorld(mapX: number, mapY: number): THREE.Vector3 {
   return new THREE.Vector3(x, y, z);
 }
 
+function createCityLabelSprite(text: string): THREE.Sprite {
+  const canvas = document.createElement("canvas");
+  canvas.width = 256;
+  canvas.height = 64;
+  const ctx = canvas.getContext("2d")!;
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = "rgba(11, 16, 24, 0.88)";
+  ctx.strokeStyle = "rgba(228, 176, 74, 0.75)";
+  ctx.lineWidth = 3;
+  const r = 18;
+  const x = 16;
+  const y = 10;
+  const w = 224;
+  const h = 44;
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = "#f8fafc";
+  ctx.font = "700 22px Inter, system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(text, canvas.width / 2, canvas.height / 2 + 1);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.needsUpdate = true;
+  const mat = new THREE.SpriteMaterial({
+    map: tex,
+    transparent: true,
+    depthTest: false,
+  });
+  const sprite = new THREE.Sprite(mat);
+  sprite.scale.set(1.55, 0.39, 1);
+  return sprite;
+}
+
+const LEG_LIGHTING = [
+  { sky: 0x161f19, sun: 0xfff1c9, sunInt: 1.85, ambInt: 0.95, beam: 0.04 }, // Leg 1: PB morning
+  { sky: 0x1b1b1d, sun: 0xffcf99, sunInt: 1.45, ambInt: 0.78, beam: 0.22 }, // Leg 2: Delhi->Gwalior dusk
+  { sky: 0x18211a, sun: 0xfff1c9, sunInt: 1.9, ambInt: 0.95, beam: 0.04 },  // Leg 3: MP day
+  { sky: 0x241716, sun: 0xff9e5e, sunInt: 1.25, ambInt: 0.68, beam: 0.36 }, // Leg 4: Golden hour -> dusk
+  { sky: 0x15221a, sun: 0xfff1c9, sunInt: 1.85, ambInt: 0.95, beam: 0.04 }, // Leg 5: Pench day
+  { sky: 0x090d16, sun: 0x93c5fd, sunInt: 0.55, ambInt: 0.45, beam: 0.56 }, // Leg 6: Nirmal night
+  { sky: 0x19211b, sun: 0xfff1c9, sunInt: 1.88, ambInt: 0.92, beam: 0.04 }, // Leg 7: Hyd ORR day
+  { sky: 0x060912, sun: 0x93c5fd, sunInt: 0.48, ambInt: 0.42, beam: 0.62 }, // Leg 8: BLR 02:59 AM midnight
+];
+
 export function NH44ThreeScene({
   activeIdx,
   is3D,
@@ -219,8 +277,9 @@ export function NH44ThreeScene({
     const roadMesh = new THREE.Mesh(tubeGeo, tubeMat);
     scene.add(roadMesh);
 
-    // Interactive Waypoint Beacons
+    // Interactive Waypoint Beacons + Floating City Sprite Labels
     const beacons: THREE.Mesh[] = [];
+    const citySprites: THREE.Sprite[] = [];
     const beaconGeo = new THREE.CylinderGeometry(0.22, 0.28, 0.16, 16);
     wayVectors.forEach((v, idx) => {
       const mat = new THREE.MeshStandardMaterial({
@@ -235,7 +294,44 @@ export function NH44ThreeScene({
       mesh.castShadow = true;
       scene.add(mesh);
       beacons.push(mesh);
+
+      const cityName =
+        idx === ROUTE_LEGS.length - 1
+          ? "Bengaluru"
+          : ROUTE_LEGS[idx].from.split(",")[0].replace(" (Munirka)", "").replace(" Corridor", "");
+      const sprite = createCityLabelSprite(cityName);
+      sprite.position.set(v.x, v.y + 0.68, v.z);
+      scene.add(sprite);
+      citySprites.push(sprite);
     });
+
+    // Miniature Green NH 44 Overhead Highway Gantries straddling the 3D road
+    const pillarMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.5, roughness: 0.4 });
+    const gantryBoardMat = new THREE.MeshStandardMaterial({
+      color: 0x15803d,
+      emissive: 0x052e16,
+      emissiveIntensity: 0.25,
+      roughness: 0.5,
+    });
+    const shieldMat = new THREE.MeshBasicMaterial({ color: 0xffd100 });
+    for (const t of [0.24, 0.58, 0.84]) {
+      const gp = curve.getPointAt(t);
+      const ga = curve.getPointAt(Math.min(0.999, t + 0.02));
+      const gantry = new THREE.Group();
+      const postL = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.035, 0.72, 6), pillarMat);
+      postL.position.set(-0.46, 0.36, 0);
+      const postR = postL.clone();
+      postR.position.x = 0.46;
+      const board = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.24, 0.05), gantryBoardMat);
+      board.position.set(0, 0.66, 0);
+      board.castShadow = true;
+      const shield = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.12, 0.06), shieldMat);
+      shield.position.set(0.28, 0.66, 0);
+      gantry.add(postL, postR, board, shield);
+      gantry.position.copy(gp);
+      gantry.lookAt(ga);
+      scene.add(gantry);
+    }
 
     // Stylized 3D Platinum White Pearl Honda Elevate SUV
     const carGroup = new THREE.Group();
@@ -267,6 +363,22 @@ export function NH44ThreeScene({
     const hlR = hlL.clone();
     hlR.position.x = 0.13;
 
+    // Twin LED Headlight Cones projecting forward during dusk & night legs
+    const beamGeo = new THREE.ConeGeometry(0.28, 1.35, 14, 1, true);
+    beamGeo.translate(0, -0.675, 0);
+    beamGeo.rotateX(Math.PI / 2);
+    const beamMat = new THREE.MeshBasicMaterial({
+      color: 0xfef9c3,
+      transparent: true,
+      opacity: 0.04,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    });
+    const beamL = new THREE.Mesh(beamGeo, beamMat);
+    beamL.position.set(-0.13, 0.19, 0.42);
+    const beamR = new THREE.Mesh(beamGeo, beamMat);
+    beamR.position.set(0.13, 0.19, 0.42);
+
     const tlL = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.05, 0.04), tailLightMat);
     tlL.position.set(-0.13, 0.22, -0.41);
     const tlR = tlL.clone();
@@ -285,7 +397,7 @@ export function NH44ThreeScene({
       carGroup.add(w);
     }
 
-    carGroup.add(chassis, cabin, roof, hlL, hlR, tlL, tlR);
+    carGroup.add(chassis, cabin, roof, hlL, hlR, beamL, beamR, tlL, tlR);
     scene.add(carGroup);
 
     // Drag / Hover orbit state + Raycasting for waypoint clicks
@@ -350,6 +462,8 @@ export function NH44ThreeScene({
     let rafId = 0;
     const clock = new THREE.Clock();
     const lookTarget = new THREE.Vector3();
+    const targetSkyColor = new THREE.Color(LEG_LIGHTING[0].sky);
+    const targetSunColor = new THREE.Color(LEG_LIGHTING[0].sun);
 
     const animate = () => {
       rafId = requestAnimationFrame(animate);
@@ -362,13 +476,31 @@ export function NH44ThreeScene({
       carGroup.position.copy(pos);
       carGroup.lookAt(ahead);
 
-      // Update waypoint beacon highlights
+      // Dynamic Day -> Golden Hour Sunset -> Midnight Lighting & LED Headlight Beams
+      const lightCfg = LEG_LIGHTING[activeIdxRef.current] ?? LEG_LIGHTING[0];
+      targetSkyColor.setHex(lightCfg.sky);
+      targetSunColor.setHex(lightCfg.sun);
+      const lerpAlpha = Math.min(1, dt * 2.5);
+      (scene.background as THREE.Color).lerp(targetSkyColor, lerpAlpha);
+      (scene.fog as THREE.FogExp2).color.lerp(targetSkyColor, lerpAlpha);
+      dirLight.color.lerp(targetSunColor, lerpAlpha);
+      dirLight.intensity += (lightCfg.sunInt - dirLight.intensity) * lerpAlpha;
+      ambient.intensity += (lightCfg.ambInt - ambient.intensity) * lerpAlpha;
+      beamMat.opacity += (lightCfg.beam - beamMat.opacity) * lerpAlpha;
+
+      // Update waypoint beacon highlights & floating city label scales
       beacons.forEach((b, i) => {
         const isSel = i === activeIdxRef.current;
         b.scale.setScalar(isSel ? 1.35 + Math.sin(clock.elapsedTime * 4) * 0.08 : 1);
         (b.material as THREE.MeshStandardMaterial).color.setHex(
           isSel ? 0xffd100 : 0xe4b04a
         );
+        const sprite = citySprites[i];
+        if (sprite) {
+          const s = isSel ? 1.18 : 0.92;
+          sprite.scale.set(1.55 * s, 0.39 * s, 1);
+          sprite.material.opacity = isSel ? 1 : 0.82;
+        }
       });
 
       // Camera glide: Full India Overview vs 3D tilted diorama vs 2D top-down survey
