@@ -122,10 +122,10 @@ function LfpBatteryOverlay({
 
     const scene = new THREE.Scene();
 
-    // Narrower studio-telephoto FOV matched cleanly to Honda's 1080x405 exterior camera geometry
-    const camera = new THREE.PerspectiveCamera(26, width / height, 0.1, 60);
-    camera.position.set(0, 1.38, 8.3);
-    camera.lookAt(0, 0.42, 0);
+    // Real-car millimeter calibrated studio camera matching Honda ALPHA 1080x405 (4.359m length, 2.660m wheelbase)
+    const camera = new THREE.PerspectiveCamera(24, width / height, 0.1, 60);
+    camera.position.set(0, 1.24, 4.72);
+    camera.lookAt(0, 0.73, 0);
 
     let renderer: THREE.WebGLRenderer;
     try {
@@ -143,43 +143,43 @@ function LfpBatteryOverlay({
     container.innerHTML = "";
     container.appendChild(renderer.domElement);
 
-    const ambient = new THREE.AmbientLight(0xffffff, 1.25);
+    const ambient = new THREE.AmbientLight(0xffffff, 1.3);
     scene.add(ambient);
 
-    const topLight = new THREE.DirectionalLight(0xe0f2fe, 2.2);
+    const topLight = new THREE.DirectionalLight(0xe0f2fe, 2.4);
     topLight.position.set(3, 8, 5);
     scene.add(topLight);
 
     const underGlow = new THREE.PointLight(0x0ea5e9, 4.5, 10);
-    underGlow.position.set(0, 0.9, 0.4);
+    underGlow.position.set(0, 0.7, 0.4);
     scene.add(underGlow);
 
     const rig = new THREE.Group();
-    // Slight vertical centering inside the 8:3 studio photo
-    rig.position.set(0, 0.08, 0);
+    // Ground plane sits at y = 0; wheel hubs at y = 0.35; LFP floorpack sits low at y = 0.24 inside lower sill
+    rig.position.set(0, 0, 0);
     scene.add(rig);
 
-    // 1. Aluminum Prismatic 51.3 kWh LFP Battery Enclosure Tray (fits inside 2.66m wheelbase)
+    // 1. Aluminum Prismatic 51.3 kWh LFP Battery Enclosure Tray (spans full underfloor bay between 2.66m axles)
     const trayMat = new THREE.MeshStandardMaterial({
-      color: isLightStage ? 0x64748b : 0x94a3b8,
-      metalness: 0.85,
-      roughness: 0.25,
+      color: isLightStage ? 0x334155 : 0x64748b,
+      metalness: 0.8,
+      roughness: 0.28,
     });
-    const baseTray = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.13, 2.18), trayMat);
-    baseTray.position.set(0, 0.24, -0.05);
+    const baseTray = new THREE.Mesh(new THREE.BoxGeometry(1.58, 0.12, 2.12), trayMat);
+    baseTray.position.set(0, 0.24, -0.02);
     rig.add(baseTray);
 
-    // Protective outer side rocker rails (IP67 / IPX9K armored perimeter)
+    // Protective outer side rocker rails (IP67 / IPX9K armored perimeter flush with lower sill cladding)
     const railMat = new THREE.MeshStandardMaterial({
       color: 0x0284c7,
       emissive: 0x0ea5e9,
-      emissiveIntensity: 0.85,
-      metalness: 0.6,
+      emissiveIntensity: 0.95,
+      metalness: 0.65,
       roughness: 0.25,
     });
     [-0.81, 0.81].forEach((rx) => {
-      const sideRail = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.16, 2.26), railMat);
-      sideRail.position.set(rx, 0.24, -0.05);
+      const sideRail = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.14, 2.2), railMat);
+      sideRail.position.set(rx, 0.24, -0.02);
       rig.add(sideRail);
     });
 
@@ -187,86 +187,86 @@ function LfpBatteryOverlay({
     const cellMat = new THREE.MeshStandardMaterial({
       color: 0x38bdf8,
       emissive: 0x0ea5e9,
-      emissiveIntensity: 1.5,
+      emissiveIntensity: 1.55,
       metalness: 0.35,
       roughness: 0.2,
     });
     pulseMatRef.current = cellMat;
 
     for (let i = -4; i <= 4; i++) {
-      const cell = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.06, 0.17), cellMat);
-      cell.position.set(0, 0.33, i * 0.22 - 0.05);
+      const cell = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.055, 0.16), cellMat);
+      cell.position.set(0, 0.315, i * 0.215 - 0.02);
       rig.add(cell);
     }
 
-    // Center spine Structural Divider (matches Honda arch-battery-pack.png split enclosure)
+    // Center spine Structural Divider
     const spineMat = new THREE.MeshStandardMaterial({
       color: 0xe2e8f0,
       metalness: 0.8,
       roughness: 0.2,
     });
-    const centerSpine = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.04, 0.09), spineMat);
-    centerSpine.position.set(0, 0.37, 0.02);
+    const centerSpine = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.035, 0.08), spineMat);
+    centerSpine.position.set(0, 0.35, 0.02);
     rig.add(centerSpine);
 
-    // 2. Front 121 kW [165 PS] E-Axle Motor + Inverter (+Z is nose forward)
+    // 2. Front 121 kW [165 PS] E-Axle Motor + Inverter (+Z is nose forward at +1.33m front axle)
     const motorMat = new THREE.MeshStandardMaterial({
-      color: 0xcbd5e1,
+      color: 0x94a3b8,
       metalness: 0.9,
-      roughness: 0.2,
-      emissive: 0x0369a1,
-      emissiveIntensity: 0.45,
+      roughness: 0.22,
+      emissive: 0x0284c7,
+      emissiveIntensity: 0.5,
     });
-    const eAxle = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.28, 0.44), motorMat);
-    eAxle.position.set(0, 0.34, 1.32);
+    const eAxle = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.26, 0.44), motorMat);
+    eAxle.position.set(0, 0.38, 1.33);
     rig.add(eAxle);
 
     // High-Voltage Orange Busbars linking LFP Pack -> Front Inverter -> CCS2 Charge Port
     const hvMat = new THREE.MeshStandardMaterial({
       color: 0xf97316,
       emissive: 0xea580c,
-      emissiveIntensity: 1.2,
+      emissiveIntensity: 1.25,
       roughness: 0.3,
     });
     hvMatRef.current = hvMat;
 
     [-0.16, 0.16].forEach((hx) => {
-      const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.42, 12), hvMat);
+      const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.34, 12), hvMat);
       cable.rotation.x = Math.PI / 2;
-      cable.position.set(hx, 0.31, 1.05);
+      cable.position.set(hx, 0.32, 1.12);
       rig.add(cable);
     });
 
     // CCS2 Charge Port Conduit line toward front-left fender
-    const ccsLine = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.72, 12), hvMat);
+    const ccsLine = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.68, 12), hvMat);
     ccsLine.rotation.z = Math.PI / 2;
-    ccsLine.position.set(-0.46, 0.42, 1.38);
+    ccsLine.position.set(-0.44, 0.44, 1.36);
     rig.add(ccsLine);
 
-    // Subtle Front & Rear Axle Tubes + Rotor Rings for clear mechanical grounding
+    // Front & Rear Axle Tubes + Rotor Rings aligned to real 2.660m wheelbase (±1.33m) & 1.55m track (±0.775m)
     const axleMat = new THREE.MeshStandardMaterial({
-      color: 0x475569,
-      metalness: 0.7,
+      color: 0x334155,
+      metalness: 0.75,
       roughness: 0.3,
     });
     const rotorMat = new THREE.MeshStandardMaterial({
       color: 0x38bdf8,
       emissive: 0x0284c7,
-      emissiveIntensity: 0.5,
+      emissiveIntensity: 0.6,
       transparent: true,
-      opacity: 0.45,
+      opacity: 0.55,
     });
 
     [1.33, -1.33].forEach((az) => {
-      const axle = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.56, 16), axleMat);
+      const axle = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 1.55, 16), axleMat);
       axle.rotation.z = Math.PI / 2;
-      axle.position.set(0, 0.28, az);
+      axle.position.set(0, 0.35, az);
       rig.add(axle);
 
-      [-0.78, 0.78].forEach((wx) => {
-        const rotor = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.06, 20), rotorMat);
+      [-0.775, 0.775].forEach((wx) => {
+        const rotor = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.21, 0.05, 20), rotorMat);
         rotor.rotation.z = Math.PI / 2;
-        rotor.position.set(wx, 0.28, az);
+        rotor.position.set(wx, 0.35, az);
         rig.add(rotor);
       });
     });
