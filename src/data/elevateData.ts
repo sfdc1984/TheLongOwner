@@ -106,7 +106,8 @@ export const OWNERSHIP_PASSPORT = {
     monthlyTrips: 35,
   },
   contact: {
-    email: "sfdc91984@gmail.com",
+    emailUserCodes: [116, 104, 101, 108, 111, 110, 103, 111, 119, 110, 101, 114],
+    emailDomainCodes: [103, 109, 97, 105, 108, 46, 99, 111, 109],
     instagram: "@cmehandru",
     instagramUrl: "https://instagram.com/cmehandru",
     youtube: "RevvTheMetal",
