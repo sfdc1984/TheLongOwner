@@ -30,6 +30,23 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
   const [bodyFilter, setBodyFilter] = useState<BodyFilter>("All");
   const [focusedVehicle, setFocusedVehicle] = useState<HondaVehicleModel | null>(null);
   const [compareIds, setCompareIds] = useState<string[]>(["honda-alpha", "new-elevate"]);
+  const [selectedColorByCar, setSelectedColorByCar] = useState<Record<string, number>>({
+    "honda-alpha": 0, // Moonlit White Pearl Dual-Tone
+    "new-elevate": 0, // Nordic Forest Pearl Dual-Tone
+    "new-city": 2, // Radiant Red Metallic
+    "all-new-zrv": 0, // Twilight Mist Black Pearl
+    "new-amaze": 1, // Obsidian Blue Pearl
+    "amaze-2g": 3, // Golden Brown Metallic
+  });
+
+  const getActiveColor = (car: HondaVehicleModel) => {
+    const idx = selectedColorByCar[car.id] ?? 0;
+    return car.colors[idx] ?? car.colors[0];
+  };
+
+  const setCarColor = (carId: string, colorIdx: number) => {
+    setSelectedColorByCar((prev) => ({ ...prev, [carId]: colorIdx }));
+  };
 
   const filteredLineup = useMemo(() => {
     return HONDA_INDIA_LINEUP.filter((car) => {
@@ -183,6 +200,8 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
                 key={car.id}
                 car={car}
                 index={idx}
+                selectedColorIdx={selectedColorByCar[car.id] ?? 0}
+                onSelectColor={(colorIdx) => setCarColor(car.id, colorIdx)}
                 isComparing={compareIds.includes(car.id)}
                 onToggleCompare={() => toggleCompare(car.id)}
                 onOpenBay={() => setFocusedVehicle(car)}
@@ -242,13 +261,14 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
 
                   <div className="h-32 flex items-center justify-center mb-3 bg-gradient-to-b from-white/[0.04] to-transparent rounded-xl p-2">
                     <img
-                      src={car.image}
-                      alt={car.name}
+                      src={getActiveColor(car)?.image ?? car.image}
+                      alt={`${car.name} — ${getActiveColor(car)?.name ?? ""}`}
                       className="max-h-full max-w-full object-contain"
                     />
                   </div>
 
                   <h4 className="text-lg font-bold text-white">{car.name}</h4>
+                  <p className="text-xs text-white/55">{getActiveColor(car)?.name}</p>
                   <p className="text-xl font-mono font-bold text-[#e4b04a] mt-0.5">
                     {car.startingPrice}
                   </p>
@@ -318,35 +338,51 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
                   </span>
                 </div>
 
-                <div className="my-8 flex items-center justify-center">
-                  <img
-                    src={focusedVehicle.image}
-                    alt={focusedVehicle.name}
-                    className="w-full max-h-60 object-contain drop-shadow-[0_24px_40px_rgba(0,0,0,0.85)]"
-                  />
+                <div className="my-8 flex items-center justify-center min-h-[220px]">
+                  <AnimatePresence mode="wait">
+                    <motion.img
+                      key={getActiveColor(focusedVehicle)?.image ?? focusedVehicle.image}
+                      src={getActiveColor(focusedVehicle)?.image ?? focusedVehicle.image}
+                      alt={`${focusedVehicle.name} in ${getActiveColor(focusedVehicle)?.name ?? ""}`}
+                      initial={{ opacity: 0.35, scale: 0.96 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={{ opacity: 0.35, scale: 0.97 }}
+                      transition={{ duration: 0.2 }}
+                      className="w-full max-h-60 object-contain drop-shadow-[0_24px_40px_rgba(0,0,0,0.85)]"
+                    />
+                  </AnimatePresence>
                 </div>
 
                 <div>
                   <span className="text-[10px] font-mono uppercase tracking-[0.16em] text-white/50 block mb-2">
-                    Official Color Swatches
+                    Select Color: <strong className="text-white">{getActiveColor(focusedVehicle)?.name}</strong>
                   </span>
                   <div className="flex flex-wrap gap-2">
-                    {focusedVehicle.colors.map((col) => (
-                      <div
-                        key={col.name}
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/50 border border-white/10 text-[11px]"
-                      >
-                        <span
-                          className="w-3 h-3 rounded-full border border-white/30"
-                          style={{
-                            background: col.roofHex
-                              ? `linear-gradient(135deg, ${col.roofHex} 45%, ${col.hex} 48%)`
-                              : col.hex,
-                          }}
-                        />
-                        <span className="text-white/85">{col.name}</span>
-                      </div>
-                    ))}
+                    {focusedVehicle.colors.map((col, idx) => {
+                      const active = (selectedColorByCar[focusedVehicle.id] ?? 0) === idx;
+                      return (
+                        <button
+                          key={col.name}
+                          type="button"
+                          onClick={() => setCarColor(focusedVehicle.id, idx)}
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] transition-all cursor-pointer border ${
+                            active
+                              ? "bg-white text-[#0b101b] border-white font-semibold shadow-sm"
+                              : "bg-black/50 border-white/15 text-white/85 hover:border-white/45"
+                          }`}
+                        >
+                          <span
+                            className="w-3 h-3 rounded-full border border-black/25 shrink-0"
+                            style={{
+                              background: col.roofHex
+                                ? `linear-gradient(135deg, ${col.roofHex} 45%, ${col.hex} 48%)`
+                                : col.hex,
+                            }}
+                          />
+                          <span>{col.name}</span>
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
               </div>
@@ -438,6 +474,8 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
 function LineupShowroomCard({
   car,
   index,
+  selectedColorIdx,
+  onSelectColor,
   isComparing,
   onToggleCompare,
   onOpenBay,
@@ -445,11 +483,16 @@ function LineupShowroomCard({
 }: {
   car: HondaVehicleModel;
   index: number;
+  selectedColorIdx: number;
+  onSelectColor: (colorIdx: number) => void;
   isComparing: boolean;
   onToggleCompare: () => void;
   onOpenBay: () => void;
   onJumpElevate?: () => void;
 }) {
+  const activeColor = car.colors[selectedColorIdx] ?? car.colors[0];
+  const displayImage = activeColor?.image ?? car.image;
+
   return (
     <motion.article
       layout
@@ -496,15 +539,22 @@ function LineupShowroomCard({
           onClick={onOpenBay}
           className="relative h-48 rounded-2xl overflow-hidden flex items-center justify-center p-3 cursor-pointer"
           style={{
-            background: `radial-gradient(ellipse at 50% 65%, ${car.accentHex}24 0%, #070a10 72%)`,
+            background: `radial-gradient(ellipse at 50% 65%, ${(activeColor?.hex ?? car.accentHex)}38 0%, #070a10 74%)`,
           }}
         >
-          <img
-            src={car.image}
-            alt={car.name}
-            loading="lazy"
-            className="max-h-full max-w-full object-contain group-hover:scale-108 transition-transform duration-500 drop-shadow-[0_18px_30px_rgba(0,0,0,0.8)]"
-          />
+          <AnimatePresence mode="wait">
+            <motion.img
+              key={displayImage}
+              src={displayImage}
+              alt={`${car.name} in ${activeColor?.name ?? ""}`}
+              initial={{ opacity: 0.45, scale: 0.97 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0.45 }}
+              transition={{ duration: 0.18 }}
+              loading="lazy"
+              className="max-h-full max-w-full object-contain group-hover:scale-108 transition-transform duration-500 drop-shadow-[0_18px_30px_rgba(0,0,0,0.8)]"
+            />
+          </AnimatePresence>
         </div>
 
         <div className="mt-4 flex items-baseline justify-between gap-2">
@@ -534,30 +584,41 @@ function LineupShowroomCard({
           </div>
         </div>
 
-        {/* Mini Color Dots */}
-        <div className="mt-4 flex items-center justify-between">
-          <div className="flex items-center gap-1.5">
-            {car.colors.slice(0, 7).map((col) => (
-              <span
-                key={col.name}
-                title={col.name}
-                className="w-3.5 h-3.5 rounded-full border border-white/25"
-                style={{
-                  background: col.roofHex
-                    ? `linear-gradient(135deg, ${col.roofHex} 45%, ${col.hex} 48%)`
-                    : col.hex,
-                }}
-              />
-            ))}
-            {car.colors.length > 7 && (
-              <span className="text-[10px] font-mono text-white/45">
-                +{car.colors.length - 7}
-              </span>
-            )}
+        {/* Interactive Clickable Color Swatches */}
+        <div className="mt-4 pt-3 border-t border-white/8">
+          <div className="flex items-center justify-between gap-2 mb-2">
+            <span className="text-[11px] font-medium text-white/85 truncate">
+              {activeColor?.name}
+            </span>
+            <span className="text-[10px] font-mono text-white/45 shrink-0">
+              {car.colors.length} Colors
+            </span>
           </div>
-          <span className="text-[10px] font-mono text-white/45">
-            {car.colors.length} Colors
-          </span>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {car.colors.map((col, colorIdx) => {
+              const isSelected = selectedColorIdx === colorIdx;
+              return (
+                <button
+                  key={col.name}
+                  type="button"
+                  onClick={() => onSelectColor(colorIdx)}
+                  title={`Switch ${car.name} to ${col.name}`}
+                  aria-label={`Select ${col.name} for ${car.name}`}
+                  aria-pressed={isSelected}
+                  className={`w-5 h-5 rounded-full border transition-all cursor-pointer ${
+                    isSelected
+                      ? "border-white ring-2 ring-white/45 scale-115 shadow-md"
+                      : "border-white/30 hover:scale-110 hover:border-white/75"
+                  }`}
+                  style={{
+                    background: col.roofHex
+                      ? `linear-gradient(135deg, ${col.roofHex} 45%, ${col.hex} 48%)`
+                      : col.hex,
+                  }}
+                />
+              );
+            })}
+          </div>
         </div>
       </div>
 

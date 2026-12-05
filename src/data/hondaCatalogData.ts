@@ -544,16 +544,59 @@ export const HONDA_INDIA_LINEUP: HondaVehicleModel[] = [
       '10 exterior finishes including 3 Crystal Black Pearl Dual-Tone roof combinations',
     ],
     colors: [
-      { name: 'Nordic Forest Pearl with Crystal Black Pearl Roof', hex: '#3a645f', roofHex: '#111111' },
-      { name: 'Radiant Red Metallic with Crystal Black Pearl Roof', hex: '#d1141c', roofHex: '#111111' },
-      { name: 'Platinum White Pearl with Crystal Black Pearl Roof', hex: '#f4f4f2', roofHex: '#111111' },
-      { name: 'Nordic Forest Pearl', hex: '#3a645f' },
-      { name: 'Crystal Black Pearl', hex: '#141416' },
-      { name: 'Obsidian Blue Pearl', hex: '#29375f' },
-      { name: 'Radiant Red Metallic', hex: '#b5121a' },
-      { name: 'Meteoroid Gray Metallic', hex: '#4b5359' },
-      { name: 'Lunar Silver Metallic', hex: '#9fa2a4' },
-      { name: 'Platinum White Pearl', hex: '#f2f2ef' },
+      {
+        name: 'Nordic Forest Pearl with Crystal Black Pearl Roof',
+        hex: '#3a645f',
+        roofHex: '#111111',
+        image: 'media/colors/new-elevate/nordic-forest-black-roof.webp',
+      },
+      {
+        name: 'Radiant Red Metallic with Crystal Black Pearl Roof',
+        hex: '#d1141c',
+        roofHex: '#111111',
+        image: 'media/colors/new-elevate/radiant-red-black-roof.webp',
+      },
+      {
+        name: 'Platinum White Pearl with Crystal Black Pearl Roof',
+        hex: '#f4f4f2',
+        roofHex: '#111111',
+        image: 'media/colors/new-elevate/platinum-white-black-roof.webp',
+      },
+      {
+        name: 'Nordic Forest Pearl',
+        hex: '#3a645f',
+        image: 'media/colors/new-elevate/nordic-forest-pearl.webp',
+      },
+      {
+        name: 'Crystal Black Pearl',
+        hex: '#141416',
+        image: 'media/colors/new-elevate/crystal-black-pearl.webp',
+      },
+      {
+        name: 'Obsidian Blue Pearl',
+        hex: '#29375f',
+        image: 'media/colors/new-elevate/obsidian-blue-pearl.webp',
+      },
+      {
+        name: 'Radiant Red Metallic',
+        hex: '#b5121a',
+        image: 'media/colors/new-elevate/radiant-red-metallic.webp',
+      },
+      {
+        name: 'Meteoroid Gray Metallic',
+        hex: '#4b5359',
+        image: 'media/colors/new-elevate/meteoroid-gray-metallic.webp',
+      },
+      {
+        name: 'Lunar Silver Metallic',
+        hex: '#9fa2a4',
+        image: 'media/colors/new-elevate/lunar-silver-metallic.webp',
+      },
+      {
+        name: 'Platinum White Pearl',
+        hex: '#f2f2ef',
+        image: 'media/colors/new-elevate/platinum-white-pearl.webp',
+      },
     ],
   },
   {
@@ -578,12 +621,36 @@ export const HONDA_INDIA_LINEUP: HondaVehicleModel[] = [
       'Honda SENSING with Low-Speed Follow ACC & Lead Car Departure Notification',
     ],
     colors: [
-      { name: 'Crystal Black Pearl', hex: '#111113' },
-      { name: 'Obsidian Blue Pearl', hex: '#28365e' },
-      { name: 'Radiant Red Metallic', hex: '#b9121a' },
-      { name: 'Platinum White Pearl', hex: '#f2f2ef' },
-      { name: 'Meteoroid Gray Metallic', hex: '#4f575d' },
-      { name: 'Lunar Silver Metallic', hex: '#a4a6a7' },
+      {
+        name: 'Crystal Black Pearl',
+        hex: '#111113',
+        image: 'media/colors/new-city/crystal-black-pearl.webp',
+      },
+      {
+        name: 'Obsidian Blue Pearl',
+        hex: '#28365e',
+        image: 'media/colors/new-city/obsidian-blue-pearl.webp',
+      },
+      {
+        name: 'Radiant Red Metallic',
+        hex: '#b9121a',
+        image: 'media/colors/new-city/radiant-red-metallic.webp',
+      },
+      {
+        name: 'Platinum White Pearl',
+        hex: '#f2f2ef',
+        image: 'media/colors/new-city/platinum-white-pearl.webp',
+      },
+      {
+        name: 'Meteoroid Gray Metallic',
+        hex: '#4f575d',
+        image: 'media/colors/new-city/meteoroid-gray-metallic.webp',
+      },
+      {
+        name: 'Lunar Silver Metallic',
+        hex: '#a4a6a7',
+        image: 'media/colors/new-city/lunar-silver-metallic.webp',
+      },
     ],
   },
   {
@@ -608,10 +675,26 @@ export const HONDA_INDIA_LINEUP: HondaVehicleModel[] = [
       'Full Honda SENSING ADAS suite with low-speed follow & lane keeping assist',
     ],
     colors: [
-      { name: 'Twilight Mist Black Pearl', hex: '#1f232b' },
-      { name: 'Platinum White Pearl', hex: '#f3f3f0' },
-      { name: 'Crystal Black Pearl', hex: '#101012' },
-      { name: 'Meteoroid Grey Metallic', hex: '#4f575d' },
+      {
+        name: 'Twilight Mist Black Pearl',
+        hex: '#2d2336',
+        image: 'media/colors/all-new-zrv/twilight-mist-black-pearl.webp',
+      },
+      {
+        name: 'Platinum White Pearl',
+        hex: '#f3f3f0',
+        image: 'media/colors/all-new-zrv/platinum-white-pearl.webp',
+      },
+      {
+        name: 'Crystal Black Pearl',
+        hex: '#101012',
+        image: 'media/colors/all-new-zrv/crystal-black-pearl.webp',
+      },
+      {
+        name: 'Meteoroid Grey Metallic',
+        hex: '#4f575d',
+        image: 'media/colors/all-new-zrv/meteoroid-grey-metallic.webp',
+      },
     ],
   },
   {
@@ -636,12 +719,41 @@ export const HONDA_INDIA_LINEUP: HondaVehicleModel[] = [
       'Smooth 1.2L 4-cylinder i-VTEC tuned for effortless urban & weekend cruising',
     ],
     colors: [
-      { name: 'Lunar Silver Metallic', hex: '#a3a6a8' },
-      { name: 'Obsidian Blue Pearl', hex: '#28365e' },
-      { name: 'Radiant Red Metallic', hex: '#b9121a' },
-      { name: 'Platinum White Pearl', hex: '#f3f3f0' },
-      { name: 'Golden Brown Metallic', hex: '#6c5845' },
-      { name: 'Meteoroid Grey Metallic', hex: '#4e565c' },
+      {
+        name: 'Lunar Silver Metallic',
+        hex: '#a3a6a8',
+        image: 'media/colors/new-amaze/lunar-silver-metallic.webp',
+      },
+      {
+        name: 'Obsidian Blue Pearl',
+        hex: '#28365e',
+        image: 'media/colors/new-amaze/obsidian-blue-pearl.webp',
+      },
+      {
+        name: 'Radiant Red Metallic',
+        hex: '#b9121a',
+        image: 'media/colors/new-amaze/radiant-red-metallic.webp',
+      },
+      {
+        name: 'Platinum White Pearl',
+        hex: '#f3f3f0',
+        image: 'media/colors/new-amaze/platinum-white-pearl.webp',
+      },
+      {
+        name: 'Golden Brown Metallic',
+        hex: '#6c5845',
+        image: 'media/colors/new-amaze/golden-brown-metallic.webp',
+      },
+      {
+        name: 'Meteoroid Grey Metallic',
+        hex: '#4e565c',
+        image: 'media/colors/new-amaze/meteoroid-grey-metallic.webp',
+      },
+      {
+        name: 'Crystal Black Pearl',
+        hex: '#101012',
+        image: 'media/colors/new-amaze/crystal-black-pearl.webp',
+      },
     ],
   },
   {
@@ -667,11 +779,31 @@ export const HONDA_INDIA_LINEUP: HondaVehicleModel[] = [
       'Eligible for Honda 10-Year Anytime Warranty & genuine chrome/utility kits',
     ],
     colors: [
-      { name: 'Lunar Silver Metallic', hex: '#a3a6a8' },
-      { name: 'Radiant Red Metallic', hex: '#b9121a' },
-      { name: 'Platinum White Pearl', hex: '#f3f3f0' },
-      { name: 'Golden Brown Metallic', hex: '#6c5845' },
-      { name: 'Meteoroid Grey Metallic', hex: '#4e565c' },
+      {
+        name: 'Lunar Silver Metallic',
+        hex: '#a3a6a8',
+        image: 'media/colors/amaze-2g/lunar-silver-metallic.webp',
+      },
+      {
+        name: 'Radiant Red Metallic',
+        hex: '#b9121a',
+        image: 'media/colors/amaze-2g/radiant-red-metallic.webp',
+      },
+      {
+        name: 'Platinum White Pearl',
+        hex: '#f3f3f0',
+        image: 'media/colors/amaze-2g/platinum-white-pearl.webp',
+      },
+      {
+        name: 'Golden Brown Metallic',
+        hex: '#6c5845',
+        image: 'media/colors/amaze-2g/golden-brown-metallic.webp',
+      },
+      {
+        name: 'Meteoroid Grey Metallic',
+        hex: '#4e565c',
+        image: 'media/colors/amaze-2g/meteoroid-grey-metallic.webp',
+      },
     ],
   },
 ];
