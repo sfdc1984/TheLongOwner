@@ -1,0 +1,599 @@
+import { useState, useMemo } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import {
+  ArrowLeft,
+  Sparkles,
+  Fuel,
+  Zap,
+  Leaf,
+  Gauge,
+  ExternalLink,
+  X,
+  Check,
+  Car,
+  Award,
+  ArrowUpRight,
+} from "lucide-react";
+import { HONDA_INDIA_LINEUP, type HondaVehicleModel } from "../data/hondaCatalogData";
+import { AlphaThreeShowcase } from "../components/AlphaThreeShowcase";
+
+type FuelFilter = "All" | "Electric" | "Hybrid" | "Petrol";
+type BodyFilter = "All" | "SUV" | "Sedan";
+
+interface LineupPageProps {
+  onNavigateHome: () => void;
+  onJumpToElevateJournal: () => void;
+}
+
+export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPageProps) {
+  const [fuelFilter, setFuelFilter] = useState<FuelFilter>("All");
+  const [bodyFilter, setBodyFilter] = useState<BodyFilter>("All");
+  const [focusedVehicle, setFocusedVehicle] = useState<HondaVehicleModel | null>(null);
+  const [compareIds, setCompareIds] = useState<string[]>(["honda-alpha", "new-elevate"]);
+
+  const filteredLineup = useMemo(() => {
+    return HONDA_INDIA_LINEUP.filter((car) => {
+      const matchFuel =
+        fuelFilter === "All" || car.fuelTypes.includes(fuelFilter);
+      const matchBody = bodyFilter === "All" || car.bodyType === bodyFilter;
+      return matchFuel && matchBody;
+    });
+  }, [fuelFilter, bodyFilter]);
+
+  const compareCars = useMemo(() => {
+    return HONDA_INDIA_LINEUP.filter((c) => compareIds.includes(c.id));
+  }, [compareIds]);
+
+  const toggleCompare = (id: string) => {
+    setCompareIds((prev) => {
+      if (prev.includes(id)) {
+        return prev.length > 1 ? prev.filter((x) => x !== id) : prev;
+      }
+      if (prev.length >= 3) {
+        return [...prev.slice(1), id];
+      }
+      return [...prev, id];
+    });
+  };
+
+  return (
+    <div className="min-h-screen bg-[#07090d] text-[#eef2f7] pt-16 pb-20">
+      {/* Top Breadcrumb + Hero Header */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-6 pb-8">
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={onNavigateHome}
+              className="inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-[0.18em] text-white/60 hover:text-white transition-colors cursor-pointer"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Back to Elevate Journal</span>
+            </button>
+            <span className="text-white/20">/</span>
+            <span className="text-xs font-mono uppercase tracking-[0.18em] text-[#e4b04a]">
+              Honda Cars India Showcase
+            </span>
+          </div>
+
+          <a
+            href="https://www.hondacarindia.com/virtual-showroom"
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-white/15 bg-white/5 text-xs text-white/75 hover:text-white hover:border-white/30 transition-colors"
+          >
+            <span>Source: hondacarindia.com/virtual-showroom</span>
+            <ExternalLink className="w-3 h-3" />
+          </a>
+        </div>
+
+        <motion.div
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="max-w-4xl"
+        >
+          <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#e4b04a]/15 border border-[#e4b04a]/40 text-[#e4b04a] text-[11px] font-mono uppercase tracking-[0.2em] mb-4">
+            <Sparkles className="w-3.5 h-3.5" />
+            Dealership Motion Showroom • All 6 Honda India Models (2026)
+          </span>
+          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-white leading-[1.06]">
+            Honda India Lineup &{" "}
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-sky-400 via-white to-[#e4b04a]">
+              Next-Gen 3D Floor Experience
+            </span>
+          </h1>
+          <p className="text-sm sm:text-base text-white/65 mt-4 leading-relaxed max-w-3xl">
+            Built to demonstrate what modern automotive retail in India can look like: live spatial
+            WebGL X-Ray engineering for the flagship <strong className="text-white">Honda ALPHA EV</strong>{" "}
+            paired with every current Honda Petrol, Strong Hybrid (e:HEV), and Electric vehicle
+            currently on Indian showroom floors.
+          </p>
+        </motion.div>
+      </div>
+
+      {/* SECTION 1: TRANSFORMED HONDA ALPHA 3D SPATIAL STAGE */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 mb-16">
+        <AlphaThreeShowcase />
+      </div>
+
+      {/* SECTION 2: COMPLETE 6-MODEL HONDA INDIA RANGE */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 mb-16">
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-8 pb-6 border-b border-white/10">
+          <div>
+            <span className="text-[11px] font-mono uppercase tracking-[0.22em] text-[#e4b04a]">
+              Complete 2026 Portfolio • Electric, Hybrid & i-VTEC
+            </span>
+            <h2 className="text-3xl sm:text-4xl font-bold text-white mt-1">
+              Explore Every Honda Sold in India
+            </h2>
+          </div>
+
+          {/* Interactive Fuel & Body Filter Pills */}
+          <div className="flex flex-wrap items-center gap-2">
+            {(["All", "Electric", "Hybrid", "Petrol"] as FuelFilter[]).map((fuel) => {
+              const Icon =
+                fuel === "Electric"
+                  ? Zap
+                  : fuel === "Hybrid"
+                  ? Leaf
+                  : fuel === "Petrol"
+                  ? Fuel
+                  : Car;
+              return (
+                <button
+                  key={fuel}
+                  type="button"
+                  onClick={() => setFuelFilter(fuel)}
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold transition-all cursor-pointer border ${
+                    fuelFilter === fuel
+                      ? "bg-[#e4b04a] text-[#07090d] border-[#e4b04a]"
+                      : "bg-white/5 text-white/70 border-white/10 hover:text-white hover:border-white/25"
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5" />
+                  <span>{fuel}</span>
+                </button>
+              );
+            })}
+
+            <span className="hidden sm:inline-block w-px h-5 bg-white/15 mx-1" />
+
+            {(["All", "SUV", "Sedan"] as BodyFilter[]).map((body) => (
+              <button
+                key={body}
+                type="button"
+                onClick={() => setBodyFilter(body)}
+                className={`px-3 py-1.5 rounded-full text-xs font-mono transition-colors cursor-pointer border ${
+                  bodyFilter === body
+                    ? "bg-white text-[#07090d] border-white font-bold"
+                    : "border-white/15 text-white/60 hover:text-white"
+                }`}
+              >
+                {body === "All" ? "All Bodies" : `${body}s`}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Showroom Grid */}
+        <motion.div layout className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+          <AnimatePresence mode="popLayout">
+            {filteredLineup.map((car, idx) => (
+              <LineupShowroomCard
+                key={car.id}
+                car={car}
+                index={idx}
+                isComparing={compareIds.includes(car.id)}
+                onToggleCompare={() => toggleCompare(car.id)}
+                onOpenBay={() => setFocusedVehicle(car)}
+                onJumpElevate={
+                  car.id === "new-elevate" ? onJumpToElevateJournal : undefined
+                }
+              />
+            ))}
+          </AnimatePresence>
+        </motion.div>
+      </section>
+
+      {/* SECTION 3: LIVE DEALERSHIP SIDE-BY-SIDE COMPARISON STRIP */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6">
+        <div className="rounded-3xl border border-white/12 bg-white/[0.03] p-6 sm:p-8">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+            <div>
+              <span className="text-[11px] font-mono uppercase tracking-[0.2em] text-sky-400">
+                Showroom Advisor Desk
+              </span>
+              <h3 className="text-2xl font-bold text-white mt-0.5">
+                Instant Model Comparison Matrix
+              </h3>
+            </div>
+            <p className="text-xs text-white/55">
+              Click “Compare” on any vehicle card above (up to 3 side-by-side)
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {compareCars.map((car) => (
+              <div
+                key={car.id}
+                className="rounded-2xl border border-white/10 bg-[#0b0f18] p-5 flex flex-col justify-between"
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2 mb-3">
+                    <span
+                      className="text-[10px] font-mono uppercase tracking-[0.18em] px-2.5 py-0.5 rounded-full border"
+                      style={{
+                        borderColor: `${car.accentHex}55`,
+                        color: car.accentHex,
+                        backgroundColor: `${car.accentHex}15`,
+                      }}
+                    >
+                      {car.fuelTypes.join(" / ")} • {car.bodyType}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => toggleCompare(car.id)}
+                      className="text-white/40 hover:text-white cursor-pointer"
+                      aria-label={`Remove ${car.name} from comparison`}
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+
+                  <div className="h-32 flex items-center justify-center mb-3 bg-gradient-to-b from-white/[0.04] to-transparent rounded-xl p-2">
+                    <img
+                      src={car.image}
+                      alt={car.name}
+                      className="max-h-full max-w-full object-contain"
+                    />
+                  </div>
+
+                  <h4 className="text-lg font-bold text-white">{car.name}</h4>
+                  <p className="text-xl font-mono font-bold text-[#e4b04a] mt-0.5">
+                    {car.startingPrice}
+                  </p>
+                </div>
+
+                <div className="mt-4 pt-4 border-t border-white/10 space-y-2 text-xs">
+                  <div>
+                    <span className="text-white/45 block text-[10px] font-mono uppercase">
+                      Powertrain
+                    </span>
+                    <span className="text-white/90">{car.engineSummary}</span>
+                  </div>
+                  <div>
+                    <span className="text-white/45 block text-[10px] font-mono uppercase">
+                      Transmission
+                    </span>
+                    <span className="text-white/90">{car.transmissionSummary}</span>
+                  </div>
+                  <div>
+                    <span className="text-white/45 block text-[10px] font-mono uppercase">
+                      Claimed Efficiency / Range
+                    </span>
+                    <span className="text-emerald-400 font-semibold">{car.mileageOrRange}</span>
+                  </div>
+                  <div>
+                    <span className="text-white/45 block text-[10px] font-mono uppercase">
+                      Palette Options
+                    </span>
+                    <span className="text-white/80">{car.colors.length} Exterior Shades</span>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* VEHICLE BAY SPOTLIGHT MODAL */}
+      <AnimatePresence>
+        {focusedVehicle && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4"
+            onClick={() => setFocusedVehicle(null)}
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.94, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96, y: 12 }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-4xl rounded-3xl border border-white/15 bg-[#0b101b] text-white overflow-hidden shadow-2xl grid grid-cols-1 lg:grid-cols-12"
+            >
+              <div
+                className="lg:col-span-6 p-8 flex flex-col justify-between relative"
+                style={{
+                  background: `radial-gradient(ellipse at 50% 45%, ${focusedVehicle.accentHex}30, #07090f 75%)`,
+                }}
+              >
+                <div className="flex items-center justify-between">
+                  <span className="px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[10px] font-mono uppercase tracking-[0.18em]">
+                    {focusedVehicle.fuelTypes.join(" • ")} • {focusedVehicle.bodyType}
+                  </span>
+                  <span className="text-xs font-mono text-white/60">
+                    {focusedVehicle.colors.length} Colors
+                  </span>
+                </div>
+
+                <div className="my-8 flex items-center justify-center">
+                  <img
+                    src={focusedVehicle.image}
+                    alt={focusedVehicle.name}
+                    className="w-full max-h-60 object-contain drop-shadow-[0_24px_40px_rgba(0,0,0,0.85)]"
+                  />
+                </div>
+
+                <div>
+                  <span className="text-[10px] font-mono uppercase tracking-[0.16em] text-white/50 block mb-2">
+                    Official Color Swatches
+                  </span>
+                  <div className="flex flex-wrap gap-2">
+                    {focusedVehicle.colors.map((col) => (
+                      <div
+                        key={col.name}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/50 border border-white/10 text-[11px]"
+                      >
+                        <span
+                          className="w-3 h-3 rounded-full border border-white/30"
+                          style={{
+                            background: col.roofHex
+                              ? `linear-gradient(135deg, ${col.roofHex} 45%, ${col.hex} 48%)`
+                              : col.hex,
+                          }}
+                        />
+                        <span className="text-white/85">{col.name}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              <div className="lg:col-span-6 p-6 sm:p-8 flex flex-col justify-between">
+                <div>
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <h3 className="text-2xl sm:text-3xl font-bold">{focusedVehicle.name}</h3>
+                      <p className="text-xs text-white/60 mt-1">{focusedVehicle.tagline}</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setFocusedVehicle(null)}
+                      className="p-2 rounded-full bg-white/5 hover:bg-white/15 cursor-pointer"
+                      aria-label="Close vehicle modal"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+
+                  <div className="mt-4 p-4 rounded-2xl bg-white/[0.04] border border-white/10">
+                    <div className="text-2xl font-mono font-bold text-[#e4b04a]">
+                      {focusedVehicle.startingPrice}
+                    </div>
+                    <div className="text-xs text-white/55 mt-0.5">
+                      {focusedVehicle.priceSubtext}
+                    </div>
+                  </div>
+
+                  <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                    <div className="p-3 rounded-xl bg-white/[0.03] border border-white/10">
+                      <span className="text-white/45 font-mono text-[10px] uppercase block">
+                        Engine / Motor
+                      </span>
+                      <span className="text-white font-medium mt-0.5 block">
+                        {focusedVehicle.engineSummary}
+                      </span>
+                    </div>
+                    <div className="p-3 rounded-xl bg-white/[0.03] border border-white/10">
+                      <span className="text-white/45 font-mono text-[10px] uppercase block">
+                        Efficiency / Range
+                      </span>
+                      <span className="text-emerald-400 font-semibold mt-0.5 block">
+                        {focusedVehicle.mileageOrRange}
+                      </span>
+                    </div>
+                  </div>
+
+                  <ul className="mt-5 space-y-2">
+                    {focusedVehicle.highlights.map((hl) => (
+                      <li key={hl} className="flex items-start gap-2 text-xs text-white/80">
+                        <Check className="w-3.5 h-3.5 text-[#e4b04a] shrink-0 mt-0.5" />
+                        <span>{hl}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div className="mt-6 pt-4 border-t border-white/10 flex flex-wrap gap-2.5">
+                  <a
+                    href={focusedVehicle.virtualShowroomUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="flex-1 py-2.5 px-4 rounded-full bg-[#e4b04a] text-[#07090d] text-xs font-bold uppercase tracking-[0.14em] hover:bg-[#f0c05e] transition-colors inline-flex items-center justify-center gap-1.5"
+                  >
+                    <span>Official Honda VR</span>
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                  <a
+                    href={focusedVehicle.officialUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="py-2.5 px-4 rounded-full border border-white/20 text-xs font-semibold hover:bg-white/10 transition-colors inline-flex items-center gap-1.5"
+                  >
+                    <span>Model Page</span>
+                    <ArrowUpRight className="w-3.5 h-3.5" />
+                  </a>
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+function LineupShowroomCard({
+  car,
+  index,
+  isComparing,
+  onToggleCompare,
+  onOpenBay,
+  onJumpElevate,
+}: {
+  car: HondaVehicleModel;
+  index: number;
+  isComparing: boolean;
+  onToggleCompare: () => void;
+  onOpenBay: () => void;
+  onJumpElevate?: () => void;
+}) {
+  return (
+    <motion.article
+      layout
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, scale: 0.95 }}
+      transition={{ delay: index * 0.05, duration: 0.35 }}
+      whileHover={{ y: -6 }}
+      className="group relative rounded-3xl border border-white/12 bg-[#0c1018] overflow-hidden flex flex-col justify-between hover:border-white/30 transition-all shadow-[0_16px_45px_rgba(0,0,0,0.45)]"
+    >
+      {/* Dynamic Sweep Light Accent on Hover */}
+      <div
+        className="h-1 w-full opacity-80"
+        style={{ background: `linear-gradient(90deg, ${car.accentHex}, transparent)` }}
+      />
+
+      <div className="p-6">
+        <div className="flex items-center justify-between gap-2 mb-3">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {car.badge && (
+              <span
+                className="px-2.5 py-0.5 rounded-full text-[10px] font-mono uppercase tracking-[0.16em] font-semibold"
+                style={{
+                  backgroundColor: `${car.accentHex}20`,
+                  color: car.accentHex,
+                  border: `1px solid ${car.accentHex}45`,
+                }}
+              >
+                {car.badge}
+              </span>
+            )}
+            {onJumpElevate && (
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 text-[10px] font-mono">
+                <Award className="w-3 h-3" />
+                3,157 km Owner Proven
+              </span>
+            )}
+          </div>
+          <span className="text-[11px] font-mono text-white/45">{car.bodyType}</span>
+        </div>
+
+        {/* Official Model Vehicle Image on Lit Stage */}
+        <div
+          onClick={onOpenBay}
+          className="relative h-48 rounded-2xl overflow-hidden flex items-center justify-center p-3 cursor-pointer"
+          style={{
+            background: `radial-gradient(ellipse at 50% 65%, ${car.accentHex}24 0%, #070a10 72%)`,
+          }}
+        >
+          <img
+            src={car.image}
+            alt={car.name}
+            loading="lazy"
+            className="max-h-full max-w-full object-contain group-hover:scale-108 transition-transform duration-500 drop-shadow-[0_18px_30px_rgba(0,0,0,0.8)]"
+          />
+        </div>
+
+        <div className="mt-4 flex items-baseline justify-between gap-2">
+          <h3 className="text-2xl font-bold text-white">{car.name}</h3>
+          <span className="text-lg font-mono font-bold text-[#e4b04a]">
+            {car.startingPrice}
+          </span>
+        </div>
+        <p className="text-xs text-white/60 mt-1">{car.tagline}</p>
+
+        {/* Key Metrics */}
+        <div className="mt-4 space-y-2 text-xs">
+          <div className="flex items-center justify-between gap-2 py-1.5 border-b border-white/8">
+            <span className="text-white/45 font-mono flex items-center gap-1.5">
+              <Gauge className="w-3.5 h-3.5" />
+              Engine
+            </span>
+            <span className="text-white/90 text-right truncate max-w-[64%]">
+              {car.engineSummary}
+            </span>
+          </div>
+          <div className="flex items-center justify-between gap-2 py-1.5 border-b border-white/8">
+            <span className="text-white/45 font-mono">Mileage / Range</span>
+            <span className="text-emerald-400 font-semibold text-right">
+              {car.mileageOrRange}
+            </span>
+          </div>
+        </div>
+
+        {/* Mini Color Dots */}
+        <div className="mt-4 flex items-center justify-between">
+          <div className="flex items-center gap-1.5">
+            {car.colors.slice(0, 7).map((col) => (
+              <span
+                key={col.name}
+                title={col.name}
+                className="w-3.5 h-3.5 rounded-full border border-white/25"
+                style={{
+                  background: col.roofHex
+                    ? `linear-gradient(135deg, ${col.roofHex} 45%, ${col.hex} 48%)`
+                    : col.hex,
+                }}
+              />
+            ))}
+            {car.colors.length > 7 && (
+              <span className="text-[10px] font-mono text-white/45">
+                +{car.colors.length - 7}
+              </span>
+            )}
+          </div>
+          <span className="text-[10px] font-mono text-white/45">
+            {car.colors.length} Colors
+          </span>
+        </div>
+      </div>
+
+      {/* Footer Actions */}
+      <div className="px-6 py-4 bg-white/[0.02] border-t border-white/10 flex flex-wrap items-center justify-between gap-2">
+        <button
+          type="button"
+          onClick={onOpenBay}
+          className="px-4 py-2 rounded-full bg-white text-[#07090d] text-xs font-bold uppercase tracking-[0.12em] hover:bg-[#e4b04a] transition-colors cursor-pointer"
+        >
+          Inspect Bay
+        </button>
+
+        <div className="flex items-center gap-1.5">
+          {onJumpElevate && (
+            <button
+              type="button"
+              onClick={onJumpElevate}
+              className="px-3 py-2 rounded-full border border-emerald-400/35 text-emerald-300 text-xs font-semibold hover:bg-emerald-500/15 transition-colors cursor-pointer"
+            >
+              Read Log
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={onToggleCompare}
+            className={`px-3 py-2 rounded-full border text-xs font-semibold transition-colors cursor-pointer ${
+              isComparing
+                ? "bg-sky-400/20 border-sky-400 text-sky-300"
+                : "border-white/15 text-white/70 hover:text-white"
+            }`}
+          >
+            {isComparing ? "Comparing ✓" : "+ Compare"}
+          </button>
+        </div>
+      </div>
+    </motion.article>
+  );
+}

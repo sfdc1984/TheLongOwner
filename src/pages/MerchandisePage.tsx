@@ -1,0 +1,1129 @@
+import { useState, useMemo } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import {
+  ShoppingBag,
+  ChevronLeft,
+  ChevronRight,
+  X,
+  RotateCw,
+  ExternalLink,
+  Check,
+  Sparkles,
+  Store,
+  Shirt,
+  Copy,
+  MapPin,
+  ArrowLeft,
+} from "lucide-react";
+import {
+  HONDA_MERCH_ITEMS,
+  RAIL_GARMENT_SLOTS,
+  HONDA_COLLECTION_SOURCE_URL,
+  type MerchItem,
+  type RailGarmentSlot,
+} from "../data/hondaCatalogData";
+
+type MerchCategoryFilter =
+  | "All Rail"
+  | "Virtual Store"
+  | "T-Shirts"
+  | "Jackets"
+  | "Caps"
+  | "Travel & Gear";
+
+interface EnquiryCartItem {
+  key: string;
+  itemId: string;
+  name: string;
+  colorName: string;
+  size: string;
+  image: string;
+  qty: number;
+}
+
+interface MerchandisePageProps {
+  onNavigateHome: () => void;
+}
+
+export function MerchandisePage({ onNavigateHome }: MerchandisePageProps) {
+  const [activeDock, setActiveDock] = useState<MerchCategoryFilter>("All Rail");
+  const [hoveredRailIdx, setHoveredRailIdx] = useState<number | null>(null);
+  const [activeRailSlotIdx, setActiveRailSlotIdx] = useState<number | null>(null);
+  const [detailSize, setDetailSize] = useState<string>("L");
+  const [showBackSide, setShowBackSide] = useState(false);
+
+  // Virtual Store shelf product modal state
+  const [selectedShelfItem, setSelectedShelfItem] = useState<MerchItem | null>(null);
+  const [selectedShelfColorIdx, setSelectedShelfColorIdx] = useState(0);
+  const [selectedShelfSize, setSelectedShelfSize] = useState("Standard");
+  const [shelfBackView, setShelfBackView] = useState(false);
+
+  // Enquiry bag state
+  const [bagItems, setBagItems] = useState<EnquiryCartItem[]>([]);
+  const [bagOpen, setBagOpen] = useState(false);
+  const [copiedSummary, setCopiedSummary] = useState(false);
+  const [justAddedToast, setJustAddedToast] = useState<string | null>(null);
+
+  const visibleRailSlots = useMemo(() => {
+    if (activeDock === "T-Shirts") {
+      return RAIL_GARMENT_SLOTS.filter((s) => s.category === "T-Shirts");
+    }
+    if (activeDock === "Jackets") {
+      return RAIL_GARMENT_SLOTS.filter((s) => s.category === "Jackets");
+    }
+    return RAIL_GARMENT_SLOTS;
+  }, [activeDock]);
+
+  const activeRailSlot: RailGarmentSlot | null =
+    activeRailSlotIdx !== null ? visibleRailSlots[activeRailSlotIdx] ?? null : null;
+
+  const storeItems = useMemo(() => {
+    if (activeDock === "Caps") {
+      return HONDA_MERCH_ITEMS.filter((i) => i.category === "Caps");
+    }
+    if (activeDock === "Travel & Gear") {
+      return HONDA_MERCH_ITEMS.filter((i) => i.category === "Travel & Gear");
+    }
+    if (activeDock === "T-Shirts") {
+      return HONDA_MERCH_ITEMS.filter((i) => i.category === "T-Shirts");
+    }
+    if (activeDock === "Jackets") {
+      return HONDA_MERCH_ITEMS.filter((i) => i.category === "Jackets");
+    }
+    return HONDA_MERCH_ITEMS;
+  }, [activeDock]);
+
+  const showRailHero =
+    activeDock === "All Rail" || activeDock === "T-Shirts" || activeDock === "Jackets";
+
+  const showVirtualStoreRoom =
+    activeDock === "Virtual Store" ||
+    activeDock === "Caps" ||
+    activeDock === "Travel & Gear";
+
+  const addToBag = (entry: Omit<EnquiryCartItem, "qty">) => {
+    setBagItems((prev) => {
+      const idx = prev.findIndex((p) => p.key === entry.key);
+      if (idx >= 0) {
+        const next = [...prev];
+        next[idx] = { ...next[idx], qty: next[idx].qty + 1 };
+        return next;
+      }
+      return [...prev, { ...entry, qty: 1 }];
+    });
+    setJustAddedToast(`${entry.name} (${entry.colorName} • ${entry.size})`);
+    setTimeout(() => setJustAddedToast(null), 2600);
+  };
+
+  const totalBagCount = bagItems.reduce((acc, item) => acc + item.qty, 0);
+
+  const openRailItem = (idx: number) => {
+    const slot = visibleRailSlots[idx];
+    if (!slot) return;
+    setActiveRailSlotIdx(idx);
+    setDetailSize(slot.sizes.includes("L") ? "L" : slot.sizes[0]);
+    setShowBackSide(false);
+  };
+
+  const openShelfModal = (item: MerchItem) => {
+    setSelectedShelfItem(item);
+    setSelectedShelfColorIdx(0);
+    setSelectedShelfSize(item.sizes.includes("L") ? "L" : item.sizes[0]);
+    setShelfBackView(false);
+  };
+
+  const copyEnquirySummary = async () => {
+    const lines = [
+      "Honda Collection Dealership Merchandise Enquiry (via TheLongOwner):",
+      ...bagItems.map(
+        (b, i) => `${i + 1}. ${b.name} — Color: ${b.colorName}, Size: ${b.size}, Qty: ${b.qty}`
+      ),
+      `Reference Catalog: ${HONDA_COLLECTION_SOURCE_URL}`,
+    ].join("\n");
+    try {
+      await navigator.clipboard.writeText(lines);
+      setCopiedSummary(true);
+      setTimeout(() => setCopiedSummary(false), 2400);
+    } catch {
+      setCopiedSummary(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-[#0b0b0c] text-[#f3f4f6] pt-16 pb-28 relative overflow-x-hidden">
+      {/* Subtle Top Breadcrumb + Bag Trigger */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-5 pb-3 flex flex-wrap items-center justify-between gap-3 relative z-20">
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={onNavigateHome}
+            className="inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-[0.18em] text-white/60 hover:text-white transition-colors cursor-pointer"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>Back to Elevate Journal</span>
+          </button>
+          <span className="text-white/20">/</span>
+          <span className="text-xs font-mono uppercase tracking-[0.18em] text-[#e4b04a]">
+            Honda Collection
+          </span>
+        </div>
+
+        <div className="flex items-center gap-2.5">
+          <a
+            href={HONDA_COLLECTION_SOURCE_URL}
+            target="_blank"
+            rel="noreferrer"
+            className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-white/15 bg-white/5 text-xs text-white/75 hover:text-white hover:border-white/30 transition-colors"
+          >
+            <span>Official Honda Collection Source</span>
+            <ExternalLink className="w-3 h-3" />
+          </a>
+
+          <button
+            type="button"
+            onClick={() => setBagOpen(true)}
+            className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white text-[#0b0b0c] text-xs font-semibold hover:bg-[#e4b04a] transition-colors cursor-pointer shadow-lg"
+          >
+            <ShoppingBag className="w-3.5 h-3.5" />
+            <span>Enquiry Bag</span>
+            <span className="px-1.5 py-0.5 rounded-full bg-[#0b0b0c] text-white text-[10px] font-mono">
+              {totalBagCount}
+            </span>
+          </button>
+        </div>
+      </div>
+
+      {/* SECTION 1: OFFCUT-INSPIRED 3D CHROME CLOTHING RAIL */}
+      {showRailHero && (
+        <section
+          className="relative w-full min-h-[640px] flex flex-col justify-between overflow-hidden border-y border-white/10"
+          style={{
+            background:
+              "radial-gradient(ellipse 72% 58% at 50% 34%, #25262c 0%, #121316 50%, #08080a 100%)",
+          }}
+        >
+          {/* Editorial Gothic-Serif Header */}
+          <div className="relative z-10 text-center pt-7 px-4">
+            <p className="text-[11px] font-mono uppercase tracking-[0.28em] text-[#e4b04a]/85 mb-2">
+              MotionSites 3D Clothing Rail • Official HCIL Apparel
+            </p>
+            <h1 className="font-serif italic text-3xl sm:text-5xl tracking-tight text-white/95">
+              Honda Collection Atelier
+            </h1>
+            <p className="text-xs sm:text-sm text-white/55 mt-2 max-w-xl mx-auto">
+              Hover any garment to swing it face-on across the 3D brushed-chrome rail. Click a
+              piece to lift it off the rack, inspect front & back stitches, and add to your
+              dealership enquiry kit.
+            </p>
+          </div>
+
+          {/* 3D Chrome Rail Stage (Blurred/Dimmed when lifted in Detail Overlay) */}
+          <div
+            className={`relative z-10 flex-1 flex flex-col items-center justify-center py-8 px-4 transition-all duration-500 ${
+              activeRailSlot ? "opacity-15 blur-[5px] scale-[0.98] pointer-events-none" : "opacity-100"
+            }`}
+          >
+            {/* Horizontal 5-stop Metallic Chrome Rail */}
+            <div className="relative w-full max-w-6xl mx-auto">
+              {/* Wall brackets left & right */}
+              <div className="hidden sm:block absolute -top-2 left-2 w-4 h-6 rounded-sm bg-gradient-to-b from-zinc-300 via-zinc-500 to-zinc-800 shadow-lg z-20" />
+              <div className="hidden sm:block absolute -top-2 right-2 w-4 h-6 rounded-sm bg-gradient-to-b from-zinc-300 via-zinc-500 to-zinc-800 shadow-lg z-20" />
+
+              {/* Chrome cylindrical bar */}
+              <div
+                className="h-2.5 w-full rounded-full shadow-[0_10px_28px_rgba(0,0,0,0.85)] relative z-20"
+                style={{
+                  background:
+                    "linear-gradient(180deg, #1b1c20 0%, #cdd2da 28%, #ffffff 48%, #707580 78%, #18191c 100%)",
+                }}
+              />
+
+              {/* Hanging Garments Row */}
+              <div
+                className="relative flex items-start justify-center gap-1 sm:gap-2 pt-0 pb-10 min-h-[340px] sm:min-h-[390px] overflow-x-auto no-scrollbar"
+                style={{ perspective: "1100px" }}
+              >
+                {visibleRailSlots.map((slot, index) => {
+                  const isHovered = hoveredRailIdx === index;
+                  // Neighbor gap parting calculation
+                  let xOffset = 0;
+                  if (hoveredRailIdx !== null && hoveredRailIdx !== index) {
+                    xOffset = index < hoveredRailIdx ? -54 : 54;
+                  }
+
+                  return (
+                    <motion.button
+                      key={slot.slotId}
+                      type="button"
+                      onMouseEnter={() => setHoveredRailIdx(index)}
+                      onMouseLeave={() => setHoveredRailIdx(null)}
+                      onFocus={() => setHoveredRailIdx(index)}
+                      onClick={() => openRailItem(index)}
+                      animate={{
+                        x: xOffset,
+                        rotateY: isHovered ? 0 : -68,
+                        scale: isHovered ? 1.12 : 0.94,
+                        zIndex: isHovered ? 30 : 10,
+                      }}
+                      transition={{
+                        type: "spring",
+                        stiffness: 260,
+                        damping: 24,
+                      }}
+                      style={{
+                        transformStyle: "preserve-3d",
+                        transformOrigin: "center top",
+                      }}
+                      aria-label={`Inspect ${slot.label}`}
+                      className="group relative flex flex-col items-center shrink-0 w-24 sm:w-32 md:w-36 -mt-1.5 cursor-pointer focus:outline-none"
+                    >
+                      {/* Brass / Wood Hanger Neck + Hook */}
+                      <svg
+                        viewBox="0 0 80 34"
+                        className="w-12 sm:w-14 h-6 sm:h-7 drop-shadow-[0_4px_6px_rgba(0,0,0,0.75)] shrink-0"
+                        aria-hidden="true"
+                      >
+                        <path
+                          d="M40 2 C43 2 45 4 45 7 C45 10 40 12 40 15"
+                          fill="none"
+                          stroke="#d4d7df"
+                          strokeWidth="2.4"
+                          strokeLinecap="round"
+                        />
+                        <path
+                          d="M40 15 L12 30 C10 31 11 33 14 33 L66 33 C69 33 70 31 68 30 Z"
+                          fill="#8a5a32"
+                          stroke="#cfa072"
+                          strokeWidth="1"
+                        />
+                      </svg>
+
+                      {/* Official Transparent Honda Garment Image */}
+                      <div
+                        className={`relative -mt-2 transition-all duration-300 ${
+                          isHovered
+                            ? "drop-shadow-[0_24px_32px_rgba(0,0,0,0.85)]"
+                            : "brightness-75 opacity-85 drop-shadow-[0_14px_18px_rgba(0,0,0,0.75)]"
+                        }`}
+                      >
+                        <img
+                          src={slot.frontImage}
+                          alt={slot.label}
+                          loading="lazy"
+                          className="w-28 sm:w-36 md:w-40 h-36 sm:h-48 object-contain pointer-events-none select-none"
+                        />
+                      </div>
+
+                      {/* Gliding Spotlight Label on Hover */}
+                      <AnimatePresence>
+                        {isHovered && (
+                          <motion.div
+                            initial={{ opacity: 0, y: 8 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: 6 }}
+                            className="mt-2 px-3 py-1.5 rounded-full bg-white text-[#0b0b0c] shadow-xl flex items-center gap-2 whitespace-nowrap"
+                          >
+                            <span
+                              className="w-2.5 h-2.5 rounded-full border border-black/20 shrink-0"
+                              style={{ backgroundColor: slot.swatchHex }}
+                            />
+                            <span className="text-[10px] font-bold uppercase tracking-[0.14em]">
+                              {slot.label}
+                            </span>
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
+                    </motion.button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Bottom Prompt under Rail */}
+            <div className="mt-2 flex flex-wrap items-center justify-center gap-3 text-xs font-mono text-white/55">
+              <span>
+                {hoveredRailIdx !== null
+                  ? `0${hoveredRailIdx + 1}`.slice(-2) +
+                    ` / ${String(visibleRailSlots.length).padStart(2, "0")} — Click to Lift Off Rail`
+                  : `${visibleRailSlots.length} Genuine HCIL Garments Suspended • Click Any Hanger`}
+              </span>
+              <button
+                type="button"
+                onClick={() => openRailItem(0)}
+                className="px-3 py-1 rounded-full border border-white/20 hover:border-[#e4b04a] hover:text-[#e4b04a] transition-colors cursor-pointer"
+              >
+                Quick Inspect #01
+              </button>
+            </div>
+          </div>
+
+          {/* LIFT-OFF-RAIL DETAIL OVERLAY (Isolates Garment Over Blurred Rail) */}
+          <AnimatePresence>
+            {activeRailSlot && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                className="absolute inset-0 z-30 flex flex-col items-center justify-center px-4 py-8"
+              >
+                {/* Close button */}
+                <button
+                  type="button"
+                  onClick={() => setActiveRailSlotIdx(null)}
+                  className="absolute top-6 right-6 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-white/20 bg-black/70 text-xs font-mono uppercase tracking-[0.16em] text-white hover:border-white cursor-pointer"
+                >
+                  <span>Close</span>
+                  <X className="w-3.5 h-3.5" />
+                </button>
+
+                <div className="w-full max-w-4xl flex flex-col md:flex-row items-center justify-center gap-6 md:gap-12">
+                  {/* Left Arrow */}
+                  <button
+                    type="button"
+                    onClick={() =>
+                      openRailItem(
+                        (activeRailSlotIdx! - 1 + visibleRailSlots.length) %
+                          visibleRailSlots.length
+                      )
+                    }
+                    aria-label="Previous garment"
+                    className="hidden md:flex w-11 h-11 rounded-full border border-white/20 bg-black/50 items-center justify-center hover:border-[#e4b04a] hover:text-[#e4b04a] transition-colors cursor-pointer shrink-0"
+                  >
+                    <ChevronLeft className="w-5 h-5" />
+                  </button>
+
+                  {/* Suspended Single Garment */}
+                  <motion.div
+                    key={`${activeRailSlot.slotId}-${showBackSide ? "back" : "front"}`}
+                    initial={{ opacity: 0, scale: 0.92, y: 12 }}
+                    animate={{ opacity: 1, scale: 1, y: 0 }}
+                    exit={{ opacity: 0, scale: 0.94 }}
+                    transition={{ type: "spring", stiffness: 220, damping: 24 }}
+                    className="relative flex flex-col items-center"
+                  >
+                    <svg viewBox="0 0 80 34" className="w-16 h-8 drop-shadow-lg" aria-hidden="true">
+                      <path
+                        d="M40 2 C43 2 45 4 45 7 C45 10 40 12 40 15"
+                        fill="none"
+                        stroke="#d4d7df"
+                        strokeWidth="2.4"
+                        strokeLinecap="round"
+                      />
+                      <path
+                        d="M40 15 L12 30 C10 31 11 33 14 33 L66 33 C69 33 70 31 68 30 Z"
+                        fill="#8a5a32"
+                        stroke="#cfa072"
+                        strokeWidth="1"
+                      />
+                    </svg>
+                    <img
+                      src={
+                        showBackSide && activeRailSlot.backImage
+                          ? activeRailSlot.backImage
+                          : activeRailSlot.frontImage
+                      }
+                      alt={activeRailSlot.label}
+                      className="w-56 sm:w-72 h-64 sm:h-80 object-contain drop-shadow-[0_30px_50px_rgba(0,0,0,0.95)]"
+                    />
+                    {activeRailSlot.backImage && (
+                      <button
+                        type="button"
+                        onClick={() => setShowBackSide((v) => !v)}
+                        className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/20 text-xs text-white/85 hover:bg-white/20 transition-colors cursor-pointer"
+                      >
+                        <RotateCw className="w-3.5 h-3.5" />
+                        <span>{showBackSide ? "Viewing Back • Flip Front" : "View Back Profile"}</span>
+                      </button>
+                    )}
+                  </motion.div>
+
+                  {/* Spec & Size Panel */}
+                  <div className="max-w-sm text-center md:text-left">
+                    <span className="text-[11px] font-mono tracking-[0.2em] text-white/50 block mb-1">
+                      {String(activeRailSlotIdx! + 1).padStart(2, "0")} /{" "}
+                      {String(visibleRailSlots.length).padStart(2, "0")}
+                    </span>
+                    <h2 className="font-serif italic text-3xl sm:text-4xl text-white">
+                      {activeRailSlot.label}
+                    </h2>
+                    <p className="text-xs sm:text-sm text-white/70 mt-2 leading-relaxed">
+                      {activeRailSlot.material}
+                    </p>
+
+                    <div className="mt-4">
+                      <span className="text-[10px] font-mono uppercase tracking-[0.18em] text-white/50 block mb-2">
+                        Official Dealership Sizes
+                      </span>
+                      <div className="flex flex-wrap justify-center md:justify-start gap-1.5">
+                        {activeRailSlot.sizes.map((sz) => (
+                          <button
+                            key={sz}
+                            type="button"
+                            onClick={() => setDetailSize(sz)}
+                            className={`px-3 py-1 rounded-full text-xs font-mono transition-colors cursor-pointer border ${
+                              detailSize === sz
+                                ? "bg-white text-[#0b0b0c] border-white font-bold"
+                                : "border-white/20 text-white/70 hover:border-white/50"
+                            }`}
+                          >
+                            {sz}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="mt-5 flex flex-wrap items-center justify-center md:justify-start gap-2.5">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          addToBag({
+                            key: `${activeRailSlot.slotId}-${detailSize}`,
+                            itemId: activeRailSlot.itemId,
+                            name: activeRailSlot.label,
+                            colorName: activeRailSlot.variantId,
+                            size: detailSize,
+                            image: activeRailSlot.frontImage,
+                          })
+                        }
+                        className="px-5 py-2 rounded-full border border-white/70 bg-white text-[#0b0b0c] text-xs font-bold uppercase tracking-[0.16em] hover:bg-[#e4b04a] hover:border-[#e4b04a] transition-colors cursor-pointer"
+                      >
+                        Add to Enquiry Kit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          openRailItem((activeRailSlotIdx! + 1) % visibleRailSlots.length)
+                        }
+                        className="md:hidden inline-flex items-center gap-1 px-4 py-2 rounded-full border border-white/25 text-xs text-white/80 cursor-pointer"
+                      >
+                        <span>Next</span>
+                        <ChevronRight className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                    <p className="text-[11px] text-white/45 mt-3">
+                      Available exclusively via Authorised Honda Dealerships (no online MRP listed).
+                    </p>
+                  </div>
+
+                  {/* Right Arrow */}
+                  <button
+                    type="button"
+                    onClick={() =>
+                      openRailItem((activeRailSlotIdx! + 1) % visibleRailSlots.length)
+                    }
+                    aria-label="Next garment"
+                    className="hidden md:flex w-11 h-11 rounded-full border border-white/20 bg-black/50 items-center justify-center hover:border-[#e4b04a] hover:text-[#e4b04a] transition-colors cursor-pointer shrink-0"
+                  >
+                    <ChevronRight className="w-5 h-5" />
+                  </button>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {/* Offcut Crimson Infinite Marquee Strip */}
+          <div className="relative z-20 bg-[#b91c1c] text-white py-2 overflow-hidden border-t border-red-400/30">
+            <motion.div
+              animate={{ x: ["0%", "-50%"] }}
+              transition={{ duration: 28, ease: "linear", repeat: Infinity }}
+              className="flex whitespace-nowrap gap-10 text-[11px] font-mono uppercase tracking-[0.22em] font-semibold"
+            >
+              <span>
+                HONDA COLLECTION INDIA • 100% MICRO POLYESTER HONEYCOOL • 2-LAYER BONDED FLEECE
+                • PREMIUM COTTON HIGH-PERFORMANCE DYES • PU LEATHER & ZINC ALLOY KEYCHAIN • 700
+                ML STAINLESS STEEL • DEALERSHIP EXCLUSIVE
+              </span>
+              <span>
+                HONDA COLLECTION INDIA • 100% MICRO POLYESTER HONEYCOOL • 2-LAYER BONDED FLEECE
+                • PREMIUM COTTON HIGH-PERFORMANCE DYES • PU LEATHER & ZINC ALLOY KEYCHAIN • 700
+                ML STAINLESS STEEL • DEALERSHIP EXCLUSIVE
+              </span>
+            </motion.div>
+          </div>
+        </section>
+      )}
+
+      {/* SECTION 2: TALUS VIRTUAL STORE GALLERY (PEGBOARD + ARCHITECTURAL CUBBIES + CATALOG) */}
+      <section
+        className={`relative transition-colors duration-500 ${
+          showVirtualStoreRoom
+            ? "bg-[#e5e7eb] text-[#111318] py-14"
+            : "bg-[#f3f4f6] text-[#111318] py-16"
+        }`}
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
+            <div>
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-[0.22em] text-[#b91c1c] font-semibold">
+                <Store className="w-3.5 h-3.5" />
+                MotionSites Virtual Store Gallery • Pegboard & Cubby Wall
+              </span>
+              <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-[#111318] mt-1">
+                {activeDock === "Caps"
+                  ? "Honda Headwear Pegboard Display"
+                  : activeDock === "Travel & Gear"
+                  ? "Touring & Lifestyle Cubby Alcove"
+                  : "Complete Honda Collection Virtual Boutique"}
+              </h2>
+            </div>
+            <p className="text-xs sm:text-sm text-black/60 max-w-md">
+              Inspired by architectural 3D gallery shelving — switch colors live on every item and
+              inspect genuine front/back dealership photos.
+            </p>
+          </div>
+
+          {/* TALUS-Style Architectural Display Wall (Pegboard + Cubbies) */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 mb-10">
+            {/* Birch Pegboard for Caps & Keychains */}
+            <div className="lg:col-span-5 rounded-3xl bg-[#d6c2a5] border border-black/10 p-6 shadow-[inset_0_2px_20px_rgba(0,0,0,0.08)] relative overflow-hidden">
+              <div
+                className="absolute inset-0 opacity-25 pointer-events-none"
+                style={{
+                  backgroundImage:
+                    "radial-gradient(#4a3723 1.5px, transparent 1.5px)",
+                  backgroundSize: "22px 22px",
+                }}
+              />
+              <div className="relative z-10">
+                <div className="flex items-center justify-between mb-4">
+                  <span className="text-[10px] font-mono uppercase tracking-[0.2em] text-[#3c2d1d] font-bold">
+                    WALL ZONE A • PEGBOARD DISPLAY
+                  </span>
+                  <span className="px-2.5 py-0.5 rounded-full bg-black/10 text-[10px] font-mono text-[#3c2d1d]">
+                    Caps & Key Fobs
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  {HONDA_MERCH_ITEMS.filter(
+                    (i) => i.id === "cap-honda" || i.id === "keychain-premium"
+                  ).map((item) => (
+                    <motion.button
+                      key={item.id}
+                      type="button"
+                      whileHover={{ y: -6, scale: 1.02 }}
+                      onClick={() => openShelfModal(item)}
+                      className="rounded-2xl bg-white/90 backdrop-blur p-3.5 text-left shadow-md hover:shadow-xl transition-shadow cursor-pointer border border-black/5"
+                    >
+                      <div className="aspect-square rounded-xl bg-[#f8f9fa] overflow-hidden flex items-center justify-center p-2 mb-3">
+                        <img
+                          src={item.colors[0].frontImage}
+                          alt={item.name}
+                          className="w-full h-full object-contain"
+                        />
+                      </div>
+                      <h3 className="text-sm font-bold text-[#111318] leading-snug">
+                        {item.name}
+                      </h3>
+                      <p className="text-[11px] text-black/55 mt-0.5 line-clamp-2">
+                        {item.material}
+                      </p>
+                    </motion.button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Matte Concrete Architectural Cubby Shelving for Travel Gear */}
+            <div className="lg:col-span-7 rounded-3xl bg-[#cfd3d8] border border-black/10 p-6 shadow-[inset_0_4px_24px_rgba(0,0,0,0.08)]">
+              <div className="flex items-center justify-between mb-4">
+                <span className="text-[10px] font-mono uppercase tracking-[0.2em] text-[#22262c] font-bold">
+                  WALL ZONE B • CUBBY ALCOVE SHELVING
+                </span>
+                <span className="px-2.5 py-0.5 rounded-full bg-black/10 text-[10px] font-mono text-[#22262c]">
+                  Touring Comfort & Hydration
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {HONDA_MERCH_ITEMS.filter(
+                  (i) => i.id === "neck-pillow" || i.id === "steel-bottle"
+                ).map((item) => (
+                  <motion.button
+                    key={item.id}
+                    type="button"
+                    whileHover={{ y: -6, scale: 1.02 }}
+                    onClick={() => openShelfModal(item)}
+                    className="rounded-2xl bg-white p-4 text-left shadow-[0_12px_28px_rgba(17,19,24,0.08)] hover:shadow-[0_18px_36px_rgba(17,19,24,0.14)] transition-all cursor-pointer flex items-center gap-4"
+                  >
+                    <div className="w-24 h-24 rounded-xl bg-[#f3f4f6] shrink-0 overflow-hidden flex items-center justify-center p-2">
+                      <img
+                        src={item.colors[0].frontImage}
+                        alt={item.name}
+                        className="w-full h-full object-contain"
+                      />
+                    </div>
+                    <div>
+                      <span className="text-[10px] font-mono uppercase tracking-[0.16em] text-[#b91c1c] font-semibold">
+                        {item.category}
+                      </span>
+                      <h3 className="text-base font-bold text-[#111318] mt-0.5">
+                        {item.name}
+                      </h3>
+                      <p className="text-xs text-black/60 mt-1">{item.material}</p>
+                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#111318] mt-2">
+                        <span>Inspect Spec</span>
+                        <Sparkles className="w-3 h-3 text-[#b91c1c]" />
+                      </span>
+                    </div>
+                  </motion.button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Filtered Interactive Catalog Grid */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {storeItems.map((item) => (
+              <VirtualStoreProductCard
+                key={item.id}
+                item={item}
+                onInspect={() => openShelfModal(item)}
+                onAdd={(colorName, img) =>
+                  addToBag({
+                    key: `${item.id}-${colorName}-${item.sizes[0]}`,
+                    itemId: item.id,
+                    name: item.name,
+                    colorName,
+                    size: item.sizes.includes("L") ? "L" : item.sizes[0],
+                    image: img,
+                  })
+                }
+              />
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* FLOATING BOTTOM PILL DOCK (TALUS Virtual Store Trademark UI) */}
+      <div className="fixed bottom-4 inset-x-0 z-40 flex justify-center px-3 pointer-events-none">
+        <div className="pointer-events-auto flex items-center gap-1 p-1.5 rounded-full bg-[#111318]/90 text-white backdrop-blur-xl border border-white/15 shadow-[0_18px_40px_rgba(0,0,0,0.45)] overflow-x-auto max-w-full">
+          {(
+            [
+              { id: "All Rail", label: "3D Rail", icon: Shirt },
+              { id: "Virtual Store", label: "Store", icon: Store },
+              { id: "T-Shirts", label: "T-Shirts" },
+              { id: "Jackets", label: "Jackets" },
+              { id: "Caps", label: "Caps" },
+              { id: "Travel & Gear", label: "Travel Gear" },
+            ] as const
+          ).map((tab) => {
+            const Icon = "icon" in tab ? tab.icon : null;
+            const active = activeDock === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => {
+                  setActiveDock(tab.id);
+                  setActiveRailSlotIdx(null);
+                  window.scrollTo({ top: 0, behavior: "smooth" });
+                }}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
+                  active
+                    ? "bg-white text-[#111318] shadow-sm"
+                    : "text-white/70 hover:text-white hover:bg-white/10"
+                }`}
+              >
+                {Icon && <Icon className="w-3.5 h-3.5" />}
+                <span>{tab.label}</span>
+              </button>
+            );
+          })}
+
+          <button
+            type="button"
+            onClick={() => setBagOpen(true)}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#b91c1c] text-white text-xs font-semibold hover:bg-[#dc2626] transition-colors cursor-pointer whitespace-nowrap ml-1"
+          >
+            <ShoppingBag className="w-3.5 h-3.5" />
+            <span>Kit ({totalBagCount})</span>
+          </button>
+        </div>
+      </div>
+
+      {/* TALUS-STYLE FLOATING PRODUCT DETAIL CARD MODAL (for Pegboard / Shelf items) */}
+      <AnimatePresence>
+        {selectedShelfItem && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 bg-black/70 backdrop-blur-md flex items-center justify-center p-4"
+            onClick={() => setSelectedShelfItem(null)}
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.94, y: 16 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96, y: 10 }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-3xl rounded-3xl bg-white text-[#111318] overflow-hidden shadow-2xl grid grid-cols-1 md:grid-cols-2"
+            >
+              <div className="bg-[#f3f4f6] p-8 flex flex-col items-center justify-center relative">
+                {(() => {
+                  const activeColor =
+                    selectedShelfItem.colors[selectedShelfColorIdx] ??
+                    selectedShelfItem.colors[0];
+                  const shownImg =
+                    shelfBackView && activeColor.backImage
+                      ? activeColor.backImage
+                      : activeColor.frontImage;
+                  return (
+                    <>
+                      <img
+                        src={shownImg}
+                        alt={selectedShelfItem.name}
+                        className="w-full max-h-72 object-contain"
+                      />
+                      {activeColor.backImage && (
+                        <button
+                          type="button"
+                          onClick={() => setShelfBackView((v) => !v)}
+                          className="mt-4 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-black/10 text-xs font-medium text-[#111318] hover:bg-black/5 cursor-pointer shadow-sm"
+                        >
+                          <RotateCw className="w-3.5 h-3.5" />
+                          <span>{shelfBackView ? "Front View" : "Flip to Back"}</span>
+                        </button>
+                      )}
+                    </>
+                  );
+                })()}
+              </div>
+
+              <div className="p-6 sm:p-8 flex flex-col justify-between">
+                <div>
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="text-[11px] font-mono uppercase tracking-[0.2em] text-[#b91c1c] font-semibold">
+                      {selectedShelfItem.category}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedShelfItem(null)}
+                      className="p-1.5 rounded-full hover:bg-black/5 cursor-pointer"
+                      aria-label="Close product card"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+
+                  <h3 className="text-2xl font-bold mt-1">{selectedShelfItem.name}</h3>
+                  <p className="text-sm text-black/70 mt-2">{selectedShelfItem.material}</p>
+                  <p className="text-xs text-black/55 mt-2 leading-relaxed">
+                    {selectedShelfItem.detailNote}
+                  </p>
+
+                  {/* Color Swatches */}
+                  <div className="mt-5">
+                    <span className="text-[11px] font-mono uppercase tracking-[0.16em] text-black/55 block mb-2">
+                      Color:{" "}
+                      <strong>
+                        {selectedShelfItem.colors[selectedShelfColorIdx]?.colorName}
+                      </strong>
+                    </span>
+                    <div className="flex items-center gap-2">
+                      {selectedShelfItem.colors.map((c, idx) => (
+                        <button
+                          key={c.id}
+                          type="button"
+                          onClick={() => {
+                            setSelectedShelfColorIdx(idx);
+                            setShelfBackView(false);
+                          }}
+                          className={`w-7 h-7 rounded-full border-2 cursor-pointer transition-transform ${
+                            selectedShelfColorIdx === idx
+                              ? "border-[#b91c1c] scale-110"
+                              : "border-black/15 hover:scale-105"
+                          }`}
+                          style={{ backgroundColor: c.swatchHex }}
+                          title={c.colorName}
+                        />
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Size Pills */}
+                  <div className="mt-4">
+                    <span className="text-[11px] font-mono uppercase tracking-[0.16em] text-black/55 block mb-2">
+                      Size / Variant
+                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {selectedShelfItem.sizes.map((sz) => (
+                        <button
+                          key={sz}
+                          type="button"
+                          onClick={() => setSelectedShelfSize(sz)}
+                          className={`px-3 py-1 rounded-full text-xs font-mono border cursor-pointer ${
+                            selectedShelfSize === sz
+                              ? "bg-[#111318] text-white border-[#111318]"
+                              : "border-black/15 text-black/70 hover:border-black/40"
+                          }`}
+                        >
+                          {sz}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="mt-6 pt-4 border-t border-black/10 space-y-2.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const activeColor =
+                        selectedShelfItem.colors[selectedShelfColorIdx] ??
+                        selectedShelfItem.colors[0];
+                      addToBag({
+                        key: `${selectedShelfItem.id}-${activeColor.id}-${selectedShelfSize}`,
+                        itemId: selectedShelfItem.id,
+                        name: selectedShelfItem.name,
+                        colorName: activeColor.colorName,
+                        size: selectedShelfSize,
+                        image: activeColor.frontImage,
+                      });
+                      setSelectedShelfItem(null);
+                    }}
+                    className="w-full py-3 rounded-full bg-[#111318] text-white text-xs font-bold uppercase tracking-[0.16em] hover:bg-[#b91c1c] transition-colors cursor-pointer"
+                  >
+                    Add to Dealership Enquiry Kit
+                  </button>
+                  <p className="text-[11px] text-black/50 flex items-center gap-1.5 justify-center">
+                    <MapPin className="w-3 h-3" />
+                    <span>Available for purchase at Authorised Honda Dealerships</span>
+                  </p>
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* DEALER ENQUIRY BAG DRAWER */}
+      <AnimatePresence>
+        {bagOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex justify-end"
+            onClick={() => setBagOpen(false)}
+          >
+            <motion.aside
+              initial={{ x: "100%" }}
+              animate={{ x: 0 }}
+              exit={{ x: "100%" }}
+              transition={{ type: "spring", stiffness: 280, damping: 28 }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-md bg-white text-[#111318] h-full flex flex-col justify-between p-6 shadow-2xl"
+            >
+              <div className="overflow-y-auto">
+                <div className="flex items-center justify-between pb-4 border-b border-black/10">
+                  <div>
+                    <h3 className="text-lg font-bold">Dealer Enquiry Kit</h3>
+                    <p className="text-xs text-black/55">
+                      Official Honda Collection SKU checklist for showroom stock confirmation
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setBagOpen(false)}
+                    className="p-2 rounded-full hover:bg-black/5 cursor-pointer"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+
+                {bagItems.length === 0 ? (
+                  <div className="py-16 text-center text-sm text-black/55">
+                    Select garments on the 3D rail or accessories from the Virtual Store shelves to
+                    build your dealership enquiry list.
+                  </div>
+                ) : (
+                  <div className="divide-y divide-black/10 mt-2">
+                    {bagItems.map((entry) => (
+                      <div key={entry.key} className="py-4 flex items-center gap-3">
+                        <img
+                          src={entry.image}
+                          alt={entry.name}
+                          className="w-16 h-16 rounded-xl bg-[#f3f4f6] object-contain p-1 shrink-0"
+                        />
+                        <div className="flex-1 min-w-0">
+                          <h4 className="text-sm font-semibold truncate">{entry.name}</h4>
+                          <p className="text-xs text-black/55 capitalize">
+                            {entry.colorName} • Size {entry.size} • Qty {entry.qty}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setBagItems((prev) => prev.filter((p) => p.key !== entry.key))
+                          }
+                          className="p-1.5 text-black/40 hover:text-red-600 cursor-pointer"
+                          aria-label="Remove item"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="pt-4 border-t border-black/10 space-y-2.5">
+                {bagItems.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={copyEnquirySummary}
+                    className="w-full py-3 rounded-full bg-[#111318] text-white text-xs font-bold uppercase tracking-[0.14em] hover:bg-[#b91c1c] transition-colors inline-flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    {copiedSummary ? (
+                      <>
+                        <Check className="w-4 h-4 text-emerald-400" />
+                        <span>Copied Enquiry Checklist!</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-4 h-4" />
+                        <span>Copy Dealership Enquiry List</span>
+                      </>
+                    )}
+                  </button>
+                )}
+                <a
+                  href={HONDA_COLLECTION_SOURCE_URL}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="w-full py-2.5 rounded-full border border-black/15 text-xs font-semibold text-center text-[#111318] hover:bg-black/5 transition-colors inline-flex items-center justify-center gap-1.5"
+                >
+                  <span>Open Official Honda Collection Page</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+              </div>
+            </motion.aside>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Added Notification Toast */}
+      <AnimatePresence>
+        {justAddedToast && (
+          <motion.div
+            initial={{ opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 12 }}
+            className="fixed bottom-20 right-4 z-50 px-4 py-2.5 rounded-2xl bg-white text-[#111318] shadow-2xl border border-black/10 flex items-center gap-2 text-xs font-semibold"
+          >
+            <Check className="w-4 h-4 text-emerald-600" />
+            <span>Added to Kit: {justAddedToast}</span>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+function VirtualStoreProductCard({
+  item,
+  onInspect,
+  onAdd,
+}: {
+  item: MerchItem;
+  onInspect: () => void;
+  onAdd: (colorName: string, img: string) => void;
+}) {
+  const [colorIdx, setColorIdx] = useState(0);
+  const [showBack, setShowBack] = useState(false);
+
+  const activeColor = item.colors[colorIdx] ?? item.colors[0];
+  const imgSrc =
+    showBack && activeColor.backImage ? activeColor.backImage : activeColor.frontImage;
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 14 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.2 }}
+      className="group rounded-3xl bg-white border border-black/8 p-5 shadow-[0_8px_24px_rgba(17,19,24,0.05)] hover:shadow-[0_18px_40px_rgba(17,19,24,0.1)] transition-all flex flex-col justify-between"
+    >
+      <div>
+        <div
+          onClick={onInspect}
+          className="relative aspect-[4/3] rounded-2xl bg-[#f7f7f8] overflow-hidden flex items-center justify-center p-4 cursor-pointer"
+        >
+          <motion.img
+            key={imgSrc}
+            initial={{ opacity: 0.7, scale: 0.96 }}
+            animate={{ opacity: 1, scale: 1 }}
+            src={imgSrc}
+            alt={`${item.name} - ${activeColor.colorName}`}
+            loading="lazy"
+            className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300"
+          />
+          {activeColor.backImage && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setShowBack((v) => !v);
+              }}
+              className="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-white/90 border border-black/10 text-[10px] font-mono uppercase tracking-wider text-black/70 hover:text-black shadow-sm cursor-pointer"
+            >
+              {showBack ? "Front" : "Back"}
+            </button>
+          )}
+        </div>
+
+        <div className="mt-4 flex items-center justify-between gap-2">
+          <span className="text-[10px] font-mono uppercase tracking-[0.18em] text-[#b91c1c] font-semibold">
+            {item.category}
+          </span>
+          <span className="text-[10px] font-mono text-black/45">
+            {item.sizes.join(" · ")}
+          </span>
+        </div>
+
+        <h3 className="text-lg font-bold text-[#111318] mt-1">{item.name}</h3>
+        <p className="text-xs text-black/60 mt-1">{item.material}</p>
+      </div>
+
+      <div className="mt-5 pt-4 border-t border-black/8 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-1.5">
+          {item.colors.map((c, idx) => (
+            <button
+              key={c.id}
+              type="button"
+              onClick={() => {
+                setColorIdx(idx);
+                setShowBack(false);
+              }}
+              aria-label={`Select color ${c.colorName}`}
+              className={`w-5 h-5 rounded-full border cursor-pointer transition-transform ${
+                colorIdx === idx
+                  ? "border-[#b91c1c] ring-2 ring-[#b91c1c]/30 scale-110"
+                  : "border-black/20 hover:scale-105"
+              }`}
+              style={{ backgroundColor: c.swatchHex }}
+              title={c.colorName}
+            />
+          ))}
+        </div>
+
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={onInspect}
+            className="px-3 py-1.5 rounded-full border border-black/15 text-xs font-semibold hover:bg-black/5 cursor-pointer"
+          >
+            Inspect
+          </button>
+          <button
+            type="button"
+            onClick={() => onAdd(activeColor.colorName, activeColor.frontImage)}
+            className="px-3.5 py-1.5 rounded-full bg-[#111318] text-white text-xs font-semibold hover:bg-[#b91c1c] transition-colors cursor-pointer"
+          >
+            + Kit
+          </button>
+        </div>
+      </div>
+    </motion.div>
+  );
+}
