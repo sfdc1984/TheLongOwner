@@ -418,6 +418,7 @@ export const RAIL_GARMENT_SLOTS: RailGarmentSlot[] = [
 
 export interface VehicleColorOption {
   name: string;
+  slug?: string;
   hex: string;
   roofHex?: string;
   image?: string;
@@ -471,44 +472,52 @@ export const HONDA_INDIA_LINEUP: HondaVehicleModel[] = [
     colors: [
       {
         name: 'Moonlit White Pearl with Crystal Black Pearl Roof',
+        slug: 'moonlit-white-black-roof',
         hex: '#edf0f2',
         roofHex: '#101216',
-        image: 'media/alpha/moonlit-white-black-roof.png',
+        image: 'media/alpha360/moonlit-white-black-roof/00.webp',
       },
       {
         name: 'Nordic Forest Pearl',
+        slug: 'nordic-forest-pearl',
         hex: '#3a645f',
-        image: 'media/alpha/nordic-forest-pearl.png',
+        image: 'media/alpha360/nordic-forest-pearl/00.webp',
       },
       {
         name: 'Crystal Black Pearl',
+        slug: 'crystal-black-pearl',
         hex: '#111317',
-        image: 'media/alpha/crystal-black-pearl.png',
+        image: 'media/alpha360/crystal-black-pearl/00.webp',
       },
       {
         name: 'Obsidian Blue Pearl',
+        slug: 'obsidian-blue-pearl',
         hex: '#28365c',
-        image: 'media/alpha/obsidian-blue-pearl.png',
+        image: 'media/alpha360/obsidian-blue-pearl/00.webp',
       },
       {
         name: 'Radiant Red Metallic',
+        slug: 'radiant-red-metallic',
         hex: '#b9141d',
-        image: 'media/alpha/radiant-red-metallic.png',
+        image: 'media/alpha360/radiant-red-metallic/00.webp',
       },
       {
         name: 'Meteoroid Gray Metallic',
+        slug: 'meteoroid-gray-metallic',
         hex: '#4e565c',
-        image: 'media/alpha/meteoroid-gray-metallic.png',
+        image: 'media/alpha360/meteoroid-gray-metallic/00.webp',
       },
       {
         name: 'Lunar Silver Metallic',
+        slug: 'lunar-silver-metallic',
         hex: '#a8abae',
-        image: 'media/alpha/lunar-silver-metallic.png',
+        image: 'media/alpha360/lunar-silver-metallic/00.webp',
       },
       {
         name: 'Moonlit White Pearl',
+        slug: 'moonlit-white-pearl',
         hex: '#eef0ef',
-        image: 'media/alpha/moonlit-white-pearl.png',
+        image: 'media/alpha360/moonlit-white-pearl/00.webp',
       },
     ],
   },

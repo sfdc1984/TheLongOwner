@@ -1,17 +1,20 @@
 import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import * as THREE from "three";
 import {
   Zap,
   BatteryCharging,
   ShieldCheck,
-  Layers,
-  Eye,
   Gauge,
   Sparkles,
   ExternalLink,
   Check,
   SlidersHorizontal,
+  Play,
+  Pause,
+  RotateCw,
+  Sun,
+  Moon,
+  Layers,
 } from "lucide-react";
 import {
   HONDA_INDIA_LINEUP,
@@ -20,57 +23,86 @@ import {
   ALPHA_TECH_SPEC_TABS,
 } from "../data/hondaCatalogData";
 
-type AlphaCameraPreset = "stance" | "front-visor" | "xray-battery" | "boot-chassis" | "top-aero";
+type AlphaPresetId =
+  | "hero-34"
+  | "front-visor"
+  | "side-profile"
+  | "rear-boot"
+  | "rear-34"
+  | "lfp-platform";
 
-interface PresetConfig {
-  id: AlphaCameraPreset;
+interface ViewPreset {
+  id: AlphaPresetId;
   label: string;
-  sublabel: string;
-  camPos: [number, number, number];
-  target: [number, number, number];
-  xray: boolean;
+  badge: string;
+  frame?: number;
+  isPlatform?: boolean;
+  caption: string;
 }
 
-const CAMERA_PRESETS: PresetConfig[] = [
+const VIEW_PRESETS: ViewPreset[] = [
   {
-    id: "stance",
+    id: "hero-34",
     label: "Hero 3/4 Stance",
-    sublabel: "Sculpted EV SUV Silhouette",
-    camPos: [5.4, 2.2, 6.2],
-    target: [0, 0.75, 0],
-    xray: false,
+    badge: "000°",
+    frame: 0,
+    caption: "Distinct by Instinct EV silhouette with illuminated H badge & R18 aero blades",
   },
   {
     id: "front-visor",
-    label: "Aero Light Bar",
-    sublabel: "Illuminated H + Pixel DRLs",
-    camPos: [0.3, 1.45, 6.4],
-    target: [0, 0.9, 1.4],
-    xray: false,
+    label: "Front & Light Bar",
+    badge: "330°",
+    frame: 33,
+    caption: "Full-width gloss-black visor grille with U-pixel LED DRLs & light bar",
   },
   {
-    id: "xray-battery",
-    label: "51.3 kWh LFP X-Ray",
-    sublabel: "Liquid-Cooled IP67/IPX9K Floor Pack",
-    camPos: [4.6, 3.6, 4.4],
-    target: [0, 0.42, 0],
-    xray: true,
+    id: "side-profile",
+    label: "Side (4,359 mm)",
+    badge: "050°",
+    frame: 5,
+    caption: "4,359 mm overall length • 2,660 mm flat-floor wheelbase • flush door handles",
   },
   {
-    id: "boot-chassis",
-    label: "548 L Boot & Rear",
-    sublabel: "Expandable to 1,220 L + Disc Brakes",
-    camPos: [-4.8, 2.1, -5.6],
-    target: [0, 0.85, -0.3],
-    xray: false,
+    id: "rear-boot",
+    label: "548L Boot & Rear",
+    badge: "150°",
+    frame: 15,
+    caption: "548 L boot (expandable to 1,220 L) framed by wrap-around crimson LED halo",
   },
   {
-    id: "top-aero",
-    label: "Floating Roof & Wheelbase",
-    sublabel: "4,359 mm Length • 2,660 mm Wheelbase",
-    camPos: [0.1, 7.2, 2.1],
-    target: [0, 0.6, 0],
-    xray: true,
+    id: "rear-34",
+    label: "Rear 3/4 Stance",
+    badge: "180°",
+    frame: 18,
+    caption: "Sculpted rear fenders with ventilated C-pillar sail & integrated roof spoiler",
+  },
+  {
+    id: "lfp-platform",
+    label: "51.3 kWh LFP Platform",
+    badge: "CUTAWAY",
+    isPlatform: true,
+    caption: "Official Honda ALPHA liquid-cooled prismatic LFP skateboard pack & front E-Axle",
+  },
+];
+
+const ARCH_RENDERS = [
+  {
+    id: "platform",
+    label: "Skateboard EV Chassis",
+    image: "media/alpha/arch-platform.png",
+    spec: "121 kW [165 PS] Front E-Axle + MacPherson Strut + 51.3 kWh LFP Pack",
+  },
+  {
+    id: "pack",
+    label: "51.3 kWh LFP Pack",
+    image: "media/alpha/arch-battery-pack.png",
+    spec: "502 km MIDC Range • IP67 / IPX9K Sealed • 90 kW DC 15–80% in ~32 min",
+  },
+  {
+    id: "structure",
+    label: "G-CON Battery Armour",
+    image: "media/alpha/arch-battery-structure.png",
+    spec: "Reinforced Multi-Path Cross-Member Underfloor Impact Cage",
   },
 ];
 
@@ -80,615 +112,600 @@ export function AlphaThreeShowcase() {
   const [selectedGradeIdx, setSelectedGradeIdx] = useState(2); // Ultra highlighted
   const [baasMode, setBaasMode] = useState(false);
   const [monthlyKm, setMonthlyKm] = useState(1200);
-  const [stageMode, setStageMode] = useState<"webgl" | "official">("webgl");
-  const [cameraPreset, setCameraPreset] = useState<AlphaCameraPreset>("stance");
+  const [studioTheme, setStudioTheme] = useState<"parcmoor" | "midnight">("parcmoor");
+
+  // 360 turntable state
+  const [frameIndex, setFrameIndex] = useState(0);
+  const [isAutoSpinning, setIsAutoSpinning] = useState(true);
+  const [activePresetId, setActivePresetId] = useState<AlphaPresetId>("hero-34");
+  const [archRenderIdx, setArchRenderIdx] = useState(0);
+
+  // Bottom engineering tabs
   const [activeSpecTab, setActiveSpecTab] = useState(ALPHA_TECH_SPEC_TABS[0].key);
   const [activeChargeMode, setActiveChargeMode] = useState<"dc90" | "ac11" | "ac7" | "portable">("dc90");
 
-  const activeColor = alphaModel.colors[selectedColorIdx] ?? alphaModel.colors[0];
-  const activeGrade = ALPHA_PRICING_GRADES[selectedGradeIdx] ?? ALPHA_PRICING_GRADES[2];
-  const presetObj = CAMERA_PRESETS.find((p) => p.id === cameraPreset) ?? CAMERA_PRESETS[0];
-
-  const mountRef = useRef<HTMLDivElement>(null);
-  const paintMaterialRef = useRef<THREE.MeshPhysicalMaterial | null>(null);
-  const roofMaterialRef = useRef<THREE.MeshPhysicalMaterial | null>(null);
-  const batteryGroupRef = useRef<THREE.Group | null>(null);
-  const bodyShellRef = useRef<THREE.Group | null>(null);
-  const wheelsRef = useRef<THREE.Group[]>([]);
-  const cameraTargetGoal = useRef({
-    pos: new THREE.Vector3(...CAMERA_PRESETS[0].camPos),
-    lookAt: new THREE.Vector3(...CAMERA_PRESETS[0].target),
+  const dragRef = useRef<{ active: boolean; startX: number; accum: number }>({
+    active: false,
+    startX: 0,
+    accum: 0,
   });
-  const dragRotationRef = useRef({ yaw: 0, isDragging: false, lastX: 0 });
-  const xrayGoalRef = useRef(0);
+  const tweenTimerRef = useRef<number | null>(null);
 
-  // Sync camera preset & xray goal into Three.js animation loop
-  useEffect(() => {
-    cameraTargetGoal.current = {
-      pos: new THREE.Vector3(...presetObj.camPos),
-      lookAt: new THREE.Vector3(...presetObj.target),
-    };
-    xrayGoalRef.current = presetObj.xray ? 1 : 0;
-  }, [presetObj]);
+  const activeColor = alphaModel.colors[selectedColorIdx] ?? alphaModel.colors[0];
+  const activeSlug = activeColor.slug ?? "moonlit-white-black-roof";
+  const activeGrade = ALPHA_PRICING_GRADES[selectedGradeIdx] ?? ALPHA_PRICING_GRADES[2];
+  const currentPreset = VIEW_PRESETS.find((p) => p.id === activePresetId) ?? VIEW_PRESETS[0];
+  const isPlatformMode = activePresetId === "lfp-platform";
+  const isLightStage = studioTheme === "parcmoor";
 
-  // Sync paint + roof color live into WebGL materials
+  // Preload all 36 frames whenever color changes so rotation never flickers
   useEffect(() => {
-    if (paintMaterialRef.current) {
-      paintMaterialRef.current.color.set(activeColor.hex);
+    for (let i = 0; i < 36; i++) {
+      const img = new Image();
+      img.src = `media/alpha360/${activeSlug}/${String(i).padStart(2, "0")}.webp`;
     }
-    if (roofMaterialRef.current) {
-      roofMaterialRef.current.color.set(activeColor.roofHex ?? activeColor.hex);
-    }
-  }, [activeColor]);
+  }, [activeSlug]);
 
-  // Initialize Three.js WebGL interactive Honda ALPHA stage
+  // Continuous smooth 360 turntable rotation when Auto-Spin is enabled
   useEffect(() => {
-    const container = mountRef.current;
-    if (!container) return;
+    if (!isAutoSpinning || isPlatformMode) return;
+    const id = window.setInterval(() => {
+      if (!dragRef.current.active) {
+        setFrameIndex((prev) => (prev + 1) % 36);
+      }
+    }, 150);
+    return () => window.clearInterval(id);
+  }, [isAutoSpinning, isPlatformMode]);
 
-    const width = container.clientWidth || 720;
-    const height = container.clientHeight || 460;
+  // Animate smoothly along shortest circular path when clicking a view preset button
+  const selectPreset = (preset: ViewPreset) => {
+    setActivePresetId(preset.id);
+    if (tweenTimerRef.current) {
+      window.clearInterval(tweenTimerRef.current);
+      tweenTimerRef.current = null;
+    }
 
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x060912);
-    scene.fog = new THREE.FogExp2(0x060912, 0.045);
-
-    const camera = new THREE.PerspectiveCamera(40, width / height, 0.1, 100);
-    camera.position.set(...CAMERA_PRESETS[0].camPos);
-
-    let renderer: THREE.WebGLRenderer;
-    try {
-      renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
-    } catch {
+    if (preset.isPlatform || preset.frame === undefined) {
+      setIsAutoSpinning(false);
       return;
     }
-    renderer.setSize(width, height);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.25;
-    container.innerHTML = "";
-    container.appendChild(renderer.domElement);
 
-    // Showroom studio lighting rig
-    const ambient = new THREE.AmbientLight(0xdbeafe, 0.65);
-    scene.add(ambient);
-
-    const keyLight = new THREE.DirectionalLight(0xffffff, 2.2);
-    keyLight.position.set(6, 10, 7);
-    scene.add(keyLight);
-
-    const cyanRim = new THREE.PointLight(0x38bdf8, 4.5, 18);
-    cyanRim.position.set(-4.5, 2.6, 3.8);
-    scene.add(cyanRim);
-
-    const warmRim = new THREE.PointLight(0xf59e0b, 2.4, 16);
-    warmRim.position.set(5, 1.8, -5);
-    scene.add(warmRim);
-
-    // Illuminated EV pedestal ring + grid floor
-    const grid = new THREE.GridHelper(28, 34, 0x1e3a5f, 0x0f172a);
-    grid.position.y = 0;
-    scene.add(grid);
-
-    const ringGeo = new THREE.RingGeometry(2.75, 2.86, 80);
-    const ringMat = new THREE.MeshBasicMaterial({
-      color: 0x38bdf8,
-      side: THREE.DoubleSide,
-      transparent: true,
-      opacity: 0.72,
-    });
-    const ring = new THREE.Mesh(ringGeo, ringMat);
-    ring.rotation.x = -Math.PI / 2;
-    ring.position.y = 0.015;
-    scene.add(ring);
-
-    const innerRingGeo = new THREE.RingGeometry(2.4, 2.43, 80);
-    const innerRing = new THREE.Mesh(
-      innerRingGeo,
-      new THREE.MeshBasicMaterial({
-        color: 0xffffff,
-        side: THREE.DoubleSide,
-        transparent: true,
-        opacity: 0.25,
-      })
-    );
-    innerRing.rotation.x = -Math.PI / 2;
-    innerRing.position.y = 0.016;
-    scene.add(innerRing);
-
-    // Car master pivot
-    const carRoot = new THREE.Group();
-    scene.add(carRoot);
-
-    // 1. UNDERFLOOR SKATEBOARD CHASSIS & 51.3 kWh LFP BATTERY PACK
-    const batteryGroup = new THREE.Group();
-    batteryGroupRef.current = batteryGroup;
-    carRoot.add(batteryGroup);
-
-    const trayGeo = new THREE.BoxGeometry(1.75, 0.16, 2.75);
-    const trayMat = new THREE.MeshStandardMaterial({
-      color: 0x0b1628,
-      metalness: 0.7,
-      roughness: 0.25,
-      emissive: 0x0284c7,
-      emissiveIntensity: 0.55,
-    });
-    const tray = new THREE.Mesh(trayGeo, trayMat);
-    tray.position.set(0, 0.36, 0);
-    batteryGroup.add(tray);
-
-    // Prismatic LFP Cell Modules (10 illuminated cyan bars)
-    for (let i = -4; i <= 4; i++) {
-      const cell = new THREE.Mesh(
-        new THREE.BoxGeometry(1.48, 0.06, 0.18),
-        new THREE.MeshStandardMaterial({
-          color: 0x38bdf8,
-          emissive: 0x38bdf8,
-          emissiveIntensity: 1.5,
-        })
-      );
-      cell.position.set(0, 0.45, i * 0.27);
-      batteryGroup.add(cell);
-    }
-
-    // Front E-Axle Motor block (121 kW)
-    const motorMesh = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.18, 0.18, 0.72, 24),
-      new THREE.MeshStandardMaterial({
-        color: 0x94a3b8,
-        emissive: 0x0ea5e9,
-        emissiveIntensity: 0.6,
-        metalness: 0.85,
-        roughness: 0.2,
-      })
-    );
-    motorMesh.rotation.z = Math.PI / 2;
-    motorMesh.position.set(0, 0.42, 1.48);
-    batteryGroup.add(motorMesh);
-
-    // 2. SCULPTED HONDA ALPHA EV CROSSOVER BODY SHELL
-    const bodyShell = new THREE.Group();
-    bodyShellRef.current = bodyShell;
-    carRoot.add(bodyShell);
-
-    const paintMat = new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color(alphaModel.colors[0].hex),
-      metalness: 0.42,
-      roughness: 0.22,
-      clearcoat: 1.0,
-      clearcoatRoughness: 0.08,
-      transparent: true,
-      opacity: 1,
-    });
-    paintMaterialRef.current = paintMat;
-
-    const roofMat = new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color(alphaModel.colors[0].roofHex ?? alphaModel.colors[0].hex),
-      metalness: 0.35,
-      roughness: 0.15,
-      clearcoat: 1.0,
-      transparent: true,
-      opacity: 1,
-    });
-    roofMaterialRef.current = roofMat;
-
-    const trimBlackMat = new THREE.MeshStandardMaterial({
-      color: 0x0d1016,
-      metalness: 0.25,
-      roughness: 0.45,
-      transparent: true,
-      opacity: 1,
-    });
-
-    const glassMat = new THREE.MeshPhysicalMaterial({
-      color: 0x080e1a,
-      metalness: 0.1,
-      roughness: 0.05,
-      transmission: 0.42,
-      transparent: true,
-      opacity: 0.9,
-    });
-
-    // Lower bumper & aero skirt cladding
-    const skirt = new THREE.Mesh(new THREE.BoxGeometry(1.94, 0.28, 4.32), trimBlackMat);
-    skirt.position.set(0, 0.48, 0);
-    bodyShell.add(skirt);
-
-    // Main sculpted lower body fuselage (extruded EV profile along Z)
-    const lowerBodyGeo = new THREE.BoxGeometry(1.9, 0.62, 4.24);
-    const lowerBody = new THREE.Mesh(lowerBodyGeo, paintMat);
-    lowerBody.position.set(0, 0.88, 0);
-    bodyShell.add(lowerBody);
-
-    // Aerodynamic sloped front hood
-    const hoodGeo = new THREE.BoxGeometry(1.84, 0.22, 1.32);
-    const hood = new THREE.Mesh(hoodGeo, paintMat);
-    hood.position.set(0, 1.15, 1.42);
-    hood.rotation.x = 0.12;
-    bodyShell.add(hood);
-
-    // Upper cabin greenhouse (dual-tone Crystal Black / body color)
-    const cabinGeo = new THREE.BoxGeometry(1.66, 0.46, 2.38);
-    const cabinGlass = new THREE.Mesh(cabinGeo, glassMat);
-    cabinGlass.position.set(0, 1.38, -0.22);
-    bodyShell.add(cabinGlass);
-
-    // Crisp CAD Wireframe Outlines revealed during X-Ray presets
-    const wireframeMat = new THREE.LineBasicMaterial({
-      color: 0x38bdf8,
-      transparent: true,
-      opacity: 0,
-    });
-    const addEdge = (geo: THREE.BufferGeometry, parentMesh: THREE.Mesh) => {
-      const edges = new THREE.EdgesGeometry(geo);
-      const line = new THREE.LineSegments(edges, wireframeMat);
-      parentMesh.add(line);
-    };
-    addEdge(lowerBodyGeo, lowerBody);
-    addEdge(hoodGeo, hood);
-    addEdge(cabinGeo, cabinGlass);
-
-    const roofCap = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.09, 2.12), roofMat);
-    roofCap.position.set(0, 1.63, -0.25);
-    bodyShell.add(roofCap);
-
-    // Rear fastback hatch spoiler
-    const spoiler = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.08, 0.36), roofMat);
-    spoiler.position.set(0, 1.59, -1.52);
-    spoiler.rotation.x = -0.18;
-    bodyShell.add(spoiler);
-
-    // Front Gloss Black Visor Grille + Full-Width Signature Light Bar + H Logo Glow
-    const frontVisor = new THREE.Mesh(new THREE.BoxGeometry(1.86, 0.36, 0.08), trimBlackMat);
-    frontVisor.position.set(0, 0.96, 2.13);
-    bodyShell.add(frontVisor);
-
-    const lightMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
-    const upperLightBar = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.035, 0.04), lightMat);
-    upperLightBar.position.set(0, 1.11, 2.165);
-    bodyShell.add(upperLightBar);
-
-    const drlLeft = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.22, 0.045), lightMat);
-    drlLeft.position.set(-0.78, 0.96, 2.165);
-    bodyShell.add(drlLeft);
-
-    const drlRight = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.22, 0.045), lightMat);
-    drlRight.position.set(0.78, 0.96, 2.165);
-    bodyShell.add(drlRight);
-
-    // Center illuminated H badge block
-    const hBadge = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.11, 0.05), lightMat);
-    hBadge.position.set(0, 0.96, 2.168);
-    bodyShell.add(hBadge);
-
-    // Rear full-width Crimson LED Tail Bar
-    const tailBar = new THREE.Mesh(
-      new THREE.BoxGeometry(1.82, 0.055, 0.05),
-      new THREE.MeshBasicMaterial({ color: 0xef4444 })
-    );
-    tailBar.position.set(0, 1.12, -2.14);
-    bodyShell.add(tailBar);
-
-    // Side Aero Mirrors
-    [-1, 1].forEach((side) => {
-      const mirror = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.1, 0.14), paintMat);
-      mirror.position.set(side * 1.0, 1.24, 0.75);
-      bodyShell.add(mirror);
-    });
-
-    // 4 Aero 18-inch 5-Spoke Wheels
-    wheelsRef.current = [];
-    const tireMat = new THREE.MeshStandardMaterial({ color: 0x111419, roughness: 0.75 });
-    const alloyMat = new THREE.MeshStandardMaterial({
-      color: 0xd1d5db,
-      metalness: 0.88,
-      roughness: 0.18,
-    });
-    const wheelCoords: [number, number][] = [
-      [-0.94, 1.38],
-      [0.94, 1.38],
-      [-0.94, -1.38],
-      [0.94, -1.38],
-    ];
-    wheelCoords.forEach(([wx, wz]) => {
-      const wGroup = new THREE.Group();
-      wGroup.position.set(wx, 0.37, wz);
-
-      const tire = new THREE.Mesh(new THREE.CylinderGeometry(0.37, 0.37, 0.24, 32), tireMat);
-      tire.rotation.z = Math.PI / 2;
-      wGroup.add(tire);
-
-      const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.255, 16), alloyMat);
-      rim.rotation.z = Math.PI / 2;
-      wGroup.add(rim);
-
-      carRoot.add(wGroup);
-      wheelsRef.current.push(wGroup);
-    });
-
-    // Mouse / touch drag orbit controls
-    const domEl = renderer.domElement;
-    const onPointerDown = (e: PointerEvent) => {
-      dragRotationRef.current.isDragging = true;
-      dragRotationRef.current.lastX = e.clientX;
-    };
-    const onPointerMove = (e: PointerEvent) => {
-      if (!dragRotationRef.current.isDragging) return;
-      const dx = e.clientX - dragRotationRef.current.lastX;
-      dragRotationRef.current.lastX = e.clientX;
-      dragRotationRef.current.yaw += dx * 0.008;
-    };
-    const onPointerUp = () => {
-      dragRotationRef.current.isDragging = false;
-    };
-    domEl.addEventListener("pointerdown", onPointerDown);
-    window.addEventListener("pointermove", onPointerMove);
-    window.addEventListener("pointerup", onPointerUp);
-
-    let rafId = 0;
-    let currentXray = 0;
-    const lookTarget = new THREE.Vector3(...CAMERA_PRESETS[0].target);
-
-    const animate = () => {
-      rafId = requestAnimationFrame(animate);
-
-      // Smoothly interpolate camera & target
-      camera.position.lerp(cameraTargetGoal.current.pos, 0.075);
-      lookTarget.lerp(cameraTargetGoal.current.lookAt, 0.075);
-      camera.lookAt(lookTarget);
-
-      // Gentle auto-turntable when not dragging
-      if (!dragRotationRef.current.isDragging) {
-        dragRotationRef.current.yaw += 0.0024;
-      }
-      carRoot.rotation.y = dragRotationRef.current.yaw;
-
-      // Spin aero wheels slowly & pulse battery telemetry
-      wheelsRef.current.forEach((w) => {
-        w.rotation.x += 0.015;
+    setIsAutoSpinning(false);
+    const target = preset.frame;
+    tweenTimerRef.current = window.setInterval(() => {
+      setFrameIndex((curr) => {
+        if (curr === target) {
+          if (tweenTimerRef.current) {
+            window.clearInterval(tweenTimerRef.current);
+            tweenTimerRef.current = null;
+          }
+          return curr;
+        }
+        const diffCW = (target - curr + 36) % 36;
+        const diffCCW = (curr - target + 36) % 36;
+        return diffCW <= diffCCW ? (curr + 1) % 36 : (curr - 1 + 36) % 36;
       });
+    }, 32);
+  };
 
-      currentXray += (xrayGoalRef.current - currentXray) * 0.08;
-      const targetOpacity = 1 - currentXray * 0.8;
-      paintMat.opacity = targetOpacity;
-      roofMat.opacity = targetOpacity;
-      trimBlackMat.opacity = targetOpacity;
-      wireframeMat.opacity = currentXray * 0.65;
-      trayMat.emissiveIntensity = 0.55 + currentXray * 1.45;
-
-      renderer.render(scene, camera);
-    };
-    animate();
-
-    const onResize = () => {
-      if (!container) return;
-      const w = container.clientWidth || 720;
-      const h = container.clientHeight || 460;
-      camera.aspect = w / h;
-      camera.updateProjectionMatrix();
-      renderer.setSize(w, h);
-    };
-    window.addEventListener("resize", onResize);
-
+  useEffect(() => {
     return () => {
-      cancelAnimationFrame(rafId);
-      window.removeEventListener("resize", onResize);
-      domEl.removeEventListener("pointerdown", onPointerDown);
-      window.removeEventListener("pointermove", onPointerMove);
-      window.removeEventListener("pointerup", onPointerUp);
-      renderer.dispose();
+      if (tweenTimerRef.current) window.clearInterval(tweenTimerRef.current);
     };
-  }, [stageMode]);
+  }, []);
 
+  // Drag-to-rotate 360 pointer handlers
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (isPlatformMode) return;
+    setIsAutoSpinning(false);
+    if (tweenTimerRef.current) {
+      window.clearInterval(tweenTimerRef.current);
+      tweenTimerRef.current = null;
+    }
+    dragRef.current = { active: true, startX: e.clientX, accum: 0 };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!dragRef.current.active || isPlatformMode) return;
+    const dx = e.clientX - dragRef.current.startX;
+    dragRef.current.startX = e.clientX;
+    dragRef.current.accum += dx;
+    const stepPx = 14;
+    if (Math.abs(dragRef.current.accum) >= stepPx) {
+      const steps = Math.trunc(dragRef.current.accum / stepPx);
+      dragRef.current.accum -= steps * stepPx;
+      setFrameIndex((prev) => (((prev - steps) % 36) + 36) % 36);
+    }
+  };
+
+  const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (dragRef.current.active) {
+      dragRef.current.active = false;
+      try {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      } catch {
+        // ignore if already released
+      }
+    }
+  };
+
+  const currentFrameSrc = `media/alpha360/${activeSlug}/${String(frameIndex).padStart(2, "0")}.webp`;
   const activeSpecObj =
     ALPHA_TECH_SPEC_TABS.find((t) => t.key === activeSpecTab) ?? ALPHA_TECH_SPEC_TABS[0];
-
   const baasMonthlyEstimate = Math.round(monthlyKm * 3.89);
 
   return (
-    <section className="relative rounded-3xl overflow-hidden border border-white/12 bg-[#060912] text-[#eef2f7] shadow-[0_30px_90px_rgba(0,0,0,0.65)]">
-      {/* Subtle EV Cyan Radial Aurora Backdrop */}
+    <section
+      className={`relative rounded-3xl overflow-hidden border transition-colors duration-500 shadow-[0_30px_90px_rgba(0,0,0,0.45)] ${
+        isLightStage
+          ? "bg-[#f5f2eb] text-[#14161b] border-black/10"
+          : "bg-[#080c15] text-[#eef2f7] border-white/12"
+      }`}
+    >
+      {/* Top Studio Header Bar (Parcmoor-inspired clean editorial bar + theme toggle) */}
       <div
-        className="absolute inset-0 pointer-events-none"
-        style={{
-          background:
-            "radial-gradient(ellipse 65% 50% at 32% 20%, rgba(56,189,248,0.14), transparent 70%), radial-gradient(ellipse 55% 45% at 80% 75%, rgba(220,38,38,0.08), transparent 70%)",
-        }}
-      />
-
-      {/* TOP STAGE HEADER + GRADE & BAAS PRICING BAR */}
-      <div className="relative z-10 p-6 sm:p-8 border-b border-white/10 flex flex-col xl:flex-row xl:items-center justify-between gap-6">
-        <div>
-          <div className="flex flex-wrap items-center gap-2 mb-2">
-            <span className="px-2.5 py-0.5 rounded-full bg-sky-500/15 border border-sky-400/40 text-sky-300 text-[10px] font-mono uppercase tracking-[0.2em]">
-              Transformed 3D EV Concept Studio
-            </span>
-            <span className="px-2.5 py-0.5 rounded-full bg-white/5 border border-white/10 text-white/65 text-[10px] font-mono uppercase tracking-[0.18em]">
-              51.3 kWh LFP • 502 km MIDC
-            </span>
-          </div>
-          <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-white">
-            Honda ALPHA <span className="text-sky-400 font-light">Spatial Showroom</span>
-          </h2>
-          <p className="text-xs sm:text-sm text-white/60 mt-1 max-w-2xl">
-            Reimagined for dealership showroom floors: switch effortlessly between an interactive
-            WebGL 3D X-Ray chassis rig and official paint studio renders — complete with live BaaS
-            pricing and Honda SENSING telemetry.
-          </p>
-        </div>
-
-        {/* Grade & Pricing Switcher */}
-        <div className="rounded-2xl bg-white/[0.04] border border-white/10 p-4 flex flex-col sm:flex-row sm:items-center gap-4 shrink-0">
-          <div>
-            <div className="flex items-center gap-1.5 mb-2">
-              {ALPHA_PRICING_GRADES.map((g, idx) => (
-                <button
-                  key={g.grade}
-                  type="button"
-                  onClick={() => setSelectedGradeIdx(idx)}
-                  className={`px-3 py-1 rounded-full text-xs font-semibold transition-all cursor-pointer ${
-                    selectedGradeIdx === idx
-                      ? "bg-sky-400 text-[#060912]"
-                      : "bg-white/5 text-white/70 hover:text-white"
-                  }`}
-                >
-                  {g.grade}
-                </button>
-              ))}
-            </div>
-            <div className="flex items-baseline gap-2">
-              <motion.span
-                key={`${activeGrade.grade}-${baasMode}`}
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="text-2xl sm:text-3xl font-bold font-mono text-white"
-              >
-                {baasMode ? activeGrade.baasUpfront : activeGrade.standardPrice}
-              </motion.span>
-              <span className="text-[11px] font-mono text-white/50">
-                {baasMode ? `+ ${activeGrade.baasPerKm} Battery` : "Ex-showroom"}
-              </span>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setBaasMode((v) => !v)}
-            className={`px-3.5 py-2 rounded-xl border text-xs font-semibold transition-all cursor-pointer flex items-center gap-2 ${
-              baasMode
-                ? "bg-emerald-500/15 border-emerald-400/50 text-emerald-300"
-                : "bg-white/5 border-white/15 text-white/80 hover:border-sky-400/50"
+        className={`px-6 sm:px-8 py-4 border-b flex flex-wrap items-center justify-between gap-4 ${
+          isLightStage ? "border-black/10 bg-[#ebe7de]/75" : "border-white/10 bg-white/[0.02]"
+        }`}
+      >
+        <div className="flex flex-wrap items-center gap-2.5">
+          <span
+            className={`px-2.5 py-0.5 rounded-full text-[10px] font-mono uppercase tracking-[0.2em] font-semibold ${
+              isLightStage
+                ? "bg-[#14161b] text-[#f5f2eb]"
+                : "bg-sky-500/15 border border-sky-400/40 text-sky-300"
             }`}
           >
-            <Zap className="w-3.5 h-3.5" />
-            <span>{baasMode ? "BaaS Mode Active" : "Compare w/ BaaS"}</span>
+            360° Original Honda ALPHA Experience
+          </span>
+          <span
+            className={`px-2.5 py-0.5 rounded-full text-[10px] font-mono uppercase tracking-[0.16em] ${
+              isLightStage ? "bg-black/8 text-black/70" : "bg-white/5 text-white/65"
+            }`}
+          >
+            36 Angles × 8 Paint Finishes
+          </span>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() =>
+              setStudioTheme((t) => (t === "parcmoor" ? "midnight" : "parcmoor"))
+            }
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${
+              isLightStage
+                ? "bg-white border-black/15 text-[#14161b] hover:bg-black/5 shadow-xs"
+                : "bg-white/5 border-white/15 text-white hover:border-sky-400/50"
+            }`}
+          >
+            {isLightStage ? (
+              <>
+                <Moon className="w-3.5 h-3.5" />
+                <span>Midnight Atelier</span>
+              </>
+            ) : (
+              <>
+                <Sun className="w-3.5 h-3.5" />
+                <span>Gallery Daylight</span>
+              </>
+            )}
           </button>
+
+          <a
+            href={alphaModel.virtualShowroomUrl}
+            target="_blank"
+            rel="noreferrer"
+            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors ${
+              isLightStage
+                ? "bg-[#14161b] text-white hover:bg-[#b91c1c]"
+                : "bg-white text-[#080c15] hover:bg-sky-300"
+            }`}
+          >
+            <span>Compare Official VR</span>
+            <ExternalLink className="w-3 h-3" />
+          </a>
         </div>
       </div>
 
-      {/* MAIN STAGE GRID: LEFT INTERACTIVE 3D / OFFICIAL STUDIO, RIGHT CONTROLS */}
-      <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12">
-        {/* LEFT: 3D WEBGL + OFFICIAL RENDER VIEWPORT */}
-        <div className="lg:col-span-8 p-4 sm:p-6 flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-white/10">
-          {/* Stage View Mode Toggle */}
-          <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-            <div className="inline-flex p-1 rounded-full bg-white/5 border border-white/10">
-              <button
-                type="button"
-                onClick={() => setStageMode("webgl")}
-                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold cursor-pointer transition-colors ${
-                  stageMode === "webgl"
-                    ? "bg-sky-400 text-[#060912]"
-                    : "text-white/70 hover:text-white"
-                }`}
-              >
-                <Layers className="w-3.5 h-3.5" />
-                <span>3D WebGL X-Ray Rig</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setStageMode("official")}
-                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold cursor-pointer transition-colors ${
-                  stageMode === "official"
-                    ? "bg-sky-400 text-[#060912]"
-                    : "text-white/70 hover:text-white"
-                }`}
-              >
-                <Eye className="w-3.5 h-3.5" />
-                <span>Official 8-Color Renders</span>
-              </button>
-            </div>
-
-            <span className="text-[11px] font-mono text-white/50">
-              {stageMode === "webgl"
-                ? "Drag 3D viewport to orbit • Select camera presets below"
-                : `Official HCIL Exterior • ${activeColor.name}`}
+      {/* MAIN PARCMOOR SPLIT STAGE: LEFT CONFIGURATOR, RIGHT REAL 360° SPINNING CAR */}
+      <div className="grid grid-cols-1 lg:grid-cols-12">
+        {/* LEFT COLUMN: Title, Spec Pills, Grade Switcher, Twin Buy Cards (Standard vs BaaS), Estimator */}
+        <div
+          className={`lg:col-span-5 p-6 sm:p-8 flex flex-col justify-between gap-5 border-b lg:border-b-0 lg:border-r ${
+            isLightStage ? "border-black/10" : "border-white/10"
+          }`}
+        >
+          <div>
+            <span
+              className={`text-[11px] font-mono uppercase tracking-[0.18em] ${
+                isLightStage ? "text-[#9a5c13]" : "text-[#e4b04a]"
+              }`}
+            >
+              In the Showroom • Flagship EV SUV
             </span>
-          </div>
+            <h2 className="text-3xl sm:text-4xl font-bold tracking-tight mt-1">
+              2026 Honda ALPHA
+            </h2>
+            <p
+              className={`text-xs sm:text-sm mt-1.5 ${
+                isLightStage ? "text-black/65" : "text-white/65"
+              }`}
+            >
+              {activeColor.name} • 18" Aero-Blade Alloys • Illuminated Visor Grille
+            </p>
 
-          {/* Interactive Viewport */}
-          <div className="relative w-full h-[360px] sm:h-[450px] rounded-2xl overflow-hidden border border-white/10 bg-[#050810]">
-            {stageMode === "webgl" ? (
-              <div ref={mountRef} className="w-full h-full cursor-grab active:cursor-grabbing" />
-            ) : (
-              <div
-                className="w-full h-full flex items-center justify-center relative p-6 overflow-hidden"
-                style={{
-                  background: `radial-gradient(ellipse 75% 60% at 50% 60%, ${activeColor.hex}35 0%, #090d16 65%, #050810 100%)`,
-                }}
-              >
-                <AnimatePresence mode="wait">
-                  <motion.img
-                    key={activeColor.image}
-                    src={activeColor.image}
-                    alt={`Honda ALPHA in ${activeColor.name}`}
-                    initial={{ opacity: 0, scale: 0.94, x: 24 }}
-                    animate={{ opacity: 1, scale: 1, x: 0 }}
-                    exit={{ opacity: 0, scale: 0.96, x: -24 }}
-                    transition={{ type: "spring", stiffness: 220, damping: 24 }}
-                    className="max-h-full max-w-full object-contain drop-shadow-[0_28px_48px_rgba(0,0,0,0.85)] relative z-10"
-                  />
-                </AnimatePresence>
-                <div className="absolute bottom-4 left-4 right-4 flex flex-wrap items-center justify-between gap-2 z-20 pointer-events-none">
-                  <span className="px-3 py-1 rounded-full bg-black/70 backdrop-blur border border-white/15 text-xs font-medium text-white">
-                    {activeColor.name}
-                  </span>
-                  <span className="px-3 py-1 rounded-full bg-sky-400/20 border border-sky-400/40 text-xs font-mono text-sky-300">
-                    165 PS • 196 Nm FWD
-                  </span>
-                </div>
-              </div>
-            )}
-
-            {/* Top-left floating telemetry HUD inside viewport */}
-            <div className="absolute top-3 left-3 pointer-events-none flex flex-wrap gap-2">
-              <div className="px-3 py-1.5 rounded-xl bg-black/65 backdrop-blur border border-white/10 text-[11px] font-mono">
-                <span className="text-sky-400">RANGE</span>{" "}
-                <strong className="text-white">502 km</strong>
-              </div>
-              <div className="px-3 py-1.5 rounded-xl bg-black/65 backdrop-blur border border-white/10 text-[11px] font-mono">
-                <span className="text-emerald-400">DC FAST</span>{" "}
-                <strong className="text-white">90 kW • 32m</strong>
-              </div>
+            {/* Quick Spec Pills (Parcmoor 4-chip bar) */}
+            <div className="flex flex-wrap gap-1.5 mt-4">
+              {[
+                "51.3 kWh LFP",
+                "502 km MIDC",
+                "121 kW (165 PS)",
+                "548 L Boot",
+              ].map((pill) => (
+                <span
+                  key={pill}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-mono font-medium border ${
+                    isLightStage
+                      ? "bg-[#eae5db] border-black/10 text-[#14161b]"
+                      : "bg-white/5 border-white/10 text-white/85"
+                  }`}
+                >
+                  {pill}
+                </span>
+              ))}
             </div>
-          </div>
 
-          {/* Bottom Camera Presets (WebGL) + Paint Selector */}
-          <div className="mt-4 space-y-4">
-            {stageMode === "webgl" && (
-              <div className="flex flex-wrap gap-2">
-                {CAMERA_PRESETS.map((preset) => (
+            {/* Grade Selector Dropdown-Style Pills */}
+            <div className="mt-5">
+              <span
+                className={`text-[10px] font-mono uppercase tracking-[0.16em] block mb-2 ${
+                  isLightStage ? "text-black/55" : "text-white/50"
+                }`}
+              >
+                Switch Grade
+              </span>
+              <div className="grid grid-cols-3 gap-2">
+                {ALPHA_PRICING_GRADES.map((g, idx) => (
                   <button
-                    key={preset.id}
+                    key={g.grade}
                     type="button"
-                    onClick={() => setCameraPreset(preset.id)}
-                    className={`px-3 py-2 rounded-xl border text-left transition-all cursor-pointer ${
-                      cameraPreset === preset.id
-                        ? "bg-sky-400/15 border-sky-400 text-white"
-                        : "bg-white/[0.03] border-white/10 text-white/65 hover:border-white/25 hover:text-white"
+                    onClick={() => setSelectedGradeIdx(idx)}
+                    className={`py-2 px-3 rounded-xl text-xs font-semibold border transition-all cursor-pointer text-left ${
+                      selectedGradeIdx === idx
+                        ? isLightStage
+                          ? "bg-[#14161b] text-white border-[#14161b] shadow-sm"
+                          : "bg-sky-400 text-[#080c15] border-sky-400"
+                        : isLightStage
+                        ? "bg-white/80 border-black/12 text-[#14161b] hover:border-black/35"
+                        : "bg-white/[0.03] border-white/12 text-white/75 hover:border-white/30"
                     }`}
                   >
-                    <div className="text-xs font-semibold flex items-center gap-1.5">
-                      <span>{preset.label}</span>
-                      {preset.xray && (
-                        <span className="px-1.5 py-0.2 rounded bg-sky-400/20 text-sky-300 text-[9px] font-mono">
-                          X-RAY
-                        </span>
-                      )}
+                    <div className="font-bold">{g.grade}</div>
+                    <div className="text-[10px] font-mono opacity-80">
+                      {g.standardPrice}
                     </div>
-                    <div className="text-[10px] text-white/45">{preset.sublabel}</div>
                   </button>
                 ))}
               </div>
-            )}
+            </div>
 
-            {/* Official 8-Color Palette Bar */}
-            <div className="rounded-2xl bg-white/[0.03] border border-white/10 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div>
-                <span className="text-[10px] font-mono uppercase tracking-[0.18em] text-white/45 block">
-                  Official HCIL Paint Palette (Updates 3D + Official Studio)
+            {/* Twin Purchase Option Cards (Inspired cleanly by Parcmoor's Buy vs Hire cards) */}
+            <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => setBaasMode(false)}
+                className={`p-4 rounded-2xl border text-left transition-all cursor-pointer ${
+                  !baasMode
+                    ? isLightStage
+                      ? "bg-white border-[#14161b] ring-2 ring-[#14161b]/15 shadow-sm"
+                      : "bg-white/[0.08] border-sky-400"
+                    : isLightStage
+                    ? "bg-white/65 border-black/12 hover:bg-white"
+                    : "bg-white/[0.02] border-white/10 hover:border-white/25"
+                }`}
+              >
+                <span
+                  className={`text-[10px] font-mono uppercase tracking-[0.16em] block ${
+                    isLightStage ? "text-black/55" : "text-white/50"
+                  }`}
+                >
+                  Full Ownership
                 </span>
-                <span className="text-xs sm:text-sm font-semibold text-white">
+                <div className="text-xl font-bold font-mono mt-1">
+                  {activeGrade.standardPrice}
+                </div>
+                <span
+                  className={`text-[11px] block mt-0.5 ${
+                    isLightStage ? "text-black/60" : "text-white/55"
+                  }`}
+                >
+                  Ex-showroom {activeGrade.grade} • Battery included
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setBaasMode(true)}
+                className={`p-4 rounded-2xl border text-left transition-all cursor-pointer ${
+                  baasMode
+                    ? isLightStage
+                      ? "bg-white border-[#c26e12] ring-2 ring-[#c26e12]/20 shadow-sm"
+                      : "bg-emerald-500/12 border-emerald-400"
+                    : isLightStage
+                    ? "bg-white/65 border-black/12 hover:bg-white"
+                    : "bg-white/[0.02] border-white/10 hover:border-white/25"
+                }`}
+              >
+                <span
+                  className={`text-[10px] font-mono uppercase tracking-[0.16em] flex items-center gap-1 ${
+                    isLightStage ? "text-[#9a5c13]" : "text-emerald-400"
+                  }`}
+                >
+                  <Zap className="w-3 h-3" />
+                  BaaS / Dual Loan
+                </span>
+                <div className="text-xl font-bold font-mono mt-1">
+                  {activeGrade.baasUpfront}
+                </div>
+                <span
+                  className={`text-[11px] block mt-0.5 ${
+                    isLightStage ? "text-black/60" : "text-white/55"
+                  }`}
+                >
+                  Upfront + {activeGrade.baasPerKm} Battery EMI
+                </span>
+              </button>
+            </div>
+          </div>
+
+          {/* Active Grade Key Feature Highlights + BaaS Monthly Slider */}
+          <div className="space-y-4">
+            <ul className="space-y-1.5">
+              {activeGrade.highlights.map((item) => (
+                <li
+                  key={item}
+                  className={`flex items-start gap-2 text-xs ${
+                    isLightStage ? "text-black/80" : "text-white/80"
+                  }`}
+                >
+                  <Check
+                    className={`w-3.5 h-3.5 shrink-0 mt-0.5 ${
+                      isLightStage ? "text-[#b91c1c]" : "text-sky-400"
+                    }`}
+                  />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+
+            <div
+              className={`rounded-2xl border p-3.5 ${
+                isLightStage
+                  ? "bg-white/80 border-black/10"
+                  : "bg-white/[0.03] border-white/10"
+              }`}
+            >
+              <div className="flex items-center justify-between mb-1.5 text-xs">
+                <span className="font-semibold flex items-center gap-1.5">
+                  <SlidersHorizontal className="w-3.5 h-3.5 text-emerald-600" />
+                  Monthly BaaS Usage Estimator
+                </span>
+                <span className="font-mono font-bold text-emerald-700">
+                  {monthlyKm.toLocaleString("en-IN")} km/mo → ₹{" "}
+                  {baasMonthlyEstimate.toLocaleString("en-IN")}
+                </span>
+              </div>
+              <input
+                type="range"
+                min={400}
+                max={3000}
+                step={100}
+                value={monthlyKm}
+                onChange={(e) => setMonthlyKm(Number(e.target.value))}
+                aria-label="Estimated monthly distance in kilometers"
+                className="w-full accent-[#14161b] cursor-pointer"
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* RIGHT COLUMN: REAL ORIGINAL HONDA ALPHA 360° ROTATING STUDIO + COLOR PAINTS + ANGLE PILLS */}
+        <div className="lg:col-span-7 p-5 sm:p-8 flex flex-col justify-between relative">
+          {/* Top Turntable HUD Bar */}
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-2">
+            <div className="flex items-center gap-2">
+              {!isPlatformMode && (
+                <button
+                  type="button"
+                  onClick={() => setIsAutoSpinning((v) => !v)}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${
+                    isAutoSpinning
+                      ? isLightStage
+                        ? "bg-[#14161b] text-white border-[#14161b]"
+                        : "bg-sky-400 text-[#080c15] border-sky-400"
+                      : isLightStage
+                      ? "bg-white border-black/15 text-[#14161b]"
+                      : "bg-white/5 border-white/15 text-white"
+                  }`}
+                >
+                  {isAutoSpinning ? (
+                    <>
+                      <Pause className="w-3.5 h-3.5" />
+                      <span>Auto-Spinning 360°</span>
+                    </>
+                  ) : (
+                    <>
+                      <Play className="w-3.5 h-3.5" />
+                      <span>Resume 360° Spin</span>
+                    </>
+                  )}
+                </button>
+              )}
+
+              {!isPlatformMode && (
+                <span
+                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-mono ${
+                    isLightStage ? "bg-black/6 text-black/65" : "bg-white/5 text-white/60"
+                  }`}
+                >
+                  <RotateCw className="w-3 h-3" />
+                  <span>{String(frameIndex * 10).padStart(3, "0")}° • Drag to Orbit</span>
+                </span>
+              )}
+            </div>
+
+            <span
+              className={`text-[11px] font-mono ${
+                isLightStage ? "text-black/50" : "text-white/50"
+              }`}
+            >
+              Official HCIL Studio Captures
+            </span>
+          </div>
+
+          {/* CENTER REAL HONDA ALPHA ROTATING STAGE / LFP PLATFORM CUTAWAY */}
+          {!isPlatformMode ? (
+            <div
+              onPointerDown={handlePointerDown}
+              onPointerMove={handlePointerMove}
+              onPointerUp={handlePointerUp}
+              onPointerCancel={handlePointerUp}
+              className="relative flex-1 min-h-[300px] sm:min-h-[380px] flex flex-col items-center justify-center select-none cursor-grab active:cursor-grabbing py-4"
+            >
+              {/* Soft elliptical studio floor shadow / turntable ring */}
+              <div
+                className="w-4/5 h-16 rounded-[100%] absolute bottom-8 pointer-events-none blur-md opacity-45"
+                style={{
+                  background: isLightStage
+                    ? "radial-gradient(ellipse at center, rgba(20,22,27,0.35), transparent 72%)"
+                    : `radial-gradient(ellipse at center, ${activeColor.hex}55, transparent 72%)`,
+                }}
+              />
+
+              <img
+                src={currentFrameSrc}
+                alt={`Honda ALPHA in ${activeColor.name} — angle ${frameIndex * 10}°`}
+                draggable={false}
+                className="relative z-10 w-full max-w-[680px] max-h-[340px] object-contain pointer-events-none transition-opacity duration-75"
+              />
+
+              {/* Subtle 360° Scrub Slider below shadow for precise manual inspection */}
+              <div className="relative z-10 w-full max-w-sm mt-2 px-4 flex items-center gap-3">
+                <span className="text-[10px] font-mono opacity-45">0°</span>
+                <input
+                  type="range"
+                  min={0}
+                  max={35}
+                  value={frameIndex}
+                  onChange={(e) => {
+                    setIsAutoSpinning(false);
+                    setFrameIndex(Number(e.target.value));
+                  }}
+                  aria-label="Rotate Honda ALPHA 360 degrees"
+                  className="flex-1 h-1 accent-[#b91c1c] cursor-pointer"
+                />
+                <span className="text-[10px] font-mono opacity-45">350°</span>
+              </div>
+            </div>
+          ) : (
+            <div className="relative flex-1 min-h-[300px] sm:min-h-[380px] flex flex-col justify-between rounded-2xl overflow-hidden border border-black/10 bg-[#0b1f3b] text-white p-4 sm:p-5 my-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 z-10">
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-[0.18em] text-sky-300">
+                  <Layers className="w-3.5 h-3.5" />
+                  Official Honda ALPHA Engineering Cutaway
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {ARCH_RENDERS.map((r, idx) => (
+                    <button
+                      key={r.id}
+                      type="button"
+                      onClick={() => setArchRenderIdx(idx)}
+                      className={`px-2.5 py-1 rounded-full text-[11px] font-semibold cursor-pointer transition-colors ${
+                        archRenderIdx === idx
+                          ? "bg-sky-400 text-[#061224]"
+                          : "bg-white/10 text-white/80 hover:bg-white/20"
+                      }`}
+                    >
+                      {r.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="my-3 flex-1 flex items-center justify-center">
+                <AnimatePresence mode="wait">
+                  <motion.img
+                    key={ARCH_RENDERS[archRenderIdx].image}
+                    src={ARCH_RENDERS[archRenderIdx].image}
+                    alt={ARCH_RENDERS[archRenderIdx].label}
+                    initial={{ opacity: 0, scale: 0.96 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{ opacity: 0, scale: 0.97 }}
+                    className="max-h-[270px] w-auto object-contain rounded-xl drop-shadow-2xl"
+                  />
+                </AnimatePresence>
+              </div>
+
+              <div className="text-xs font-mono text-sky-200/90 bg-black/35 rounded-xl px-3.5 py-2 border border-white/10">
+                {ARCH_RENDERS[archRenderIdx].spec}
+              </div>
+            </div>
+          )}
+
+          {/* BOTTOM CONTROLS: 1. Camera Preset Pills (Hero 3/4, Front, Side, 548L Boot, LFP Platform) + 2. Paint Swatches */}
+          <div className="space-y-3 mt-2">
+            {/* Parcmoor-style Camera View Pills */}
+            <div className="flex flex-wrap items-center justify-center gap-1.5">
+              {VIEW_PRESETS.map((preset) => {
+                const active = activePresetId === preset.id;
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() => selectPreset(preset)}
+                    className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer border ${
+                      active
+                        ? isLightStage
+                          ? "bg-[#14161b] text-white border-[#14161b] shadow-sm"
+                          : "bg-sky-400 text-[#080c15] border-sky-400"
+                        : isLightStage
+                        ? "bg-white/85 border-black/12 text-[#14161b]/75 hover:text-[#14161b] hover:border-black/30"
+                        : "bg-white/5 border-white/10 text-white/75 hover:text-white hover:border-white/25"
+                    }`}
+                  >
+                    {preset.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <p
+              className={`text-center text-[11px] font-mono ${
+                isLightStage ? "text-black/55" : "text-white/55"
+              }`}
+            >
+              {currentPreset.caption}
+            </p>
+
+            {/* Official 8-Color Paint Selector Bar (Preserves Exact Rotation Angle!) */}
+            <div
+              className={`rounded-2xl border p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                isLightStage
+                  ? "bg-white/85 border-black/10 shadow-xs"
+                  : "bg-white/[0.03] border-white/10"
+              }`}
+            >
+              <div>
+                <span
+                  className={`text-[10px] font-mono uppercase tracking-[0.18em] block ${
+                    isLightStage ? "text-black/50" : "text-white/45"
+                  }`}
+                >
+                  Change Spinning Car Colour (All 8 Official HCIL Paints)
+                </span>
+                <span className="text-xs sm:text-sm font-semibold">
                   {activeColor.name}
                 </span>
               </div>
@@ -703,7 +720,9 @@ export function AlphaThreeShowcase() {
                     aria-label={col.name}
                     className={`w-8 h-8 rounded-full border-2 relative overflow-hidden cursor-pointer transition-transform ${
                       selectedColorIdx === idx
-                        ? "border-sky-400 scale-115 shadow-[0_0_16px_rgba(56,189,248,0.5)]"
+                        ? "border-[#b91c1c] ring-2 ring-[#b91c1c]/35 scale-110"
+                        : isLightStage
+                        ? "border-black/20 hover:scale-105"
                         : "border-white/25 hover:scale-105"
                     }`}
                     style={{
@@ -717,71 +736,96 @@ export function AlphaThreeShowcase() {
             </div>
           </div>
         </div>
+      </div>
 
-        {/* RIGHT: DEALERSHIP GRADE SPECS, BAAS SIMULATOR & CHARGING CURVE */}
-        <div className="lg:col-span-4 p-5 sm:p-6 flex flex-col justify-between gap-6 bg-white/[0.02]">
-          {/* Active Grade Key Features */}
+      {/* LOWER DECK: VERIFIED ENGINEERING SPECS + CCS2 CHARGING + 9-FUNCTION HONDA SENSING */}
+      <div
+        className={`border-t p-6 sm:p-8 grid grid-cols-1 xl:grid-cols-12 gap-8 ${
+          isLightStage
+            ? "border-black/10 bg-[#ece8df]"
+            : "border-white/10 bg-[#060911]"
+        }`}
+      >
+        {/* Official Technical Spec Inspector + CCS2 Charger */}
+        <div className="xl:col-span-6 space-y-6">
           <div>
-            <div className="flex items-center justify-between mb-3">
-              <span className="text-[11px] font-mono uppercase tracking-[0.18em] text-sky-400">
-                Honda ALPHA {activeGrade.grade} Highlights
-              </span>
-              <Sparkles className="w-4 h-4 text-sky-400" />
-            </div>
-            <ul className="space-y-2.5">
-              {activeGrade.highlights.map((item) => (
-                <li key={item} className="flex items-start gap-2 text-xs text-white/80">
-                  <Check className="w-3.5 h-3.5 text-sky-400 shrink-0 mt-0.5" />
-                  <span>{item}</span>
-                </li>
+            <h3
+              className={`text-sm font-mono uppercase tracking-[0.18em] flex items-center gap-2 mb-3 ${
+                isLightStage ? "text-[#9a5c13]" : "text-sky-400"
+              }`}
+            >
+              <Gauge className="w-4 h-4" />
+              Verified Honda ALPHA Technical Matrix
+            </h3>
+
+            <div className="flex flex-wrap gap-1.5 mb-3">
+              {ALPHA_TECH_SPEC_TABS.map((tab) => (
+                <button
+                  key={tab.key}
+                  type="button"
+                  onClick={() => setActiveSpecTab(tab.key)}
+                  className={`px-3 py-1.5 rounded-full text-xs font-semibold cursor-pointer transition-colors border ${
+                    activeSpecTab === tab.key
+                      ? isLightStage
+                        ? "bg-[#14161b] text-white border-[#14161b]"
+                        : "bg-sky-400 text-[#080c15] border-sky-400"
+                      : isLightStage
+                      ? "bg-white/75 border-black/10 text-black/70 hover:text-black"
+                      : "bg-white/5 border-white/10 text-white/70 hover:text-white"
+                  }`}
+                >
+                  {tab.label}
+                </button>
               ))}
-            </ul>
-          </div>
-
-          {/* Interactive BaaS Running Cost Calculator */}
-          <div className="rounded-2xl bg-white/[0.04] border border-white/10 p-4">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-semibold flex items-center gap-1.5 text-white">
-                <SlidersHorizontal className="w-3.5 h-3.5 text-emerald-400" />
-                Dealership BaaS Estimator
-              </span>
-              <span className="text-xs font-mono text-emerald-400">
-                {monthlyKm.toLocaleString("en-IN")} km / mo
-              </span>
             </div>
-            <input
-              type="range"
-              min={400}
-              max={3000}
-              step={100}
-              value={monthlyKm}
-              onChange={(e) => setMonthlyKm(Number(e.target.value))}
-              aria-label="Estimated monthly distance in kilometers"
-              className="w-full accent-emerald-400 cursor-pointer"
-            />
-            <div className="mt-2.5 flex items-center justify-between text-xs">
-              <span className="text-white/55">Est. Battery Rental (@ ₹3.89/km):</span>
-              <strong className="font-mono text-white">
-                ₹ {baasMonthlyEstimate.toLocaleString("en-IN")} / mo
-              </strong>
+
+            <div
+              className={`rounded-2xl border divide-y ${
+                isLightStage
+                  ? "border-black/10 bg-white/80 divide-black/10"
+                  : "border-white/10 bg-white/[0.03] divide-white/10"
+              }`}
+            >
+              {activeSpecObj.rows.map(([label, val]) => (
+                <div
+                  key={label}
+                  className="px-4 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-xs"
+                >
+                  <span
+                    className={`font-mono ${
+                      isLightStage ? "text-black/55" : "text-white/55"
+                    }`}
+                  >
+                    {label}
+                  </span>
+                  <span className="font-medium sm:text-right">{val}</span>
+                </div>
+              ))}
             </div>
           </div>
 
-          {/* 90 kW Charging Speed Interactive Card */}
-          <div className="rounded-2xl bg-white/[0.04] border border-white/10 p-4">
+          {/* 90 kW CCS2 Charging Interactive Benchmark */}
+          <div
+            className={`rounded-2xl border p-4 ${
+              isLightStage
+                ? "bg-white/80 border-black/10"
+                : "bg-white/[0.03] border-white/10"
+            }`}
+          >
             <div className="flex items-center justify-between mb-3">
-              <span className="text-xs font-semibold flex items-center gap-1.5 text-white">
-                <BatteryCharging className="w-4 h-4 text-sky-400" />
-                CCS2 Charge Speed Benchmarks
+              <span className="text-xs font-semibold flex items-center gap-1.5">
+                <BatteryCharging className="w-4 h-4 text-[#b91c1c]" />
+                CCS2 Charge Speed Simulator
               </span>
+              <Sparkles className="w-3.5 h-3.5 opacity-60" />
             </div>
-            <div className="grid grid-cols-2 gap-1.5 mb-3">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 mb-3">
               {(
                 [
-                  { id: "dc90", label: "90 kW DC Fast", time: "~32 min", span: "15% → 80%", pct: 80 },
-                  { id: "ac11", label: "11 kW 3-Phase", time: "~5 hours", span: "15% → 100%", pct: 100 },
-                  { id: "ac7", label: "7.4 kW Wall-Box", time: "~7 hours", span: "15% → 100%", pct: 100 },
-                  { id: "portable", label: "3.3 kW P-EVSE", time: "~16 hours", span: "15% → 100%", pct: 100 },
+                  { id: "dc90", label: "90 kW DC", time: "~32 min" },
+                  { id: "ac11", label: "11 kW 3-Ph", time: "~5 hours" },
+                  { id: "ac7", label: "7.4 kW AC", time: "~7 hours" },
+                  { id: "portable", label: "3.3 kW P-EVSE", time: "~16 hrs" },
                 ] as const
               ).map((c) => (
                 <button
@@ -790,94 +834,42 @@ export function AlphaThreeShowcase() {
                   onClick={() => setActiveChargeMode(c.id)}
                   className={`p-2 rounded-xl border text-left cursor-pointer transition-all ${
                     activeChargeMode === c.id
-                      ? "bg-sky-400/15 border-sky-400 text-white"
-                      : "bg-white/[0.02] border-white/10 text-white/60 hover:text-white"
+                      ? isLightStage
+                        ? "bg-[#14161b] text-white border-[#14161b]"
+                        : "bg-sky-400/20 border-sky-400 text-white"
+                      : isLightStage
+                      ? "bg-[#f5f2eb] border-black/10 text-black/70"
+                      : "bg-white/[0.02] border-white/10 text-white/60"
                   }`}
                 >
                   <div className="text-[11px] font-semibold">{c.label}</div>
-                  <div className="text-[10px] font-mono text-sky-300">{c.time}</div>
+                  <div className="text-[10px] font-mono opacity-80">{c.time}</div>
                 </button>
               ))}
             </div>
-            <div className="h-2 rounded-full bg-white/10 overflow-hidden">
+            <div
+              className={`h-2 rounded-full overflow-hidden ${
+                isLightStage ? "bg-black/10" : "bg-white/10"
+              }`}
+            >
               <motion.div
                 key={activeChargeMode}
                 initial={{ width: "15%" }}
                 animate={{ width: activeChargeMode === "dc90" ? "80%" : "100%" }}
-                transition={{ duration: 0.9, ease: "easeOut" }}
-                className="h-full bg-gradient-to-r from-sky-400 to-emerald-400"
+                transition={{ duration: 0.8, ease: "easeOut" }}
+                className="h-full bg-gradient-to-r from-[#b91c1c] to-emerald-500"
               />
             </div>
-            <p className="text-[11px] text-white/55 mt-2">
-              {activeChargeMode === "dc90"
-                ? "90 kW / 250A CCS2 Combo replenishes 15% to 80% in approx. 32 minutes for NH44 coffee stops."
-                : activeChargeMode === "ac11"
-                ? "Optional 11 kW 230V / 16Ax3 Three-Phase AC box charges 15% to 100% in ~5 hours."
-                : activeChargeMode === "ac7"
-                ? "Optional 7.4 kW 230V / 32Ax1 Single-Phase AC box charges 15% to 100% in ~7 hours."
-                : "Provided 3.3 kW 230V / 14.3A portable charger for standard overnight plugs (~16 hours)."}
-            </p>
-          </div>
-
-          {/* Official Virtual Showroom Deep Link */}
-          <div className="flex flex-wrap gap-2">
-            <a
-              href={alphaModel.virtualShowroomUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="flex-1 py-2.5 px-4 rounded-full bg-white text-[#060912] text-xs font-bold uppercase tracking-[0.14em] hover:bg-sky-300 transition-colors inline-flex items-center justify-center gap-1.5"
-            >
-              <span>Compare Official VR</span>
-              <ExternalLink className="w-3.5 h-3.5" />
-            </a>
-          </div>
-        </div>
-      </div>
-
-      {/* BOTTOM SECTION: VERIFIED TECH SPECS MATRIX + 9-FUNCTION HONDA SENSING */}
-      <div className="relative z-10 border-t border-white/10 p-6 sm:p-8 grid grid-cols-1 xl:grid-cols-12 gap-8 bg-[#070b14]">
-        {/* Official Technical Spec Inspector */}
-        <div className="xl:col-span-6">
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-            <h3 className="text-sm font-mono uppercase tracking-[0.18em] text-sky-400 flex items-center gap-2">
-              <Gauge className="w-4 h-4" />
-              Verified Honda ALPHA Engineering Specs
-            </h3>
-          </div>
-
-          <div className="flex flex-wrap gap-1.5 mb-4">
-            {ALPHA_TECH_SPEC_TABS.map((tab) => (
-              <button
-                key={tab.key}
-                type="button"
-                onClick={() => setActiveSpecTab(tab.key)}
-                className={`px-3 py-1.5 rounded-full text-xs font-semibold cursor-pointer transition-colors border ${
-                  activeSpecTab === tab.key
-                    ? "bg-sky-400 text-[#060912] border-sky-400"
-                    : "bg-white/5 text-white/70 border-white/10 hover:text-white"
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
-
-          <div className="rounded-2xl border border-white/10 bg-white/[0.03] divide-y divide-white/10">
-            {activeSpecObj.rows.map(([label, val]) => (
-              <div
-                key={label}
-                className="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-xs"
-              >
-                <span className="text-white/55 font-mono">{label}</span>
-                <span className="text-white font-medium sm:text-right">{val}</span>
-              </div>
-            ))}
           </div>
         </div>
 
-        {/* 9-Function Honda SENSING ADAS Matrix */}
+        {/* 9-Function Honda SENSING ADAS Grid */}
         <div className="xl:col-span-6">
-          <h3 className="text-sm font-mono uppercase tracking-[0.18em] text-[#e4b04a] flex items-center gap-2 mb-4">
+          <h3
+            className={`text-sm font-mono uppercase tracking-[0.18em] flex items-center gap-2 mb-3 ${
+              isLightStage ? "text-[#b91c1c]" : "text-[#e4b04a]"
+            }`}
+          >
             <ShieldCheck className="w-4 h-4" />
             Honda SENSING 9-Layer ADAS Radar & Camera Suite
           </h3>
@@ -885,16 +877,30 @@ export function AlphaThreeShowcase() {
             {ALPHA_SENSING_SUITE.map((adas) => (
               <motion.div
                 key={adas.code}
-                whileHover={{ y: -3, borderColor: "rgba(56,189,248,0.5)" }}
-                className="rounded-xl border border-white/10 bg-white/[0.03] p-3 transition-colors"
+                whileHover={{ y: -3 }}
+                className={`rounded-xl border p-3 transition-colors ${
+                  isLightStage
+                    ? "bg-white/80 border-black/10 hover:border-black/30"
+                    : "bg-white/[0.03] border-white/10 hover:border-sky-400/50"
+                }`}
               >
-                <span className="text-[10px] font-mono font-bold text-sky-400 tracking-widest">
+                <span
+                  className={`text-[10px] font-mono font-bold tracking-widest ${
+                    isLightStage ? "text-[#b91c1c]" : "text-sky-400"
+                  }`}
+                >
                   {adas.code}
                 </span>
-                <h4 className="text-xs font-semibold text-white mt-0.5 leading-snug">
+                <h4 className="text-xs font-semibold mt-0.5 leading-snug">
                   {adas.name}
                 </h4>
-                <p className="text-[11px] text-white/55 mt-1 leading-relaxed">{adas.desc}</p>
+                <p
+                  className={`text-[11px] mt-1 leading-relaxed ${
+                    isLightStage ? "text-black/60" : "text-white/55"
+                  }`}
+                >
+                  {adas.desc}
+                </p>
               </motion.div>
             ))}
           </div>
