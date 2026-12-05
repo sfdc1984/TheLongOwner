@@ -295,20 +295,38 @@ export function AlphaThreeShowcase() {
     bodyShell.add(skirt);
 
     // Main sculpted lower body fuselage (extruded EV profile along Z)
-    const lowerBody = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.62, 4.24), paintMat);
+    const lowerBodyGeo = new THREE.BoxGeometry(1.9, 0.62, 4.24);
+    const lowerBody = new THREE.Mesh(lowerBodyGeo, paintMat);
     lowerBody.position.set(0, 0.88, 0);
     bodyShell.add(lowerBody);
 
     // Aerodynamic sloped front hood
-    const hood = new THREE.Mesh(new THREE.BoxGeometry(1.84, 0.22, 1.32), paintMat);
+    const hoodGeo = new THREE.BoxGeometry(1.84, 0.22, 1.32);
+    const hood = new THREE.Mesh(hoodGeo, paintMat);
     hood.position.set(0, 1.15, 1.42);
     hood.rotation.x = 0.12;
     bodyShell.add(hood);
 
     // Upper cabin greenhouse (dual-tone Crystal Black / body color)
-    const cabinGlass = new THREE.Mesh(new THREE.BoxGeometry(1.66, 0.46, 2.38), glassMat);
+    const cabinGeo = new THREE.BoxGeometry(1.66, 0.46, 2.38);
+    const cabinGlass = new THREE.Mesh(cabinGeo, glassMat);
     cabinGlass.position.set(0, 1.38, -0.22);
     bodyShell.add(cabinGlass);
+
+    // Crisp CAD Wireframe Outlines revealed during X-Ray presets
+    const wireframeMat = new THREE.LineBasicMaterial({
+      color: 0x38bdf8,
+      transparent: true,
+      opacity: 0,
+    });
+    const addEdge = (geo: THREE.BufferGeometry, parentMesh: THREE.Mesh) => {
+      const edges = new THREE.EdgesGeometry(geo);
+      const line = new THREE.LineSegments(edges, wireframeMat);
+      parentMesh.add(line);
+    };
+    addEdge(lowerBodyGeo, lowerBody);
+    addEdge(hoodGeo, hood);
+    addEdge(cabinGeo, cabinGlass);
 
     const roofCap = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.09, 2.12), roofMat);
     roofCap.position.set(0, 1.63, -0.25);
@@ -435,6 +453,7 @@ export function AlphaThreeShowcase() {
       paintMat.opacity = targetOpacity;
       roofMat.opacity = targetOpacity;
       trimBlackMat.opacity = targetOpacity;
+      wireframeMat.opacity = currentXray * 0.65;
       trayMat.emissiveIntensity = 0.55 + currentXray * 1.45;
 
       renderer.render(scene, camera);

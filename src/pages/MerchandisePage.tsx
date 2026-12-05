@@ -219,12 +219,12 @@ export function MerchandisePage({ onNavigateHome }: MerchandisePageProps) {
 
           {/* 3D Chrome Rail Stage (Blurred/Dimmed when lifted in Detail Overlay) */}
           <div
-            className={`relative z-10 flex-1 flex flex-col items-center justify-center py-8 px-4 transition-all duration-500 ${
+            className={`relative z-10 flex-1 flex flex-col items-center justify-center pt-8 pb-20 px-4 sm:px-8 transition-all duration-500 ${
               activeRailSlot ? "opacity-15 blur-[5px] scale-[0.98] pointer-events-none" : "opacity-100"
             }`}
           >
             {/* Horizontal 5-stop Metallic Chrome Rail */}
-            <div className="relative w-full max-w-6xl mx-auto">
+            <div className="relative w-full max-w-7xl mx-auto">
               {/* Wall brackets left & right */}
               <div className="hidden sm:block absolute -top-2 left-2 w-4 h-6 rounded-sm bg-gradient-to-b from-zinc-300 via-zinc-500 to-zinc-800 shadow-lg z-20" />
               <div className="hidden sm:block absolute -top-2 right-2 w-4 h-6 rounded-sm bg-gradient-to-b from-zinc-300 via-zinc-500 to-zinc-800 shadow-lg z-20" />
@@ -240,7 +240,7 @@ export function MerchandisePage({ onNavigateHome }: MerchandisePageProps) {
 
               {/* Hanging Garments Row */}
               <div
-                className="relative flex items-start justify-center gap-1 sm:gap-2 pt-0 pb-10 min-h-[340px] sm:min-h-[390px] overflow-x-auto no-scrollbar"
+                className="relative flex items-start justify-start lg:justify-between gap-2 lg:gap-1 pt-0 pb-12 px-6 sm:px-10 min-h-[340px] sm:min-h-[370px] overflow-x-auto lg:overflow-visible no-scrollbar"
                 style={{ perspective: "1100px" }}
               >
                 {visibleRailSlots.map((slot, index) => {
@@ -248,7 +248,7 @@ export function MerchandisePage({ onNavigateHome }: MerchandisePageProps) {
                   // Neighbor gap parting calculation
                   let xOffset = 0;
                   if (hoveredRailIdx !== null && hoveredRailIdx !== index) {
-                    xOffset = index < hoveredRailIdx ? -54 : 54;
+                    xOffset = index < hoveredRailIdx ? -28 : 28;
                   }
 
                   return (
@@ -262,7 +262,7 @@ export function MerchandisePage({ onNavigateHome }: MerchandisePageProps) {
                       animate={{
                         x: xOffset,
                         rotateY: isHovered ? 0 : -68,
-                        scale: isHovered ? 1.12 : 0.94,
+                        scale: isHovered ? 1.1 : 0.95,
                         zIndex: isHovered ? 30 : 10,
                       }}
                       transition={{
@@ -275,12 +275,12 @@ export function MerchandisePage({ onNavigateHome }: MerchandisePageProps) {
                         transformOrigin: "center top",
                       }}
                       aria-label={`Inspect ${slot.label}`}
-                      className="group relative flex flex-col items-center shrink-0 w-24 sm:w-32 md:w-36 -mt-1.5 cursor-pointer focus:outline-none"
+                      className="group relative flex flex-col items-center shrink-0 lg:shrink w-24 sm:w-28 lg:flex-1 lg:min-w-0 -mt-1.5 cursor-pointer focus:outline-none"
                     >
                       {/* Brass / Wood Hanger Neck + Hook */}
                       <svg
                         viewBox="0 0 80 34"
-                        className="w-12 sm:w-14 h-6 sm:h-7 drop-shadow-[0_4px_6px_rgba(0,0,0,0.75)] shrink-0"
+                        className="w-11 sm:w-12 h-5 sm:h-6 drop-shadow-[0_4px_6px_rgba(0,0,0,0.75)] shrink-0"
                         aria-hidden="true"
                       >
                         <path
@@ -309,8 +309,8 @@ export function MerchandisePage({ onNavigateHome }: MerchandisePageProps) {
                         <img
                           src={slot.frontImage}
                           alt={slot.label}
-                          loading="lazy"
-                          className="w-28 sm:w-36 md:w-40 h-36 sm:h-48 object-contain pointer-events-none select-none"
+                          loading="eager"
+                          className="w-24 sm:w-28 lg:w-32 h-36 sm:h-44 object-contain pointer-events-none select-none"
                         />
                       </div>
 
@@ -321,7 +321,13 @@ export function MerchandisePage({ onNavigateHome }: MerchandisePageProps) {
                             initial={{ opacity: 0, y: 8 }}
                             animate={{ opacity: 1, y: 0 }}
                             exit={{ opacity: 0, y: 6 }}
-                            className="mt-2 px-3 py-1.5 rounded-full bg-white text-[#0b0b0c] shadow-xl flex items-center gap-2 whitespace-nowrap"
+                            className={`mt-2 px-3 py-1.5 rounded-full bg-white text-[#0b0b0c] shadow-xl flex items-center gap-2 whitespace-nowrap z-40 ${
+                              index === 0
+                                ? "self-start"
+                                : index === visibleRailSlots.length - 1
+                                ? "self-end"
+                                : ""
+                            }`}
                           >
                             <span
                               className="w-2.5 h-2.5 rounded-full border border-black/20 shrink-0"
@@ -339,8 +345,8 @@ export function MerchandisePage({ onNavigateHome }: MerchandisePageProps) {
               </div>
             </div>
 
-            {/* Bottom Prompt under Rail */}
-            <div className="mt-2 flex flex-wrap items-center justify-center gap-3 text-xs font-mono text-white/55">
+            {/* Bottom Prompt well above fixed dock */}
+            <div className="mt-1 mb-2 flex flex-wrap items-center justify-center gap-3 text-xs font-mono text-white/65">
               <span>
                 {hoveredRailIdx !== null
                   ? `0${hoveredRailIdx + 1}`.slice(-2) +
@@ -350,7 +356,7 @@ export function MerchandisePage({ onNavigateHome }: MerchandisePageProps) {
               <button
                 type="button"
                 onClick={() => openRailItem(0)}
-                className="px-3 py-1 rounded-full border border-white/20 hover:border-[#e4b04a] hover:text-[#e4b04a] transition-colors cursor-pointer"
+                className="px-3 py-1 rounded-full border border-white/25 bg-white/5 hover:border-[#e4b04a] hover:text-[#e4b04a] transition-colors cursor-pointer"
               >
                 Quick Inspect #01
               </button>

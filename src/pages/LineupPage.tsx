@@ -517,12 +517,12 @@ function LineupShowroomCard({
 
         {/* Key Metrics */}
         <div className="mt-4 space-y-2 text-xs">
-          <div className="flex items-center justify-between gap-2 py-1.5 border-b border-white/8">
-            <span className="text-white/45 font-mono flex items-center gap-1.5">
+          <div className="flex items-start justify-between gap-3 py-1.5 border-b border-white/8">
+            <span className="text-white/45 font-mono flex items-center gap-1.5 shrink-0">
               <Gauge className="w-3.5 h-3.5" />
               Engine
             </span>
-            <span className="text-white/90 text-right truncate max-w-[64%]">
+            <span className="text-white/90 text-right leading-snug">
               {car.engineSummary}
             </span>
           </div>

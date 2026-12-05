@@ -46,7 +46,7 @@ export function Navbar({
             : "bg-[#07090d]/88 border-b border-white/10 backdrop-blur-xl text-[#eef2f7]"
           : isLightHeader
           ? "bg-[#f6f4ef]/75 backdrop-blur-md text-[#111318]"
-          : "bg-[#07090d]/75 backdrop-blur-md border-b border-white/5 text-[#eef2f7]"
+          : "bg-[#07090d]/92 backdrop-blur-xl border-b border-white/10 text-[#eef2f7]"
       }`}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
