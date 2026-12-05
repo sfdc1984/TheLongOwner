@@ -166,9 +166,9 @@ export function playIvtecCruisePull(ctx: AudioContext | null, distanceKm = 300) 
       void ctx.resume();
     }
     const now = ctx.currentTime;
-    const pullDur = 1.38;
-    // Scale peak RPM smoothly between ~3,100 RPM and ~3,800 RPM based on leg distance
-    const peakFund = 96 + Math.min(24, (distanceKm / 420) * 24);
+    const pullDur = 1.48;
+    // Honda Elevate SUV i-VTEC + CVT midrange band (~1,450 -> ~2,250 RPM, deeper & calmer than a Civic/City)
+    const peakFund = 66 + Math.min(10, (distanceKm / 420) * 10);
 
     const master = ctx.createGain();
     master.gain.setValueAtTime(0.0001, now);
@@ -177,94 +177,114 @@ export function playIvtecCruisePull(ctx: AudioContext | null, distanceKm = 300) 
     const shaper = ctx.createWaveShaper();
     shaper.curve = getWarmDriveCurve();
 
+    // Throaty, warm SUV cabin low-pass ceiling (keeps out bright sedan whine)
     const filter = ctx.createBiquadFilter();
     filter.type = "lowpass";
-    filter.Q.value = 2.6;
-    filter.frequency.setValueAtTime(220, now);
-    filter.frequency.exponentialRampToValueAtTime(680, now + 0.62);
-    filter.frequency.exponentialRampToValueAtTime(240, now + pullDur);
+    filter.Q.value = 1.5;
+    filter.frequency.setValueAtTime(145, now);
+    filter.frequency.exponentialRampToValueAtTime(360, now + 0.45);
+    filter.frequency.setValueAtTime(360, now + 0.88);
+    filter.frequency.exponentialRampToValueAtTime(155, now + pullDur);
 
     shaper.connect(filter);
     filter.connect(master);
 
+    // Deeper SUV exhaust/crank body (sub 0.5x) + firing fundamental (f2) + warm 2nd harmonic (f4)
+    const oscSub = ctx.createOscillator();
     const osc1 = ctx.createOscillator();
     const osc2 = ctx.createOscillator();
     const osc3 = ctx.createOscillator();
+
+    oscSub.type = "sine";
     osc1.type = "sawtooth";
     osc2.type = "triangle";
     osc3.type = "sine";
 
+    const gSub = ctx.createGain();
     const g1 = ctx.createGain();
     const g2 = ctx.createGain();
     const g3 = ctx.createGain();
-    g1.gain.value = 0.48;
-    g2.gain.value = 0.36;
-    g3.gain.value = 0.24;
+    gSub.gain.value = 0.42;
+    g1.gain.value = 0.44;
+    g2.gain.value = 0.24;
+    g3.gain.value = 0.08;
 
+    oscSub.connect(gSub);
     osc1.connect(g1);
     osc2.connect(g2);
     osc3.connect(g3);
+    gSub.connect(shaper);
     g1.connect(shaper);
     g2.connect(shaper);
     g3.connect(shaper);
 
-    // Linear CVT sweep: ~1,650 RPM -> peak i-VTEC pull -> calm settle to silence
-    osc1.frequency.setValueAtTime(54, now);
-    osc1.frequency.exponentialRampToValueAtTime(peakFund, now + 0.65);
-    osc1.frequency.exponentialRampToValueAtTime(48, now + pullDur);
+    // CVT surge & steady torque hold: 44 Hz (~1,320 RPM) -> peakFund (66-76 Hz) hold -> calm settle
+    oscSub.frequency.setValueAtTime(22, now);
+    oscSub.frequency.exponentialRampToValueAtTime(peakFund * 0.5, now + 0.44);
+    oscSub.frequency.setValueAtTime(peakFund * 0.5, now + 0.88);
+    oscSub.frequency.exponentialRampToValueAtTime(21, now + pullDur);
 
-    osc2.frequency.setValueAtTime(108, now);
-    osc2.frequency.exponentialRampToValueAtTime(peakFund * 2, now + 0.65);
-    osc2.frequency.exponentialRampToValueAtTime(96, now + pullDur);
+    osc1.frequency.setValueAtTime(44, now);
+    osc1.frequency.exponentialRampToValueAtTime(peakFund, now + 0.44);
+    osc1.frequency.setValueAtTime(peakFund, now + 0.88);
+    osc1.frequency.exponentialRampToValueAtTime(42, now + pullDur);
 
-    osc3.frequency.setValueAtTime(162, now);
-    osc3.frequency.exponentialRampToValueAtTime(peakFund * 3, now + 0.65);
-    osc3.frequency.exponentialRampToValueAtTime(144, now + pullDur);
+    osc2.frequency.setValueAtTime(88, now);
+    osc2.frequency.exponentialRampToValueAtTime(peakFund * 2, now + 0.44);
+    osc2.frequency.setValueAtTime(peakFund * 2, now + 0.88);
+    osc2.frequency.exponentialRampToValueAtTime(84, now + pullDur);
 
-    master.gain.linearRampToValueAtTime(0.115, now + 0.22);
-    master.gain.setValueAtTime(0.115, now + 0.65);
+    osc3.frequency.setValueAtTime(132, now);
+    osc3.frequency.exponentialRampToValueAtTime(peakFund * 3, now + 0.44);
+    osc3.frequency.setValueAtTime(peakFund * 3, now + 0.88);
+    osc3.frequency.exponentialRampToValueAtTime(126, now + pullDur);
+
+    master.gain.linearRampToValueAtTime(0.14, now + 0.24);
+    master.gain.setValueAtTime(0.14, now + 0.85);
     master.gain.exponentialRampToValueAtTime(0.0001, now + pullDur);
 
-    // Soft induction air rush during acceleration
+    // Warm, low-mid induction resonance instead of bright sedan air hiss
     const noise = ctx.createBufferSource();
     noise.buffer = createNoiseBuffer(ctx, pullDur);
     const noiseFilter = ctx.createBiquadFilter();
     noiseFilter.type = "bandpass";
-    noiseFilter.frequency.setValueAtTime(380, now);
-    noiseFilter.frequency.exponentialRampToValueAtTime(1150, now + 0.65);
-    noiseFilter.frequency.exponentialRampToValueAtTime(420, now + pullDur);
-    noiseFilter.Q.value = 1.2;
+    noiseFilter.frequency.setValueAtTime(220, now);
+    noiseFilter.frequency.exponentialRampToValueAtTime(440, now + 0.5);
+    noiseFilter.frequency.exponentialRampToValueAtTime(230, now + pullDur);
+    noiseFilter.Q.value = 1.6;
     const noiseGain = ctx.createGain();
     noiseGain.gain.setValueAtTime(0.0001, now);
-    noiseGain.gain.linearRampToValueAtTime(0.022, now + 0.45);
+    noiseGain.gain.linearRampToValueAtTime(0.018, now + 0.45);
     noiseGain.gain.exponentialRampToValueAtTime(0.0001, now + pullDur);
     noise.connect(noiseFilter);
     noiseFilter.connect(noiseGain);
     noiseGain.connect(ctx.destination);
 
-    // Subtle checkpoint arrival chime as car lands at destination
+    // Soft checkpoint arrival chime
     const chime = ctx.createOscillator();
     const chimeGain = ctx.createGain();
     chime.type = "sine";
-    chime.frequency.setValueAtTime(523.25, now + 1.05);
-    chime.frequency.exponentialRampToValueAtTime(783.99, now + 1.18);
-    chimeGain.gain.setValueAtTime(0.0001, now + 1.05);
-    chimeGain.gain.linearRampToValueAtTime(0.032, now + 1.09);
-    chimeGain.gain.exponentialRampToValueAtTime(0.0001, now + 1.42);
+    chime.frequency.setValueAtTime(523.25, now + 1.15);
+    chime.frequency.exponentialRampToValueAtTime(783.99, now + 1.28);
+    chimeGain.gain.setValueAtTime(0.0001, now + 1.15);
+    chimeGain.gain.linearRampToValueAtTime(0.028, now + 1.19);
+    chimeGain.gain.exponentialRampToValueAtTime(0.0001, now + 1.5);
     chime.connect(chimeGain);
     chimeGain.connect(ctx.destination);
 
+    oscSub.start(now);
     osc1.start(now);
     osc2.start(now);
     osc3.start(now);
     noise.start(now);
-    chime.start(now + 1.05);
+    chime.start(now + 1.15);
 
+    oscSub.stop(now + pullDur + 0.03);
     osc1.stop(now + pullDur + 0.03);
     osc2.stop(now + pullDur + 0.03);
     osc3.stop(now + pullDur + 0.03);
     noise.stop(now + pullDur + 0.03);
-    chime.stop(now + 1.45);
+    chime.stop(now + 1.53);
 
     activeStopper = () => {
       const t = ctx.currentTime;
@@ -273,6 +293,7 @@ export function playIvtecCruisePull(ctx: AudioContext | null, distanceKm = 300) 
       master.gain.exponentialRampToValueAtTime(0.0001, t + 0.04);
       chimeGain.gain.cancelScheduledValues(t);
       chimeGain.gain.setValueAtTime(0.0001, t);
+      oscSub.stop(t + 0.05);
       osc1.stop(t + 0.05);
       osc2.stop(t + 0.05);
       osc3.stop(t + 0.05);
