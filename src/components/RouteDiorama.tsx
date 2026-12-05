@@ -22,26 +22,11 @@ import {
 } from "lucide-react";
 import { ROUTE_LEGS, RouteLeg } from "../data/elevateData";
 import { NH44ThreeScene } from "./NH44ThreeScene";
-
-function playCheckpointChime(ctx: AudioContext | null) {
-  if (!ctx) return;
-  try {
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = "sine";
-    osc.frequency.setValueAtTime(523.25, now);
-    osc.frequency.exponentialRampToValueAtTime(783.99, now + 0.14);
-    gain.gain.setValueAtTime(0.05, now);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.35);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + 0.36);
-  } catch {
-    // ignore audio context restrictions
-  }
-}
+import {
+  playIvtecIgnition,
+  playIvtecCruisePull,
+  silenceIvtecAudio,
+} from "../utils/ivtecAudio";
 
 export function RouteDiorama() {
   const [activeIdx, setActiveIdx] = useState(0);
@@ -56,17 +41,21 @@ export function RouteDiorama() {
   });
 
   const audioCtxRef = useRef<AudioContext | null>(null);
-  const humGainRef = useRef<GainNode | null>(null);
+  const soundOnRef = useRef(soundOn);
+  soundOnRef.current = soundOn;
 
   const activeLeg: RouteLeg = ROUTE_LEGS[activeIdx];
   const visitedCount = Object.keys(visited).length;
 
   const selectLeg = (idx: number) => {
     const leg = ROUTE_LEGS[idx];
+    const changed = idx !== activeIdx;
     setActiveIdx(idx);
     setShowVideo(false);
     setVisited((prev) => ({ ...prev, [leg.id]: true }));
-    if (soundOn) playCheckpointChime(audioCtxRef.current);
+    if (soundOn && changed) {
+      playIvtecCruisePull(audioCtxRef.current, leg.distanceKm);
+    }
   };
 
   useEffect(() => {
@@ -77,6 +66,9 @@ export function RouteDiorama() {
         const leg = ROUTE_LEGS[next];
         setVisited((v) => ({ ...v, [leg.id]: true }));
         setShowVideo(false);
+        if (soundOnRef.current) {
+          playIvtecCruisePull(audioCtxRef.current, leg.distanceKm);
+        }
         return next;
       });
     }, 4800);
@@ -86,40 +78,29 @@ export function RouteDiorama() {
   const toggleSound = () => {
     if (!soundOn) {
       try {
-        const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+        const Ctx =
+          window.AudioContext ||
+          (window as unknown as { webkitAudioContext: typeof AudioContext })
+            .webkitAudioContext;
         if (!audioCtxRef.current) {
-          const ctx = new Ctx();
-          const osc = ctx.createOscillator();
-          const filter = ctx.createBiquadFilter();
-          const gain = ctx.createGain();
-          osc.type = "triangle";
-          osc.frequency.value = 68;
-          filter.type = "lowpass";
-          filter.frequency.value = 140;
-          gain.gain.value = 0.025;
-          osc.connect(filter);
-          filter.connect(gain);
-          gain.connect(ctx.destination);
-          osc.start();
-          audioCtxRef.current = ctx;
-          humGainRef.current = gain;
+          audioCtxRef.current = new Ctx();
         } else {
-          audioCtxRef.current.resume();
-          if (humGainRef.current) humGainRef.current.gain.value = 0.025;
+          void audioCtxRef.current.resume();
         }
-        playCheckpointChime(audioCtxRef.current);
+        playIvtecIgnition(audioCtxRef.current);
         setSoundOn(true);
       } catch {
         setSoundOn(false);
       }
     } else {
-      if (humGainRef.current) humGainRef.current.gain.value = 0;
+      silenceIvtecAudio();
       setSoundOn(false);
     }
   };
 
   useEffect(() => {
     return () => {
+      silenceIvtecAudio();
       audioCtxRef.current?.close().catch(() => {});
     };
   }, []);
