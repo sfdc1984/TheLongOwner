@@ -14,6 +14,8 @@ import {
   Copy,
   MapPin,
   ArrowLeft,
+  Sun,
+  Moon,
 } from "lucide-react";
 import {
   HONDA_MERCH_ITEMS,
@@ -47,10 +49,13 @@ interface MerchandisePageProps {
 
 export function MerchandisePage({ onNavigateHome }: MerchandisePageProps) {
   const [activeDock, setActiveDock] = useState<MerchCategoryFilter>("All Rail");
+  const [atelierTheme, setAtelierTheme] = useState<"daylight" | "midnight">("daylight");
   const [hoveredRailIdx, setHoveredRailIdx] = useState<number | null>(null);
   const [activeRailSlotIdx, setActiveRailSlotIdx] = useState<number | null>(null);
   const [detailSize, setDetailSize] = useState<string>("L");
   const [showBackSide, setShowBackSide] = useState(false);
+
+  const isDaylight = atelierTheme === "daylight";
 
   // Virtual Store shelf product modal state
   const [selectedShelfItem, setSelectedShelfItem] = useState<MerchItem | null>(null);
@@ -150,67 +155,128 @@ export function MerchandisePage({ onNavigateHome }: MerchandisePageProps) {
   };
 
   return (
-    <div className="min-h-screen bg-[#0b0b0c] text-[#f3f4f6] pt-16 pb-28 relative overflow-x-hidden">
-      {/* Subtle Top Breadcrumb + Bag Trigger */}
+    <div
+      className={`min-h-screen pt-16 pb-28 relative overflow-x-hidden transition-colors duration-500 ${
+        isDaylight ? "bg-[#dfdcd4] text-[#111318]" : "bg-[#0b0b0c] text-[#f3f4f6]"
+      }`}
+    >
+      {/* Subtle Top Breadcrumb + Theme + Bag Trigger */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-5 pb-3 flex flex-wrap items-center justify-between gap-3 relative z-20">
         <div className="flex items-center gap-3">
           <button
             type="button"
             onClick={onNavigateHome}
-            className="inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-[0.18em] text-white/60 hover:text-white transition-colors cursor-pointer"
+            className={`inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-[0.18em] transition-colors cursor-pointer ${
+              isDaylight ? "text-black/65 hover:text-black" : "text-white/60 hover:text-white"
+            }`}
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Back to Elevate Journal</span>
           </button>
-          <span className="text-white/20">/</span>
-          <span className="text-xs font-mono uppercase tracking-[0.18em] text-[#e4b04a]">
+          <span className={isDaylight ? "text-black/25" : "text-white/20"}>/</span>
+          <span
+            className={`text-xs font-mono uppercase tracking-[0.18em] font-semibold ${
+              isDaylight ? "text-[#b91c1c]" : "text-[#e4b04a]"
+            }`}
+          >
             Honda Collection
           </span>
         </div>
 
         <div className="flex items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() =>
+              setAtelierTheme((t) => (t === "daylight" ? "midnight" : "daylight"))
+            }
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${
+              isDaylight
+                ? "bg-white/90 border-black/15 text-[#111318] hover:bg-white shadow-xs"
+                : "bg-white/5 border-white/15 text-white hover:border-white/35"
+            }`}
+          >
+            {isDaylight ? (
+              <>
+                <Moon className="w-3.5 h-3.5" />
+                <span>Night Stage</span>
+              </>
+            ) : (
+              <>
+                <Sun className="w-3.5 h-3.5" />
+                <span>Gallery Daylight</span>
+              </>
+            )}
+          </button>
+
           <a
             href={HONDA_COLLECTION_SOURCE_URL}
             target="_blank"
             rel="noreferrer"
-            className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-white/15 bg-white/5 text-xs text-white/75 hover:text-white hover:border-white/30 transition-colors"
+            className={`hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs transition-colors ${
+              isDaylight
+                ? "border-black/15 bg-white/65 text-black/75 hover:text-black hover:border-black/35"
+                : "border-white/15 bg-white/5 text-white/75 hover:text-white hover:border-white/30"
+            }`}
           >
-            <span>Official Honda Collection Source</span>
+            <span>Official Source</span>
             <ExternalLink className="w-3 h-3" />
           </a>
 
           <button
             type="button"
             onClick={() => setBagOpen(true)}
-            className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white text-[#0b0b0c] text-xs font-semibold hover:bg-[#e4b04a] transition-colors cursor-pointer shadow-lg"
+            className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer shadow-lg ${
+              isDaylight
+                ? "bg-[#111318] text-white hover:bg-[#b91c1c]"
+                : "bg-white text-[#0b0b0c] hover:bg-[#e4b04a]"
+            }`}
           >
             <ShoppingBag className="w-3.5 h-3.5" />
             <span>Enquiry Bag</span>
-            <span className="px-1.5 py-0.5 rounded-full bg-[#0b0b0c] text-white text-[10px] font-mono">
+            <span
+              className={`px-1.5 py-0.5 rounded-full text-[10px] font-mono ${
+                isDaylight ? "bg-white text-[#111318]" : "bg-[#0b0b0c] text-white"
+              }`}
+            >
               {totalBagCount}
             </span>
           </button>
         </div>
       </div>
 
-      {/* SECTION 1: OFFCUT-INSPIRED 3D CHROME CLOTHING RAIL */}
+      {/* SECTION 1: BALANCED 3D CHROME CLOTHING RAIL */}
       {showRailHero && (
         <section
-          className="relative w-full min-h-[640px] flex flex-col justify-between overflow-hidden border-y border-white/10"
+          className={`relative w-full min-h-[640px] flex flex-col justify-between overflow-hidden border-y transition-colors duration-500 ${
+            isDaylight ? "border-black/10" : "border-white/10"
+          }`}
           style={{
-            background:
-              "radial-gradient(ellipse 72% 58% at 50% 34%, #25262c 0%, #121316 50%, #08080a 100%)",
+            background: isDaylight
+              ? "radial-gradient(ellipse 75% 62% at 50% 34%, #f4f2ec 0%, #dcd8ce 52%, #c7c2b6 100%)"
+              : "radial-gradient(ellipse 72% 58% at 50% 34%, #25262c 0%, #121316 50%, #08080a 100%)",
           }}
         >
           {/* Editorial Gothic-Serif Header */}
           <div className="relative z-10 text-center pt-7 px-4">
-            <p className="text-[11px] font-mono uppercase tracking-[0.28em] text-[#e4b04a]/85 mb-2">
+            <p
+              className={`text-[11px] font-mono uppercase tracking-[0.28em] mb-2 font-semibold ${
+                isDaylight ? "text-[#b91c1c]" : "text-[#e4b04a]/85"
+              }`}
+            >
               MotionSites 3D Clothing Rail • Official HCIL Apparel
             </p>
-            <h1 className="font-serif italic text-3xl sm:text-5xl tracking-tight text-white/95">
+            <h1
+              className={`font-serif italic text-3xl sm:text-5xl tracking-tight ${
+                isDaylight ? "text-[#111318]" : "text-white/95"
+              }`}
+            >
               Honda Collection Atelier
             </h1>
-            <p className="text-xs sm:text-sm text-white/55 mt-2 max-w-xl mx-auto">
+            <p
+              className={`text-xs sm:text-sm mt-2 max-w-xl mx-auto ${
+                isDaylight ? "text-black/65" : "text-white/55"
+              }`}
+            >
               Hover any garment to swing it face-on across the 3D brushed-chrome rail. Click a
               piece to lift it off the rack, inspect front & back stitches, and add to your
               dealership enquiry kit.
@@ -302,8 +368,12 @@ export function MerchandisePage({ onNavigateHome }: MerchandisePageProps) {
                       <div
                         className={`relative -mt-2 transition-all duration-300 ${
                           isHovered
-                            ? "drop-shadow-[0_24px_32px_rgba(0,0,0,0.85)]"
-                            : "brightness-75 opacity-85 drop-shadow-[0_14px_18px_rgba(0,0,0,0.75)]"
+                            ? isDaylight
+                              ? "drop-shadow-[0_22px_28px_rgba(17,19,24,0.34)]"
+                              : "drop-shadow-[0_24px_32px_rgba(0,0,0,0.85)]"
+                            : isDaylight
+                            ? "opacity-95 drop-shadow-[0_12px_16px_rgba(17,19,24,0.22)]"
+                            : "brightness-95 opacity-90 drop-shadow-[0_14px_18px_rgba(0,0,0,0.75)]"
                         }`}
                       >
                         <img
@@ -321,7 +391,11 @@ export function MerchandisePage({ onNavigateHome }: MerchandisePageProps) {
                             initial={{ opacity: 0, y: 8 }}
                             animate={{ opacity: 1, y: 0 }}
                             exit={{ opacity: 0, y: 6 }}
-                            className={`mt-2 px-3 py-1.5 rounded-full bg-white text-[#0b0b0c] shadow-xl flex items-center gap-2 whitespace-nowrap z-40 ${
+                            className={`mt-2 px-3 py-1.5 rounded-full shadow-xl flex items-center gap-2 whitespace-nowrap z-40 ${
+                              isDaylight
+                                ? "bg-[#111318] text-white"
+                                : "bg-white text-[#0b0b0c]"
+                            } ${
                               index === 0
                                 ? "self-start"
                                 : index === visibleRailSlots.length - 1
@@ -330,7 +404,7 @@ export function MerchandisePage({ onNavigateHome }: MerchandisePageProps) {
                             }`}
                           >
                             <span
-                              className="w-2.5 h-2.5 rounded-full border border-black/20 shrink-0"
+                              className="w-2.5 h-2.5 rounded-full border border-current/25 shrink-0"
                               style={{ backgroundColor: slot.swatchHex }}
                             />
                             <span className="text-[10px] font-bold uppercase tracking-[0.14em]">
@@ -346,7 +420,11 @@ export function MerchandisePage({ onNavigateHome }: MerchandisePageProps) {
             </div>
 
             {/* Bottom Prompt well above fixed dock */}
-            <div className="mt-1 mb-2 flex flex-wrap items-center justify-center gap-3 text-xs font-mono text-white/65">
+            <div
+              className={`mt-1 mb-2 flex flex-wrap items-center justify-center gap-3 text-xs font-mono ${
+                isDaylight ? "text-black/70" : "text-white/65"
+              }`}
+            >
               <span>
                 {hoveredRailIdx !== null
                   ? `0${hoveredRailIdx + 1}`.slice(-2) +
@@ -356,7 +434,11 @@ export function MerchandisePage({ onNavigateHome }: MerchandisePageProps) {
               <button
                 type="button"
                 onClick={() => openRailItem(0)}
-                className="px-3 py-1 rounded-full border border-white/25 bg-white/5 hover:border-[#e4b04a] hover:text-[#e4b04a] transition-colors cursor-pointer"
+                className={`px-3 py-1 rounded-full border transition-colors cursor-pointer ${
+                  isDaylight
+                    ? "border-black/20 bg-white/75 text-[#111318] hover:border-[#b91c1c] hover:text-[#b91c1c]"
+                    : "border-white/25 bg-white/5 hover:border-[#e4b04a] hover:text-[#e4b04a]"
+                }`}
               >
                 Quick Inspect #01
               </button>
@@ -370,13 +452,19 @@ export function MerchandisePage({ onNavigateHome }: MerchandisePageProps) {
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                className="absolute inset-0 z-30 flex flex-col items-center justify-center px-4 py-8"
+                className={`absolute inset-0 z-30 flex flex-col items-center justify-center px-4 py-8 backdrop-blur-sm ${
+                  isDaylight ? "bg-[#e7e4dc]/80 text-[#111318]" : "bg-black/45 text-white"
+                }`}
               >
                 {/* Close button */}
                 <button
                   type="button"
                   onClick={() => setActiveRailSlotIdx(null)}
-                  className="absolute top-6 right-6 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-white/20 bg-black/70 text-xs font-mono uppercase tracking-[0.16em] text-white hover:border-white cursor-pointer"
+                  className={`absolute top-6 right-6 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border text-xs font-mono uppercase tracking-[0.16em] cursor-pointer ${
+                    isDaylight
+                      ? "border-black/15 bg-white text-[#111318] hover:border-black shadow-sm"
+                      : "border-white/20 bg-black/70 text-white hover:border-white"
+                  }`}
                 >
                   <span>Close</span>
                   <X className="w-3.5 h-3.5" />
@@ -393,7 +481,11 @@ export function MerchandisePage({ onNavigateHome }: MerchandisePageProps) {
                       )
                     }
                     aria-label="Previous garment"
-                    className="hidden md:flex w-11 h-11 rounded-full border border-white/20 bg-black/50 items-center justify-center hover:border-[#e4b04a] hover:text-[#e4b04a] transition-colors cursor-pointer shrink-0"
+                    className={`hidden md:flex w-11 h-11 rounded-full border items-center justify-center transition-colors cursor-pointer shrink-0 ${
+                      isDaylight
+                        ? "border-black/15 bg-white text-[#111318] hover:border-[#b91c1c] hover:text-[#b91c1c] shadow-sm"
+                        : "border-white/20 bg-black/50 hover:border-[#e4b04a] hover:text-[#e4b04a]"
+                    }`}
                   >
                     <ChevronLeft className="w-5 h-5" />
                   </button>
@@ -411,7 +503,7 @@ export function MerchandisePage({ onNavigateHome }: MerchandisePageProps) {
                       <path
                         d="M40 2 C43 2 45 4 45 7 C45 10 40 12 40 15"
                         fill="none"
-                        stroke="#d4d7df"
+                        stroke={isDaylight ? "#475569" : "#d4d7df"}
                         strokeWidth="2.4"
                         strokeLinecap="round"
                       />
@@ -429,13 +521,21 @@ export function MerchandisePage({ onNavigateHome }: MerchandisePageProps) {
                           : activeRailSlot.frontImage
                       }
                       alt={activeRailSlot.label}
-                      className="w-56 sm:w-72 h-64 sm:h-80 object-contain drop-shadow-[0_30px_50px_rgba(0,0,0,0.95)]"
+                      className={`w-56 sm:w-72 h-64 sm:h-80 object-contain ${
+                        isDaylight
+                          ? "drop-shadow-[0_24px_38px_rgba(17,19,24,0.3)]"
+                          : "drop-shadow-[0_30px_50px_rgba(0,0,0,0.95)]"
+                      }`}
                     />
                     {activeRailSlot.backImage && (
                       <button
                         type="button"
                         onClick={() => setShowBackSide((v) => !v)}
-                        className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/20 text-xs text-white/85 hover:bg-white/20 transition-colors cursor-pointer"
+                        className={`mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-xs transition-colors cursor-pointer ${
+                          isDaylight
+                            ? "bg-white border-black/15 text-[#111318] hover:bg-black/5 shadow-xs"
+                            : "bg-white/10 border-white/20 text-white/85 hover:bg-white/20"
+                        }`}
                       >
                         <RotateCw className="w-3.5 h-3.5" />
                         <span>{showBackSide ? "Viewing Back • Flip Front" : "View Back Profile"}</span>
@@ -445,19 +545,35 @@ export function MerchandisePage({ onNavigateHome }: MerchandisePageProps) {
 
                   {/* Spec & Size Panel */}
                   <div className="max-w-sm text-center md:text-left">
-                    <span className="text-[11px] font-mono tracking-[0.2em] text-white/50 block mb-1">
+                    <span
+                      className={`text-[11px] font-mono tracking-[0.2em] block mb-1 ${
+                        isDaylight ? "text-black/50" : "text-white/50"
+                      }`}
+                    >
                       {String(activeRailSlotIdx! + 1).padStart(2, "0")} /{" "}
                       {String(visibleRailSlots.length).padStart(2, "0")}
                     </span>
-                    <h2 className="font-serif italic text-3xl sm:text-4xl text-white">
+                    <h2
+                      className={`font-serif italic text-3xl sm:text-4xl ${
+                        isDaylight ? "text-[#111318]" : "text-white"
+                      }`}
+                    >
                       {activeRailSlot.label}
                     </h2>
-                    <p className="text-xs sm:text-sm text-white/70 mt-2 leading-relaxed">
+                    <p
+                      className={`text-xs sm:text-sm mt-2 leading-relaxed ${
+                        isDaylight ? "text-black/70" : "text-white/70"
+                      }`}
+                    >
                       {activeRailSlot.material}
                     </p>
 
                     <div className="mt-4">
-                      <span className="text-[10px] font-mono uppercase tracking-[0.18em] text-white/50 block mb-2">
+                      <span
+                        className={`text-[10px] font-mono uppercase tracking-[0.18em] block mb-2 ${
+                          isDaylight ? "text-black/55" : "text-white/50"
+                        }`}
+                      >
                         Official Dealership Sizes
                       </span>
                       <div className="flex flex-wrap justify-center md:justify-start gap-1.5">
@@ -468,7 +584,11 @@ export function MerchandisePage({ onNavigateHome }: MerchandisePageProps) {
                             onClick={() => setDetailSize(sz)}
                             className={`px-3 py-1 rounded-full text-xs font-mono transition-colors cursor-pointer border ${
                               detailSize === sz
-                                ? "bg-white text-[#0b0b0c] border-white font-bold"
+                                ? isDaylight
+                                  ? "bg-[#111318] text-white border-[#111318] font-bold"
+                                  : "bg-white text-[#0b0b0c] border-white font-bold"
+                                : isDaylight
+                                ? "border-black/20 text-black/75 hover:border-black/50"
                                 : "border-white/20 text-white/70 hover:border-white/50"
                             }`}
                           >
@@ -491,7 +611,11 @@ export function MerchandisePage({ onNavigateHome }: MerchandisePageProps) {
                             image: activeRailSlot.frontImage,
                           })
                         }
-                        className="px-5 py-2 rounded-full border border-white/70 bg-white text-[#0b0b0c] text-xs font-bold uppercase tracking-[0.16em] hover:bg-[#e4b04a] hover:border-[#e4b04a] transition-colors cursor-pointer"
+                        className={`px-5 py-2 rounded-full border text-xs font-bold uppercase tracking-[0.16em] transition-colors cursor-pointer ${
+                          isDaylight
+                            ? "border-[#111318] bg-[#111318] text-white hover:bg-[#b91c1c] hover:border-[#b91c1c]"
+                            : "border-white/70 bg-white text-[#0b0b0c] hover:bg-[#e4b04a] hover:border-[#e4b04a]"
+                        }`}
                       >
                         Add to Enquiry Kit
                       </button>
@@ -500,13 +624,21 @@ export function MerchandisePage({ onNavigateHome }: MerchandisePageProps) {
                         onClick={() =>
                           openRailItem((activeRailSlotIdx! + 1) % visibleRailSlots.length)
                         }
-                        className="md:hidden inline-flex items-center gap-1 px-4 py-2 rounded-full border border-white/25 text-xs text-white/80 cursor-pointer"
+                        className={`md:hidden inline-flex items-center gap-1 px-4 py-2 rounded-full border text-xs cursor-pointer ${
+                          isDaylight
+                            ? "border-black/25 text-black/80"
+                            : "border-white/25 text-white/80"
+                        }`}
                       >
                         <span>Next</span>
                         <ChevronRight className="w-3.5 h-3.5" />
                       </button>
                     </div>
-                    <p className="text-[11px] text-white/45 mt-3">
+                    <p
+                      className={`text-[11px] mt-3 ${
+                        isDaylight ? "text-black/55" : "text-white/45"
+                      }`}
+                    >
                       Available exclusively via Authorised Honda Dealerships (no online MRP listed).
                     </p>
                   </div>
@@ -518,7 +650,11 @@ export function MerchandisePage({ onNavigateHome }: MerchandisePageProps) {
                       openRailItem((activeRailSlotIdx! + 1) % visibleRailSlots.length)
                     }
                     aria-label="Next garment"
-                    className="hidden md:flex w-11 h-11 rounded-full border border-white/20 bg-black/50 items-center justify-center hover:border-[#e4b04a] hover:text-[#e4b04a] transition-colors cursor-pointer shrink-0"
+                    className={`hidden md:flex w-11 h-11 rounded-full border items-center justify-center transition-colors cursor-pointer shrink-0 ${
+                      isDaylight
+                        ? "border-black/15 bg-white text-[#111318] hover:border-[#b91c1c] hover:text-[#b91c1c] shadow-sm"
+                        : "border-white/20 bg-black/50 hover:border-[#e4b04a] hover:text-[#e4b04a]"
+                    }`}
                   >
                     <ChevronRight className="w-5 h-5" />
                   </button>
