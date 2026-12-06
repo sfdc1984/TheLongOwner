@@ -30,6 +30,7 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
   const [bodyFilter, setBodyFilter] = useState<BodyFilter>("All");
   const [focusedVehicle, setFocusedVehicle] = useState<HondaVehicleModel | null>(null);
   const [compareIds, setCompareIds] = useState<string[]>(["honda-alpha", "new-elevate"]);
+  const [showCompareMatrix, setShowCompareMatrix] = useState(false);
   const [selectedColorByCar, setSelectedColorByCar] = useState<Record<string, number>>({
     "honda-alpha": 0, // Moonlit White Pearl Dual-Tone
     "new-elevate": 0, // Nordic Forest Pearl Dual-Tone
@@ -107,23 +108,21 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
         <motion.div
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
-          className="max-w-4xl"
+          className="max-w-3xl"
         >
-          <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#e4b04a]/15 border border-[#e4b04a]/40 text-[#e4b04a] text-[11px] font-mono uppercase tracking-[0.2em] mb-4">
+          <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#e4b04a]/15 border border-[#e4b04a]/40 text-[#e4b04a] text-[11px] font-mono uppercase tracking-[0.2em] mb-3">
             <Sparkles className="w-3.5 h-3.5" />
-            Dealership Motion Showroom • All 6 Honda India Models (2026)
+            Honda Cars India 2026 Showcase
           </span>
-          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-white leading-[1.06]">
-            Honda India Lineup &{" "}
+          <h1 className="text-4xl sm:text-5xl font-bold tracking-tight text-white leading-[1.08]">
+            The Next-Gen{" "}
             <span className="text-transparent bg-clip-text bg-gradient-to-r from-sky-400 via-white to-[#e4b04a]">
-              Next-Gen 3D Floor Experience
+              Dealership Floor Experience
             </span>
           </h1>
-          <p className="text-sm sm:text-base text-white/65 mt-4 leading-relaxed max-w-3xl">
-            Built to demonstrate what modern automotive retail in India can look like: live spatial
-            WebGL X-Ray engineering for the flagship <strong className="text-white">Honda ALPHA EV</strong>{" "}
-            paired with every current Honda Petrol, Strong Hybrid (e:HEV), and Electric vehicle
-            currently on Indian showroom floors.
+          <p className="text-sm text-white/60 mt-3 leading-relaxed">
+            Interactive 360° flagship showcase for the Honda ALPHA EV alongside every Petrol and
+            e:HEV model sold across Honda dealerships in India.
           </p>
         </motion.div>
       </div>
@@ -189,6 +188,20 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
                 {body === "All" ? "All Bodies" : `${body}s`}
               </button>
             ))}
+
+            <button
+              type="button"
+              onClick={() => setShowCompareMatrix((v) => !v)}
+              className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer border ${
+                showCompareMatrix
+                  ? "bg-sky-400 text-[#07090d] border-sky-400"
+                  : "border-sky-400/40 bg-sky-400/10 text-sky-300 hover:bg-sky-400/20"
+              }`}
+            >
+              {showCompareMatrix
+                ? "Hide Comparison"
+                : `Compare (${compareIds.length})`}
+            </button>
           </div>
         </div>
 
@@ -214,97 +227,105 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
         </motion.div>
       </section>
 
-      {/* SECTION 3: LIVE DEALERSHIP SIDE-BY-SIDE COMPARISON STRIP */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6">
-        <div className="rounded-3xl border border-white/12 bg-white/[0.03] p-6 sm:p-8">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
-            <div>
-              <span className="text-[11px] font-mono uppercase tracking-[0.2em] text-sky-400">
-                Showroom Advisor Desk
-              </span>
-              <h3 className="text-2xl font-bold text-white mt-0.5">
-                Instant Model Comparison Matrix
-              </h3>
-            </div>
-            <p className="text-xs text-white/55">
-              Click “Compare” on any vehicle card above (up to 3 side-by-side)
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {compareCars.map((car) => (
-              <div
-                key={car.id}
-                className="rounded-2xl border border-white/10 bg-[#0b0f18] p-5 flex flex-col justify-between"
-              >
+      {/* SECTION 3: COLLAPSIBLE SIDE-BY-SIDE COMPARISON DESK */}
+      <AnimatePresence>
+        {showCompareMatrix && (
+          <motion.section
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 10 }}
+            className="max-w-7xl mx-auto px-4 sm:px-6 mb-10"
+          >
+            <div className="rounded-3xl border border-white/12 bg-white/[0.03] p-6 sm:p-8">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
                 <div>
-                  <div className="flex items-center justify-between gap-2 mb-3">
-                    <span
-                      className="text-[10px] font-mono uppercase tracking-[0.18em] px-2.5 py-0.5 rounded-full border"
-                      style={{
-                        borderColor: `${car.accentHex}55`,
-                        color: car.accentHex,
-                        backgroundColor: `${car.accentHex}15`,
-                      }}
-                    >
-                      {car.fuelTypes.join(" / ")} • {car.bodyType}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => toggleCompare(car.id)}
-                      className="text-white/40 hover:text-white cursor-pointer"
-                      aria-label={`Remove ${car.name} from comparison`}
-                    >
-                      <X className="w-4 h-4" />
-                    </button>
-                  </div>
-
-                  <div className="h-32 flex items-center justify-center mb-3 bg-gradient-to-b from-white/[0.04] to-transparent rounded-xl p-2">
-                    <img
-                      src={getActiveColor(car)?.image ?? car.image}
-                      alt={`${car.name} — ${getActiveColor(car)?.name ?? ""}`}
-                      className="max-h-full max-w-full object-contain"
-                    />
-                  </div>
-
-                  <h4 className="text-lg font-bold text-white">{car.name}</h4>
-                  <p className="text-xs text-white/55">{getActiveColor(car)?.name}</p>
-                  <p className="text-xl font-mono font-bold text-[#e4b04a] mt-0.5">
-                    {car.startingPrice}
-                  </p>
+                  <span className="text-[11px] font-mono uppercase tracking-[0.2em] text-sky-400">
+                    Showroom Advisor Desk
+                  </span>
+                  <h3 className="text-2xl font-bold text-white mt-0.5">
+                    Instant Model Comparison Matrix
+                  </h3>
                 </div>
-
-                <div className="mt-4 pt-4 border-t border-white/10 space-y-2 text-xs">
-                  <div>
-                    <span className="text-white/45 block text-[10px] font-mono uppercase">
-                      Powertrain
-                    </span>
-                    <span className="text-white/90">{car.engineSummary}</span>
-                  </div>
-                  <div>
-                    <span className="text-white/45 block text-[10px] font-mono uppercase">
-                      Transmission
-                    </span>
-                    <span className="text-white/90">{car.transmissionSummary}</span>
-                  </div>
-                  <div>
-                    <span className="text-white/45 block text-[10px] font-mono uppercase">
-                      Claimed Efficiency / Range
-                    </span>
-                    <span className="text-emerald-400 font-semibold">{car.mileageOrRange}</span>
-                  </div>
-                  <div>
-                    <span className="text-white/45 block text-[10px] font-mono uppercase">
-                      Palette Options
-                    </span>
-                    <span className="text-white/80">{car.colors.length} Exterior Shades</span>
-                  </div>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowCompareMatrix(false)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-white/15 text-xs text-white/75 hover:text-white cursor-pointer self-start sm:self-auto"
+                >
+                  <span>Close Desk</span>
+                  <X className="w-3.5 h-3.5" />
+                </button>
               </div>
-            ))}
-          </div>
-        </div>
-      </section>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {compareCars.map((car) => (
+                  <div
+                    key={car.id}
+                    className="rounded-2xl border border-white/10 bg-[#0b0f18] p-5 flex flex-col justify-between"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-2 mb-3">
+                        <span
+                          className="text-[10px] font-mono uppercase tracking-[0.18em] px-2.5 py-0.5 rounded-full border"
+                          style={{
+                            borderColor: `${car.accentHex}55`,
+                            color: car.accentHex,
+                            backgroundColor: `${car.accentHex}15`,
+                          }}
+                        >
+                          {car.fuelTypes.join(" / ")} • {car.bodyType}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => toggleCompare(car.id)}
+                          className="text-white/40 hover:text-white cursor-pointer"
+                          aria-label={`Remove ${car.name} from comparison`}
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      </div>
+
+                      <div className="h-32 flex items-center justify-center mb-3 bg-gradient-to-b from-white/[0.04] to-transparent rounded-xl p-2">
+                        <img
+                          src={getActiveColor(car)?.image ?? car.image}
+                          alt={`${car.name} — ${getActiveColor(car)?.name ?? ""}`}
+                          className="max-h-full max-w-full object-contain"
+                        />
+                      </div>
+
+                      <h4 className="text-lg font-bold text-white">{car.name}</h4>
+                      <p className="text-xs text-white/55">{getActiveColor(car)?.name}</p>
+                      <p className="text-xl font-mono font-bold text-[#e4b04a] mt-0.5">
+                        {car.startingPrice}
+                      </p>
+                    </div>
+
+                    <div className="mt-4 pt-4 border-t border-white/10 space-y-2 text-xs">
+                      <div>
+                        <span className="text-white/45 block text-[10px] font-mono uppercase">
+                          Powertrain
+                        </span>
+                        <span className="text-white/90">{car.engineSummary}</span>
+                      </div>
+                      <div>
+                        <span className="text-white/45 block text-[10px] font-mono uppercase">
+                          Transmission
+                        </span>
+                        <span className="text-white/90">{car.transmissionSummary}</span>
+                      </div>
+                      <div>
+                        <span className="text-white/45 block text-[10px] font-mono uppercase">
+                          Claimed Efficiency / Range
+                        </span>
+                        <span className="text-emerald-400 font-semibold">{car.mileageOrRange}</span>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </motion.section>
+        )}
+      </AnimatePresence>
 
       {/* VEHICLE BAY SPOTLIGHT MODAL */}
       <AnimatePresence>
