@@ -10,9 +10,11 @@ import { AboutFooter } from "./components/AboutFooter";
 import { ScrollTelemetryHUD } from "./components/ScrollTelemetryHUD";
 import { MerchandisePage } from "./pages/MerchandisePage";
 import { LineupPage } from "./pages/LineupPage";
+import { SriharikotaTripPage } from "./pages/SriharikotaTripPage";
 
 function getRouteFromHash(): AppRoute {
   const h = window.location.hash.toLowerCase();
+  if (h.startsWith("#/sriharikota") || h.startsWith("#/vikram-1")) return "sriharikota";
   if (h.startsWith("#/merchandise")) return "merchandise";
   if (h.startsWith("#/honda-lineup") || h.startsWith("#/honda-alpha")) return "lineup";
   return "journal";
@@ -32,6 +34,12 @@ export function App() {
   }, []);
 
   const navigate = useCallback((nextRoute: AppRoute, sectionId?: string) => {
+    if (nextRoute === "sriharikota") {
+      window.location.hash = "#/sriharikota";
+      setRoute("sriharikota");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
     if (nextRoute === "merchandise") {
       window.location.hash = "#/merchandise";
       setRoute("merchandise");
@@ -90,8 +98,14 @@ export function App() {
               onSelectId={setSelectedDiscoveryId}
             />
             <TelemetryTheater />
-            <VideoCinema />
+            <VideoCinema onOpenSriharikota={() => navigate("sriharikota")} />
             <AboutFooter />
+          </main>
+        )}
+
+        {route === "sriharikota" && (
+          <main>
+            <SriharikotaTripPage onNavigateHome={() => navigate("journal", "showroom")} />
           </main>
         )}
 

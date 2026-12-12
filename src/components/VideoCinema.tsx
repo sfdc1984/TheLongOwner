@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Film, MapPin, Clock, Camera, Maximize2, X } from "lucide-react";
+import { Film, MapPin, Clock, Camera, Maximize2, X, Rocket, ArrowRight } from "lucide-react";
 import { VIDEO_HIGHLIGHTS } from "../data/elevateData";
 
 const GALLERY_PHOTOS = [
@@ -46,7 +46,7 @@ const GALLERY_PHOTOS = [
   },
 ];
 
-export function VideoCinema() {
+export function VideoCinema({ onOpenSriharikota }: { onOpenSriharikota?: () => void }) {
   const [activeVidIdx, setActiveVidIdx] = useState(0);
   const [lightboxPhoto, setLightboxPhoto] = useState<string | null>(null);
   const activeVid = VIDEO_HIGHLIGHTS[activeVidIdx];
@@ -192,6 +192,40 @@ export function VideoCinema() {
             ))}
           </div>
         </div>
+
+        {/* Earlier Expedition Teaser: Vikram-1 Launch at Sriharikota */}
+        {onOpenSriharikota && (
+          <div className="rounded-3xl bg-gradient-to-r from-[#111722] via-[#0e131b] to-[#1a130f] border border-orange-400/25 p-6 sm:p-7 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+            <div className="flex items-center gap-4">
+              <img
+                src="media/isro/photos/29-selfie-vikram1-plume.jpg"
+                alt="Vikram-1 launch trail at ISRO Sriharikota"
+                className="w-20 h-20 rounded-2xl object-cover border border-white/15 shrink-0"
+              />
+              <div className="space-y-1">
+                <div className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-wider text-orange-400">
+                  <Rocket className="w-3.5 h-3.5" />
+                  <span>Earlier 2026 Expedition • July 17–18</span>
+                </div>
+                <h3 className="font-serif text-xl sm:text-2xl font-semibold text-white">
+                  Bengaluru → Srikalahasti → Sriharikota (Vikram-1 Launch)
+                </h3>
+                <p className="text-xs sm:text-sm text-[#a8b6c7]">
+                  Evening cruise, Sullurpeta toll &amp; Pulicat causeway, Vikram-1 liftoff clip
+                  (26K+ views on @revvthemetal), and NH 71 Tirupati Bypass return.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={onOpenSriharikota}
+              className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-orange-500 hover:bg-orange-400 text-white text-xs sm:text-sm font-semibold shadow-lg shadow-orange-500/20 transition-colors cursor-pointer shrink-0"
+            >
+              <span>Open Vikram-1 Trip</span>
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Photo Lightbox */}
