@@ -1,5 +1,6 @@
-import { useState, useMemo } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { useState, useMemo, useRef, useEffect } from "react";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
+import { AtelierBoutiqueRail } from "../components/AtelierBoutiqueRail";
 import {
   ShoppingBag,
   ChevronLeft,
@@ -48,12 +49,23 @@ interface MerchandisePageProps {
 }
 
 export function MerchandisePage({ onNavigateHome }: MerchandisePageProps) {
+  const shouldReduceMotion = Boolean(useReducedMotion());
+  const bagBtnRef = useRef<HTMLButtonElement | null>(null);
+  const quickImgRef = useRef<HTMLImageElement | null>(null);
+
   const [activeDock, setActiveDock] = useState<MerchCategoryFilter>("All Rail");
   const [atelierTheme, setAtelierTheme] = useState<"daylight" | "midnight">("daylight");
   const [hoveredRailIdx, setHoveredRailIdx] = useState<number | null>(null);
   const [activeRailSlotIdx, setActiveRailSlotIdx] = useState<number | null>(null);
   const [detailSize, setDetailSize] = useState<string>("L");
   const [showBackSide, setShowBackSide] = useState(false);
+  const [isAddingKit, setIsAddingKit] = useState(false);
+  const [bagPulse, setBagPulse] = useState(false);
+  const [flyingClone, setFlyingClone] = useState<{
+    src: string;
+    from: { left: number; top: number; width: number; height: number };
+    to: { dx: number; dy: number; endScale: number };
+  } | null>(null);
 
   const isDaylight = atelierTheme === "daylight";
 
@@ -68,6 +80,23 @@ export function MerchandisePage({ onNavigateHome }: MerchandisePageProps) {
   const [bagOpen, setBagOpen] = useState(false);
   const [copiedSummary, setCopiedSummary] = useState(false);
   const [justAddedToast, setJustAddedToast] = useState<string | null>(null);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (bagOpen) {
+        setBagOpen(false);
+      } else if (selectedShelfItem) {
+        setSelectedShelfItem(null);
+      } else if (activeRailSlotIdx !== null) {
+        setActiveRailSlotIdx(null);
+      } else if (hoveredRailIdx !== null) {
+        setHoveredRailIdx(null);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [bagOpen, selectedShelfItem, activeRailSlotIdx, hoveredRailIdx]);
 
   const visibleRailSlots = useMemo(() => {
     if (activeDock === "T-Shirts") {
@@ -125,9 +154,69 @@ export function MerchandisePage({ onNavigateHome }: MerchandisePageProps) {
   const openRailItem = (idx: number) => {
     const slot = visibleRailSlots[idx];
     if (!slot) return;
+    setIsAddingKit(false);
     setActiveRailSlotIdx(idx);
     setDetailSize(slot.sizes.includes("L") ? "L" : slot.sizes[0]);
     setShowBackSide(false);
+  };
+
+  const handleQuickViewAdd = () => {
+    if (!activeRailSlot || isAddingKit) return;
+    const entry = {
+      key: `${activeRailSlot.slotId}-${detailSize}`,
+      itemId: activeRailSlot.itemId,
+      name: activeRailSlot.label,
+      colorName: activeRailSlot.variantId,
+      size: detailSize,
+      image: activeRailSlot.frontImage,
+    };
+
+    if (shouldReduceMotion) {
+      addToBag(entry);
+      setActiveRailSlotIdx(null);
+      setBagPulse(true);
+      window.setTimeout(() => setBagPulse(false), 350);
+      return;
+    }
+
+    const fromRect = quickImgRef.current?.getBoundingClientRect();
+    const bagRect = bagBtnRef.current?.getBoundingClientRect();
+    const imgSrc =
+      showBackSide && activeRailSlot.backImage
+        ? activeRailSlot.backImage
+        : activeRailSlot.frontImage;
+
+    setIsAddingKit(true);
+    window.setTimeout(() => {
+      setIsAddingKit(false);
+      setActiveRailSlotIdx(null);
+
+      if (fromRect && bagRect && fromRect.height > 0) {
+        const dx = bagRect.left + bagRect.width / 2 - (fromRect.left + fromRect.width / 2);
+        const dy = bagRect.top + bagRect.height / 2 - (fromRect.top + fromRect.height / 2);
+        const endScale = Math.max(0.06, (bagRect.height * 1.35) / fromRect.height);
+        setFlyingClone({
+          src: imgSrc,
+          from: {
+            left: fromRect.left,
+            top: fromRect.top,
+            width: fromRect.width,
+            height: fromRect.height,
+          },
+          to: { dx, dy, endScale },
+        });
+        window.setTimeout(() => {
+          setFlyingClone(null);
+          addToBag(entry);
+          setBagPulse(true);
+          window.setTimeout(() => setBagPulse(false), 500);
+        }, 760);
+      } else {
+        addToBag(entry);
+        setBagPulse(true);
+        window.setTimeout(() => setBagPulse(false), 500);
+      }
+    }, 480);
   };
 
   const openShelfModal = (item: MerchItem) => {
@@ -222,10 +311,17 @@ export function MerchandisePage({ onNavigateHome }: MerchandisePageProps) {
             <ExternalLink className="w-3 h-3" />
           </a>
 
-          <button
+          <motion.button
+            ref={bagBtnRef}
             type="button"
             onClick={() => setBagOpen(true)}
-            className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer shadow-lg ${
+            animate={
+              bagPulse && !shouldReduceMotion
+                ? { scale: [1, 1.2, 0.95, 1], rotate: [0, -6, 3, 0] }
+                : { scale: 1, rotate: 0 }
+            }
+            transition={{ duration: 0.48, ease: "easeOut" }}
+            className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#b91c1c] ${
               isDaylight
                 ? "bg-[#111318] text-white hover:bg-[#b91c1c]"
                 : "bg-white text-[#0b0b0c] hover:bg-[#e4b04a]"
@@ -233,14 +329,18 @@ export function MerchandisePage({ onNavigateHome }: MerchandisePageProps) {
           >
             <ShoppingBag className="w-3.5 h-3.5" />
             <span>Enquiry Bag</span>
-            <span
+            <motion.span
+              animate={
+                bagPulse && !shouldReduceMotion ? { scale: [1, 1.45, 1] } : { scale: 1 }
+              }
+              transition={{ duration: 0.45 }}
               className={`px-1.5 py-0.5 rounded-full text-[10px] font-mono ${
                 isDaylight ? "bg-white text-[#111318]" : "bg-[#0b0b0c] text-white"
               }`}
             >
               {totalBagCount}
-            </span>
-          </button>
+            </motion.span>
+          </motion.button>
         </div>
       </div>
 
@@ -263,7 +363,7 @@ export function MerchandisePage({ onNavigateHome }: MerchandisePageProps) {
                 isDaylight ? "text-[#b91c1c]" : "text-[#e4b04a]/85"
               }`}
             >
-              MotionSites 3D Clothing Rail • Official HCIL Apparel
+              3D Clothing Rail • Official HCIL Apparel
             </p>
             <h1
               className={`font-serif italic text-3xl sm:text-5xl tracking-tight ${
@@ -283,166 +383,21 @@ export function MerchandisePage({ onNavigateHome }: MerchandisePageProps) {
             </p>
           </div>
 
-          {/* 3D Chrome Rail Stage (Blurred/Dimmed when lifted in Detail Overlay) */}
+          {/* Curved Boutique Rail with Inertia Scroll, Pendulum Physics & Sequential Spotlight */}
           <div
-            className={`relative z-10 flex-1 flex flex-col items-center justify-center pt-8 pb-20 px-4 sm:px-8 transition-all duration-500 ${
+            className={`transition-all duration-500 ${
               activeRailSlot ? "opacity-15 blur-[5px] scale-[0.98] pointer-events-none" : "opacity-100"
             }`}
           >
-            {/* Horizontal 5-stop Metallic Chrome Rail */}
-            <div className="relative w-full max-w-7xl mx-auto">
-              {/* Wall brackets left & right */}
-              <div className="hidden sm:block absolute -top-2 left-2 w-4 h-6 rounded-sm bg-gradient-to-b from-zinc-300 via-zinc-500 to-zinc-800 shadow-lg z-20" />
-              <div className="hidden sm:block absolute -top-2 right-2 w-4 h-6 rounded-sm bg-gradient-to-b from-zinc-300 via-zinc-500 to-zinc-800 shadow-lg z-20" />
-
-              {/* Chrome cylindrical bar */}
-              <div
-                className="h-2.5 w-full rounded-full shadow-[0_10px_28px_rgba(0,0,0,0.85)] relative z-20"
-                style={{
-                  background:
-                    "linear-gradient(180deg, #1b1c20 0%, #cdd2da 28%, #ffffff 48%, #707580 78%, #18191c 100%)",
-                }}
-              />
-
-              {/* Hanging Garments Row */}
-              <div
-                className="relative flex items-start justify-start lg:justify-between gap-2 lg:gap-1 pt-0 pb-12 px-6 sm:px-10 min-h-[340px] sm:min-h-[370px] overflow-x-auto lg:overflow-visible no-scrollbar"
-                style={{ perspective: "1100px" }}
-              >
-                {visibleRailSlots.map((slot, index) => {
-                  const isHovered = hoveredRailIdx === index;
-                  // Neighbor gap parting calculation
-                  let xOffset = 0;
-                  if (hoveredRailIdx !== null && hoveredRailIdx !== index) {
-                    xOffset = index < hoveredRailIdx ? -28 : 28;
-                  }
-
-                  return (
-                    <motion.button
-                      key={slot.slotId}
-                      type="button"
-                      onMouseEnter={() => setHoveredRailIdx(index)}
-                      onMouseLeave={() => setHoveredRailIdx(null)}
-                      onFocus={() => setHoveredRailIdx(index)}
-                      onClick={() => openRailItem(index)}
-                      animate={{
-                        x: xOffset,
-                        rotateY: isHovered ? 0 : -68,
-                        scale: isHovered ? 1.1 : 0.95,
-                        zIndex: isHovered ? 30 : 10,
-                      }}
-                      transition={{
-                        type: "spring",
-                        stiffness: 260,
-                        damping: 24,
-                      }}
-                      style={{
-                        transformStyle: "preserve-3d",
-                        transformOrigin: "center top",
-                      }}
-                      aria-label={`Inspect ${slot.label}`}
-                      className="group relative flex flex-col items-center shrink-0 lg:shrink w-24 sm:w-28 lg:flex-1 lg:min-w-0 -mt-1.5 cursor-pointer focus:outline-none"
-                    >
-                      {/* Brass / Wood Hanger Neck + Hook */}
-                      <svg
-                        viewBox="0 0 80 34"
-                        className="w-11 sm:w-12 h-5 sm:h-6 drop-shadow-[0_4px_6px_rgba(0,0,0,0.75)] shrink-0"
-                        aria-hidden="true"
-                      >
-                        <path
-                          d="M40 2 C43 2 45 4 45 7 C45 10 40 12 40 15"
-                          fill="none"
-                          stroke="#d4d7df"
-                          strokeWidth="2.4"
-                          strokeLinecap="round"
-                        />
-                        <path
-                          d="M40 15 L12 30 C10 31 11 33 14 33 L66 33 C69 33 70 31 68 30 Z"
-                          fill="#8a5a32"
-                          stroke="#cfa072"
-                          strokeWidth="1"
-                        />
-                      </svg>
-
-                      {/* Official Transparent Honda Garment Image */}
-                      <div
-                        className={`relative -mt-2 transition-all duration-300 ${
-                          isHovered
-                            ? isDaylight
-                              ? "drop-shadow-[0_22px_28px_rgba(17,19,24,0.34)]"
-                              : "drop-shadow-[0_24px_32px_rgba(0,0,0,0.85)]"
-                            : isDaylight
-                            ? "opacity-95 drop-shadow-[0_12px_16px_rgba(17,19,24,0.22)]"
-                            : "brightness-95 opacity-90 drop-shadow-[0_14px_18px_rgba(0,0,0,0.75)]"
-                        }`}
-                      >
-                        <img
-                          src={slot.frontImage}
-                          alt={slot.label}
-                          loading="eager"
-                          className="w-24 sm:w-28 lg:w-32 h-36 sm:h-44 object-contain pointer-events-none select-none"
-                        />
-                      </div>
-
-                      {/* Gliding Spotlight Label on Hover */}
-                      <AnimatePresence>
-                        {isHovered && (
-                          <motion.div
-                            initial={{ opacity: 0, y: 8 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            exit={{ opacity: 0, y: 6 }}
-                            className={`mt-2 px-3 py-1.5 rounded-full shadow-xl flex items-center gap-2 whitespace-nowrap z-40 ${
-                              isDaylight
-                                ? "bg-[#111318] text-white"
-                                : "bg-white text-[#0b0b0c]"
-                            } ${
-                              index === 0
-                                ? "self-start"
-                                : index === visibleRailSlots.length - 1
-                                ? "self-end"
-                                : ""
-                            }`}
-                          >
-                            <span
-                              className="w-2.5 h-2.5 rounded-full border border-current/25 shrink-0"
-                              style={{ backgroundColor: slot.swatchHex }}
-                            />
-                            <span className="text-[10px] font-bold uppercase tracking-[0.14em]">
-                              {slot.label}
-                            </span>
-                          </motion.div>
-                        )}
-                      </AnimatePresence>
-                    </motion.button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Bottom Prompt well above fixed dock */}
-            <div
-              className={`mt-1 mb-2 flex flex-wrap items-center justify-center gap-3 text-xs font-mono ${
-                isDaylight ? "text-black/70" : "text-white/65"
-              }`}
-            >
-              <span>
-                {hoveredRailIdx !== null
-                  ? `0${hoveredRailIdx + 1}`.slice(-2) +
-                    ` / ${String(visibleRailSlots.length).padStart(2, "0")} — Click to Lift Off Rail`
-                  : `${visibleRailSlots.length} Genuine HCIL Garments Suspended • Click Any Hanger`}
-              </span>
-              <button
-                type="button"
-                onClick={() => openRailItem(0)}
-                className={`px-3 py-1 rounded-full border transition-colors cursor-pointer ${
-                  isDaylight
-                    ? "border-black/20 bg-white/75 text-[#111318] hover:border-[#b91c1c] hover:text-[#b91c1c]"
-                    : "border-white/25 bg-white/5 hover:border-[#e4b04a] hover:text-[#e4b04a]"
-                }`}
-              >
-                Quick Inspect #01
-              </button>
-            </div>
+            <AtelierBoutiqueRail
+              slots={visibleRailSlots}
+              isDaylight={isDaylight}
+              shouldReduceMotion={shouldReduceMotion}
+              isModalOpen={Boolean(activeRailSlot || selectedShelfItem || bagOpen)}
+              hoveredIdx={hoveredRailIdx}
+              onHoverIdxChange={setHoveredRailIdx}
+              onSelectSlot={(idx) => openRailItem(idx)}
+            />
           </div>
 
           {/* LIFT-OFF-RAIL DETAIL OVERLAY (Isolates Garment Over Blurred Rail) */}
@@ -460,7 +415,7 @@ export function MerchandisePage({ onNavigateHome }: MerchandisePageProps) {
                 <button
                   type="button"
                   onClick={() => setActiveRailSlotIdx(null)}
-                  className={`absolute top-6 right-6 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border text-xs font-mono uppercase tracking-[0.16em] cursor-pointer ${
+                  className={`min-h-[44px] absolute top-6 right-6 inline-flex items-center gap-1.5 px-4 py-2 rounded-full border text-xs font-mono uppercase tracking-[0.16em] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#b91c1c] ${
                     isDaylight
                       ? "border-black/15 bg-white text-[#111318] hover:border-black shadow-sm"
                       : "border-white/20 bg-black/70 text-white hover:border-white"
@@ -493,10 +448,14 @@ export function MerchandisePage({ onNavigateHome }: MerchandisePageProps) {
                   {/* Suspended Single Garment */}
                   <motion.div
                     key={`${activeRailSlot.slotId}-${showBackSide ? "back" : "front"}`}
-                    initial={{ opacity: 0, scale: 0.92, y: 12 }}
+                    initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, scale: 0.92, y: 12 }}
                     animate={{ opacity: 1, scale: 1, y: 0 }}
-                    exit={{ opacity: 0, scale: 0.94 }}
-                    transition={{ type: "spring", stiffness: 220, damping: 24 }}
+                    exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.94 }}
+                    transition={
+                      shouldReduceMotion
+                        ? { duration: 0.01 }
+                        : { type: "spring", stiffness: 220, damping: 24 }
+                    }
                     className="relative flex flex-col items-center"
                   >
                     <svg viewBox="0 0 80 34" className="w-16 h-8 drop-shadow-lg" aria-hidden="true">
@@ -515,6 +474,7 @@ export function MerchandisePage({ onNavigateHome }: MerchandisePageProps) {
                       />
                     </svg>
                     <img
+                      ref={quickImgRef}
                       src={
                         showBackSide && activeRailSlot.backImage
                           ? activeRailSlot.backImage
@@ -531,7 +491,7 @@ export function MerchandisePage({ onNavigateHome }: MerchandisePageProps) {
                       <button
                         type="button"
                         onClick={() => setShowBackSide((v) => !v)}
-                        className={`mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-xs transition-colors cursor-pointer ${
+                        className={`mt-2 min-h-[44px] inline-flex items-center gap-1.5 px-4 py-2 rounded-full border text-xs transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#b91c1c] ${
                           isDaylight
                             ? "bg-white border-black/15 text-[#111318] hover:bg-black/5 shadow-xs"
                             : "bg-white/10 border-white/20 text-white/85 hover:bg-white/20"
@@ -582,7 +542,8 @@ export function MerchandisePage({ onNavigateHome }: MerchandisePageProps) {
                             key={sz}
                             type="button"
                             onClick={() => setDetailSize(sz)}
-                            className={`px-3 py-1 rounded-full text-xs font-mono transition-colors cursor-pointer border ${
+                            aria-pressed={detailSize === sz}
+                            className={`min-w-[44px] min-h-[44px] px-3.5 py-2 rounded-full text-xs font-mono transition-colors cursor-pointer border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#b91c1c] ${
                               detailSize === sz
                                 ? isDaylight
                                   ? "bg-[#111318] text-white border-[#111318] font-bold"
@@ -601,30 +562,31 @@ export function MerchandisePage({ onNavigateHome }: MerchandisePageProps) {
                     <div className="mt-5 flex flex-wrap items-center justify-center md:justify-start gap-2.5">
                       <button
                         type="button"
-                        onClick={() =>
-                          addToBag({
-                            key: `${activeRailSlot.slotId}-${detailSize}`,
-                            itemId: activeRailSlot.itemId,
-                            name: activeRailSlot.label,
-                            colorName: activeRailSlot.variantId,
-                            size: detailSize,
-                            image: activeRailSlot.frontImage,
-                          })
-                        }
-                        className={`px-5 py-2 rounded-full border text-xs font-bold uppercase tracking-[0.16em] transition-colors cursor-pointer ${
-                          isDaylight
+                        disabled={isAddingKit}
+                        onClick={handleQuickViewAdd}
+                        className={`min-h-[44px] px-5 py-2.5 rounded-full border text-xs font-bold uppercase tracking-[0.16em] transition-colors cursor-pointer inline-flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#b91c1c] ${
+                          isAddingKit
+                            ? "bg-zinc-500 border-zinc-500 text-white cursor-wait"
+                            : isDaylight
                             ? "border-[#111318] bg-[#111318] text-white hover:bg-[#b91c1c] hover:border-[#b91c1c]"
                             : "border-white/70 bg-white text-[#0b0b0c] hover:bg-[#e4b04a] hover:border-[#e4b04a]"
                         }`}
                       >
-                        Add to Enquiry Kit
+                        {isAddingKit ? (
+                          <>
+                            <RotateCw className="w-3.5 h-3.5 animate-spin" />
+                            <span>Adding…</span>
+                          </>
+                        ) : (
+                          <span>Add to Enquiry Kit</span>
+                        )}
                       </button>
                       <button
                         type="button"
                         onClick={() =>
                           openRailItem((activeRailSlotIdx! + 1) % visibleRailSlots.length)
                         }
-                        className={`md:hidden inline-flex items-center gap-1 px-4 py-2 rounded-full border text-xs cursor-pointer ${
+                        className={`md:hidden min-h-[44px] inline-flex items-center gap-1 px-4 py-2.5 rounded-full border text-xs cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#b91c1c] ${
                           isDaylight
                             ? "border-black/25 text-black/80"
                             : "border-white/25 text-white/80"
@@ -666,8 +628,12 @@ export function MerchandisePage({ onNavigateHome }: MerchandisePageProps) {
           {/* Offcut Crimson Infinite Marquee Strip */}
           <div className="relative z-20 bg-[#b91c1c] text-white py-2 overflow-hidden border-t border-red-400/30">
             <motion.div
-              animate={{ x: ["0%", "-50%"] }}
-              transition={{ duration: 28, ease: "linear", repeat: Infinity }}
+              animate={shouldReduceMotion ? { x: "0%" } : { x: ["0%", "-50%"] }}
+              transition={
+                shouldReduceMotion
+                  ? { duration: 0.01 }
+                  : { duration: 28, ease: "linear", repeat: Infinity }
+              }
               className="flex whitespace-nowrap gap-10 text-[11px] font-mono uppercase tracking-[0.22em] font-semibold"
             >
               <span>
@@ -1144,6 +1110,39 @@ export function MerchandisePage({ onNavigateHome }: MerchandisePageProps) {
           </motion.div>
         )}
       </AnimatePresence>
+
+      {/* Fly-into-Enquiry-Bag Arc Ghost */}
+      {flyingClone && (
+        <motion.img
+          src={flyingClone.src}
+          alt=""
+          aria-hidden="true"
+          initial={{
+            x: 0,
+            y: 0,
+            scale: 1,
+            opacity: 1,
+          }}
+          animate={{
+            x: [0, flyingClone.to.dx * 0.45, flyingClone.to.dx],
+            y: [0, flyingClone.to.dy * 0.35 - 75, flyingClone.to.dy],
+            scale: [1, (1 + flyingClone.to.endScale) * 0.44, flyingClone.to.endScale],
+            opacity: [1, 0.92, 0.3],
+          }}
+          transition={{ duration: 0.76, ease: [0.55, 0.05, 0.35, 1] }}
+          style={{
+            position: "fixed",
+            left: flyingClone.from.left,
+            top: flyingClone.from.top,
+            width: flyingClone.from.width,
+            height: flyingClone.from.height,
+            objectFit: "contain",
+            pointerEvents: "none",
+            zIndex: 70,
+            transformOrigin: "50% 42%",
+          }}
+        />
+      )}
 
       {/* Added Notification Toast */}
       <AnimatePresence>

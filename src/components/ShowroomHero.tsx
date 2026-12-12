@@ -485,7 +485,7 @@ export function ShowroomHero({
                         animate={{ opacity: 1, scale: 1 }}
                         exit={{ opacity: 0 }}
                         transition={{ duration: 0.3 }}
-                        className="aspect-[16/10] w-full relative overflow-hidden bg-black"
+                        className="aspect-[16/9] w-full relative overflow-hidden bg-black"
                       >
                         <img
                           src={angle.image}

@@ -1,5 +1,5 @@
-import { useState, useMemo } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { useState, useMemo, useEffect } from "react";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import {
   ArrowLeft,
   Sparkles,
@@ -26,6 +26,7 @@ interface LineupPageProps {
 }
 
 export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPageProps) {
+  const shouldReduceMotion = Boolean(useReducedMotion());
   const [fuelFilter, setFuelFilter] = useState<FuelFilter>("All");
   const [bodyFilter, setBodyFilter] = useState<BodyFilter>("All");
   const [focusedVehicle, setFocusedVehicle] = useState<HondaVehicleModel | null>(null);
@@ -61,6 +62,16 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
   const compareCars = useMemo(() => {
     return HONDA_INDIA_LINEUP.filter((c) => compareIds.includes(c.id));
   }, [compareIds]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (focusedVehicle) setFocusedVehicle(null);
+      else if (showCompareMatrix) setShowCompareMatrix(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [focusedVehicle, showCompareMatrix]);
 
   const toggleCompare = (id: string) => {
     setCompareIds((prev) => {
@@ -106,7 +117,7 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
         </div>
 
         <motion.div
-          initial={{ opacity: 0, y: 16 }}
+          initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           className="max-w-3xl"
         >
@@ -418,7 +429,7 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
                     <button
                       type="button"
                       onClick={() => setFocusedVehicle(null)}
-                      className="p-2 rounded-full bg-white/5 hover:bg-white/15 cursor-pointer"
+                      className="min-w-[44px] min-h-[44px] rounded-full bg-white/5 hover:bg-white/15 flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
                       aria-label="Close vehicle modal"
                     >
                       <X className="w-4 h-4" />
@@ -511,17 +522,18 @@ function LineupShowroomCard({
   onOpenBay: () => void;
   onJumpElevate?: () => void;
 }) {
+  const shouldReduceMotion = Boolean(useReducedMotion());
   const activeColor = car.colors[selectedColorIdx] ?? car.colors[0];
   const displayImage = activeColor?.image ?? car.image;
 
   return (
     <motion.article
       layout
-      initial={{ opacity: 0, y: 20 }}
+      initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, scale: 0.95 }}
-      transition={{ delay: index * 0.05, duration: 0.35 }}
-      whileHover={{ y: -6 }}
+      exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.95 }}
+      transition={{ delay: shouldReduceMotion ? 0 : index * 0.05, duration: shouldReduceMotion ? 0.01 : 0.35 }}
+      whileHover={shouldReduceMotion ? undefined : { y: -6 }}
       className="group relative rounded-3xl border border-white/12 bg-[#0c1018] overflow-hidden flex flex-col justify-between hover:border-white/30 transition-all shadow-[0_16px_45px_rgba(0,0,0,0.45)]"
     >
       {/* Dynamic Sweep Light Accent on Hover */}
@@ -615,7 +627,7 @@ function LineupShowroomCard({
               {car.colors.length} Colors
             </span>
           </div>
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-0.5">
             {car.colors.map((col, colorIdx) => {
               const isSelected = selectedColorIdx === colorIdx;
               return (
@@ -626,17 +638,21 @@ function LineupShowroomCard({
                   title={`Switch ${car.name} to ${col.name}`}
                   aria-label={`Select ${col.name} for ${car.name}`}
                   aria-pressed={isSelected}
-                  className={`w-5 h-5 rounded-full border transition-all cursor-pointer ${
-                    isSelected
-                      ? "border-white ring-2 ring-white/45 scale-115 shadow-md"
-                      : "border-white/30 hover:scale-110 hover:border-white/75"
-                  }`}
-                  style={{
-                    background: col.roofHex
-                      ? `linear-gradient(135deg, ${col.roofHex} 45%, ${col.hex} 48%)`
-                      : col.hex,
-                  }}
-                />
+                  className="w-11 h-11 rounded-full flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+                >
+                  <span
+                    className={`w-5 h-5 rounded-full border transition-all block ${
+                      isSelected
+                        ? "border-white ring-2 ring-white/45 scale-115 shadow-md"
+                        : "border-white/30 hover:scale-110 hover:border-white/75"
+                    }`}
+                    style={{
+                      background: col.roofHex
+                        ? `linear-gradient(135deg, ${col.roofHex} 45%, ${col.hex} 48%)`
+                        : col.hex,
+                    }}
+                  />
+                </button>
               );
             })}
           </div>

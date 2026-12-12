@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, useReducedMotion, useScroll, useTransform } from "framer-motion";
 import * as THREE from "three";
 import {
   Zap,
@@ -116,13 +116,17 @@ function LfpBatteryOverlay({
   frameIndex,
   active,
   isLightStage,
+  reducedMotion,
 }: {
   frameIndex: number;
   active: boolean;
   isLightStage: boolean;
+  reducedMotion: boolean;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const yawGoalRef = useRef(0);
+  const reducedRef = useRef(reducedMotion);
+  reducedRef.current = reducedMotion;
   const pulseMatRef = useRef<THREE.MeshStandardMaterial | null>(null);
   const hvMatRef = useRef<THREE.MeshStandardMaterial | null>(null);
 
@@ -286,14 +290,14 @@ function LfpBatteryOverlay({
         Math.sin(yawGoalRef.current - currentYaw),
         Math.cos(yawGoalRef.current - currentYaw)
       );
-      currentYaw += delta * 0.32;
+      currentYaw += reducedRef.current ? delta : delta * 0.32;
       rig.rotation.y = currentYaw;
 
       if (pulseMatRef.current) {
-        pulseMatRef.current.emissiveIntensity = 1.15 + Math.sin(t * 3.0) * 0.4;
+        pulseMatRef.current.emissiveIntensity = reducedRef.current ? 1.35 : 1.15 + Math.sin(t * 3.0) * 0.4;
       }
       if (hvMatRef.current) {
-        hvMatRef.current.emissiveIntensity = 1.0 + Math.cos(t * 4.2) * 0.45;
+        hvMatRef.current.emissiveIntensity = reducedRef.current ? 1.2 : 1.0 + Math.cos(t * 4.2) * 0.45;
       }
       renderer.render(scene, camera);
     };
@@ -319,15 +323,105 @@ function LfpBatteryOverlay({
   if (!active) return null;
 
   return (
-    <div
+    <motion.div
       ref={containerRef}
+      initial={reducedMotion ? { opacity: 1 } : { opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={reducedMotion ? { opacity: 0 } : { opacity: 0 }}
+      transition={{ duration: reducedMotion ? 0.01 : 0.35, ease: [0.22, 1, 0.36, 1] }}
       className="absolute inset-0 z-10 pointer-events-none"
       aria-hidden="true"
     />
   );
 }
 
+type HotspotId = "optics" | "battery" | "doors" | "boot";
+
+interface StageHotspotDef {
+  id: HotspotId;
+  num: string;
+  label: string;
+  metric: string;
+  detail: string;
+  cta: string;
+}
+
+const STAGE_HOTSPOTS: StageHotspotDef[] = [
+  {
+    id: "optics",
+    num: "01",
+    label: "U-Pixel LED Visor Optics",
+    metric: "Illuminated H + DRL Brow",
+    detail: "Full-width gloss-black visor signature with sequential U-pixel LED lamps and illuminated H emblem.",
+    cta: "Toggle Headlights",
+  },
+  {
+    id: "battery",
+    num: "02",
+    label: "51.3 kWh LFP Floor Pack",
+    metric: "502 km MIDC • CTP",
+    detail: "Module-free prismatic LFP floor structure integrates tightly along the lower sill rails.",
+    cta: "Toggle LFP X-Ray",
+  },
+  {
+    id: "doors",
+    num: "03",
+    label: "Flush Handles & Ambient Cabin",
+    metric: "70° Access • Flat Floor",
+    detail: "Motorized flush door handles opening into the dual-screen cockpit with wrap-around ambient lighting.",
+    cta: "Toggle Doors & Cabin",
+  },
+  {
+    id: "boot",
+    num: "04",
+    label: "548L Power Tailgate",
+    metric: "548 L → 1,220 L Folded",
+    detail: "Wide-aperture powered hatch framing deep 548 L cargo capacity and exterior V2L power.",
+    cta: "Toggle 548L Boot",
+  },
+];
+
+function getHotspotCoordinates(frameIndex: number): Record<HotspotId, { x: number; y: number }> {
+  // Front-facing angles (31..35)
+  if (frameIndex >= 31 && frameIndex <= 35) {
+    return {
+      optics: { x: 42, y: 48 },
+      battery: { x: 51, y: 69 },
+      doors: { x: 64, y: 45 },
+      boot: { x: 71, y: 37 },
+    };
+  }
+  // Left-facing front 3/4 & side profile (0..10)
+  if (frameIndex >= 0 && frameIndex <= 10) {
+    const isSide = frameIndex >= 5;
+    return {
+      optics: { x: isSide ? 19 : 30, y: 47 },
+      battery: { x: 51, y: 67 },
+      doors: { x: isSide ? 51 : 55, y: 47 },
+      boot: { x: isSide ? 80 : 75, y: 41 },
+    };
+  }
+  // Rear angles (11..22)
+  if (frameIndex >= 11 && frameIndex <= 22) {
+    return {
+      optics: { x: 52, y: 41 },
+      battery: { x: 50, y: 70 },
+      doors: { x: frameIndex <= 16 ? 32 : 68, y: 46 },
+      boot: { x: 50, y: 52 },
+    };
+  }
+  // Right-facing front 3/4 & side profile (23..30)
+  const isSideRight = frameIndex <= 26;
+  return {
+    optics: { x: isSideRight ? 80 : 69, y: 47 },
+    battery: { x: 49, y: 67 },
+    doors: { x: isSideRight ? 49 : 45, y: 47 },
+    boot: { x: isSideRight ? 20 : 25, y: 41 },
+  };
+}
+
 export function AlphaThreeShowcase() {
+  const shouldReduceMotion = Boolean(useReducedMotion());
   const alphaModel = HONDA_INDIA_LINEUP[0];
   const [selectedColorIdx, setSelectedColorIdx] = useState(0);
   const [selectedGradeIdx, setSelectedGradeIdx] = useState(2);
@@ -338,6 +432,11 @@ export function AlphaThreeShowcase() {
   const [frameIndex, setFrameIndex] = useState(0);
   const [isAutoSpinning, setIsAutoSpinning] = useState(true);
   const [activePresetId, setActivePresetId] = useState<AlphaPresetId>("hero-34");
+  const [displayedFrameSrc, setDisplayedFrameSrc] = useState(
+    "media/alpha360/moonlit-white-black-roof/00.webp"
+  );
+  const [activeHotspotId, setActiveHotspotId] = useState<HotspotId | null>(null);
+  const [stageTilt, setStageTilt] = useState({ x: 0, y: 0 });
 
   // Interactive Showroom Feature Controls (Headlights, Doors & Cabin, 548L Boot, LFP X-Ray)
   const [lightsOn, setLightsOn] = useState(false);
@@ -356,6 +455,13 @@ export function AlphaThreeShowcase() {
     accum: 0,
   });
   const tweenTimerRef = useRef<number | null>(null);
+  const archSectionRef = useRef<HTMLElement | null>(null);
+
+  const { scrollYProgress: archScrollProgress } = useScroll({
+    target: archSectionRef,
+    offset: ["start end", "end start"],
+  });
+  const archParallaxY = useTransform(archScrollProgress, [0, 1], [18, -18]);
 
   const activeColor = alphaModel.colors[selectedColorIdx] ?? alphaModel.colors[0];
   const activeSlug = activeColor.slug ?? "moonlit-white-black-roof";
@@ -363,6 +469,7 @@ export function AlphaThreeShowcase() {
   const currentPreset = VIEW_PRESETS.find((p) => p.id === activePresetId) ?? VIEW_PRESETS[0];
   const isLightStage = studioTheme === "parcmoor";
 
+  // Preload all 36 frames of selected paint
   useEffect(() => {
     for (let i = 0; i < 36; i++) {
       const img = new Image();
@@ -370,15 +477,64 @@ export function AlphaThreeShowcase() {
     }
   }, [activeSlug]);
 
+  // Freeze current visible frame until replacement frame is loaded & decoded (zero flash/blank state)
+  const targetFrameSrc = `media/alpha360/${activeSlug}/${String(frameIndex).padStart(2, "0")}.webp`;
   useEffect(() => {
-    if (!isAutoSpinning) return;
+    let cancelled = false;
+    const loader = new Image();
+    loader.src = targetFrameSrc;
+    if (loader.complete && loader.naturalWidth > 0) {
+      setDisplayedFrameSrc(targetFrameSrc);
+      return;
+    }
+    const commit = () => {
+      if (!cancelled) setDisplayedFrameSrc(targetFrameSrc);
+    };
+    loader.onload = () => {
+      if (typeof loader.decode === "function") {
+        loader.decode().then(commit).catch(commit);
+      } else {
+        commit();
+      }
+    };
+    loader.onerror = commit;
+    return () => {
+      cancelled = true;
+    };
+  }, [targetFrameSrc]);
+
+  // Respect prefers-reduced-motion for default spin cadence
+  useEffect(() => {
+    if (shouldReduceMotion) {
+      setIsAutoSpinning(false);
+    }
+  }, [shouldReduceMotion]);
+
+  useEffect(() => {
+    if (!isAutoSpinning || shouldReduceMotion) return;
     const id = window.setInterval(() => {
       if (!dragRef.current.active) {
         setFrameIndex((prev) => (prev + 1) % 36);
       }
     }, 150);
     return () => window.clearInterval(id);
-  }, [isAutoSpinning]);
+  }, [isAutoSpinning, shouldReduceMotion]);
+
+  // Escape-to-close support for spec modal, cutaway view, and open hotspots
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (specsExpanded) {
+        setSpecsExpanded(false);
+      } else if (stageCutaway !== "none") {
+        setStageCutaway("none");
+      } else if (activeHotspotId) {
+        setActiveHotspotId(null);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [specsExpanded, stageCutaway, activeHotspotId]);
 
   const selectPreset = (preset: ViewPreset) => {
     setStageCutaway("none");
@@ -389,6 +545,10 @@ export function AlphaThreeShowcase() {
     }
     setIsAutoSpinning(false);
     const target = preset.frame;
+    if (shouldReduceMotion) {
+      setFrameIndex(target);
+      return;
+    }
     tweenTimerRef.current = window.setInterval(() => {
       setFrameIndex((curr) => {
         if (curr === target) {
@@ -412,6 +572,7 @@ export function AlphaThreeShowcase() {
   }, []);
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    window.getSelection()?.removeAllRanges();
     setIsAutoSpinning(false);
     if (tweenTimerRef.current) {
       window.clearInterval(tweenTimerRef.current);
@@ -492,28 +653,61 @@ export function AlphaThreeShowcase() {
   const isRearQuarterAngle = frameIndex >= 10 && frameIndex <= 22;
   const isFrontLightingAngle = frameIndex <= 6 || frameIndex >= 26;
 
-  const currentFrameSrc = `media/alpha360/${activeSlug}/${String(frameIndex).padStart(2, "0")}.webp`;
+  const hotspotPositions = getHotspotCoordinates(frameIndex);
+  const activeHotspot = STAGE_HOTSPOTS.find((h) => h.id === activeHotspotId) ?? null;
+
+  const triggerHotspotFeature = (id: HotspotId) => {
+    setActiveHotspotId(id);
+    if (id === "optics") toggleLights();
+    else if (id === "battery") toggleLfpXray();
+    else if (id === "doors") toggleDoorsMotion();
+    else if (id === "boot") toggleBootMotion();
+  };
+
+  const handleViewerKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (stageCutaway !== "none") return;
+    if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      setIsAutoSpinning(false);
+      setFrameIndex((prev) => (prev + 1) % 36);
+    } else if (e.key === "ArrowRight") {
+      e.preventDefault();
+      setIsAutoSpinning(false);
+      setFrameIndex((prev) => (prev - 1 + 36) % 36);
+    } else if (e.key === "Home") {
+      e.preventDefault();
+      setIsAutoSpinning(false);
+      setFrameIndex(0);
+    } else if (e.key === " " || e.key === "Spacebar") {
+      e.preventDefault();
+      setIsAutoSpinning((v) => !v);
+    }
+  };
+
   const activeSpecObj =
     ALPHA_TECH_SPEC_TABS.find((t) => t.key === activeSpecTab) ?? ALPHA_TECH_SPEC_TABS[0];
 
   return (
     <div className="space-y-10">
-      {/* ACT 1: PARCMOOR-INSPIRED CLEAN 360° HONDA ALPHA TURNTABLE */}
-      <section
+      {/* ACT 1: PARCMOOR-INSPIRED CLEAN 360° HONDA ALPHA TURNTABLE + VEYRA MOTION LAYER */}
+      <motion.section
+        initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: 18 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: shouldReduceMotion ? 0.01 : 0.55, ease: [0.22, 1, 0.36, 1] }}
         className={`relative rounded-3xl overflow-hidden border transition-colors duration-500 shadow-[0_30px_90px_rgba(0,0,0,0.42)] ${
           isLightStage
             ? "bg-[#f5f2eb] text-[#14161b] border-black/10"
             : "bg-[#080c15] text-[#eef2f7] border-white/12"
         }`}
       >
-        {/* Minimal Studio Header */}
+        {/* Minimal Editorial Top Registration Bar */}
         <div
-          className={`px-6 sm:px-8 py-3.5 border-b flex flex-wrap items-center justify-between gap-3 ${
+          className={`px-4 sm:px-8 py-3 border-b flex flex-wrap items-center justify-between gap-2.5 ${
             isLightStage ? "border-black/10 bg-[#ebe7de]/75" : "border-white/10 bg-white/[0.02]"
           }`}
         >
           <span
-            className={`px-2.5 py-0.5 rounded-full text-[10px] font-mono uppercase tracking-[0.2em] font-semibold ${
+            className={`px-2.5 py-1 rounded-full text-[10px] font-mono uppercase tracking-[0.2em] font-semibold ${
               isLightStage
                 ? "bg-[#14161b] text-[#f5f2eb]"
                 : "bg-sky-500/15 border border-sky-400/40 text-sky-300"
@@ -528,7 +722,7 @@ export function AlphaThreeShowcase() {
               onClick={() =>
                 setStudioTheme((t) => (t === "parcmoor" ? "midnight" : "parcmoor"))
               }
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${
+              className={`min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
                 isLightStage
                   ? "bg-white border-black/15 text-[#14161b] hover:bg-black/5"
                   : "bg-white/5 border-white/15 text-white hover:border-sky-400/50"
@@ -551,7 +745,7 @@ export function AlphaThreeShowcase() {
               href={alphaModel.virtualShowroomUrl}
               target="_blank"
               rel="noreferrer"
-              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors ${
+              className={`min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
                 isLightStage
                   ? "bg-[#14161b] text-white hover:bg-[#b91c1c]"
                   : "bg-white text-[#080c15] hover:bg-sky-300"
@@ -608,23 +802,25 @@ export function AlphaThreeShowcase() {
               {/* Grade Pills */}
               <div className="mt-6 grid grid-cols-3 gap-2">
                 {ALPHA_PRICING_GRADES.map((g, idx) => (
-                  <button
+                  <motion.button
                     key={g.grade}
                     type="button"
+                    whileTap={shouldReduceMotion ? undefined : { scale: 0.98 }}
                     onClick={() => setSelectedGradeIdx(idx)}
-                    className={`py-2 px-3 rounded-xl text-xs font-semibold border transition-all cursor-pointer text-left ${
+                    aria-pressed={selectedGradeIdx === idx}
+                    className={`min-h-[44px] py-2 px-2.5 sm:px-3 rounded-xl text-xs font-semibold border transition-all cursor-pointer text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
                       selectedGradeIdx === idx
                         ? isLightStage
                           ? "bg-[#14161b] text-white border-[#14161b]"
                           : "bg-sky-400 text-[#080c15] border-sky-400"
                         : isLightStage
                         ? "bg-white/80 border-black/12 text-[#14161b] hover:border-black/35"
-                        : "bg-white/[0.03] border-white/12 text-white/75"
+                        : "bg-white/[0.03] border-white/12 text-white/75 hover:border-white/30"
                     }`}
                   >
                     <div className="font-bold">{g.grade}</div>
                     <div className="text-[10px] font-mono opacity-80">{g.standardPrice}</div>
-                  </button>
+                  </motion.button>
                 ))}
               </div>
 
@@ -633,7 +829,8 @@ export function AlphaThreeShowcase() {
                 <button
                   type="button"
                   onClick={() => setBaasMode(false)}
-                  className={`p-4 rounded-2xl border text-left transition-all cursor-pointer ${
+                  aria-pressed={!baasMode}
+                  className={`min-h-[44px] p-4 rounded-2xl border text-left transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
                     !baasMode
                       ? isLightStage
                         ? "bg-white border-[#14161b] ring-2 ring-[#14161b]/15 shadow-xs"
@@ -663,7 +860,8 @@ export function AlphaThreeShowcase() {
                 <button
                   type="button"
                   onClick={() => setBaasMode(true)}
-                  className={`p-4 rounded-2xl border text-left transition-all cursor-pointer ${
+                  aria-pressed={baasMode}
+                  className={`min-h-[44px] p-4 rounded-2xl border text-left transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
                     baasMode
                       ? isLightStage
                         ? "bg-white border-[#c26e12] ring-2 ring-[#c26e12]/20 shadow-xs"
@@ -716,7 +914,7 @@ export function AlphaThreeShowcase() {
               <button
                 type="button"
                 onClick={() => setSpecsExpanded(true)}
-                className={`inline-flex items-center gap-1.5 text-xs font-semibold cursor-pointer ${
+                className={`min-h-[44px] px-3 -mx-3 rounded-full inline-flex items-center gap-1.5 text-xs font-semibold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
                   isLightStage
                     ? "text-[#14161b] hover:text-[#b91c1c]"
                     : "text-sky-400 hover:text-sky-300"
@@ -729,13 +927,13 @@ export function AlphaThreeShowcase() {
           </div>
 
           {/* RIGHT: REAL ROTATING HONDA ALPHA + TRANSLUCENT CHASSIS LFP X-RAY */}
-          <div className="lg:col-span-7 p-5 sm:p-8 flex flex-col justify-between relative">
+          <div className="lg:col-span-7 p-4 sm:p-8 flex flex-col justify-between relative">
             <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   onClick={() => setIsAutoSpinning((v) => !v)}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${
+                  className={`min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
                     isAutoSpinning
                       ? isLightStage
                         ? "bg-[#14161b] text-white border-[#14161b]"
@@ -759,7 +957,7 @@ export function AlphaThreeShowcase() {
                 </button>
 
                 <span
-                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-mono ${
+                  className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-[11px] font-mono tabular-nums ${
                     isLightStage ? "bg-black/6 text-black/65" : "bg-white/5 text-white/60"
                   }`}
                 >
@@ -770,12 +968,14 @@ export function AlphaThreeShowcase() {
 
               {/* Compact Motion Feature Pill Strip (Headlights, Doors, 548L Boot, LFP X-Ray) */}
               <div className="flex flex-wrap items-center gap-1.5">
-                <button
+                <motion.button
                   type="button"
+                  whileTap={shouldReduceMotion ? undefined : { scale: 0.96 }}
                   onClick={toggleLights}
-                  className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-semibold border transition-all cursor-pointer ${
+                  aria-pressed={lightsOn}
+                  className={`min-h-[44px] inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-semibold border transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
                     lightsOn
-                      ? "bg-amber-400 text-[#14161b] border-amber-300 shadow-[0_0_16px_rgba(251,191,36,0.45)]"
+                      ? "bg-amber-400 text-[#14161b] border-amber-300 shadow-[0_6px_16px_rgba(251,191,36,0.3)]"
                       : isLightStage
                       ? "bg-white border-black/15 text-[#14161b] hover:border-amber-500/60"
                       : "bg-white/5 border-white/15 text-white/80 hover:text-white"
@@ -783,14 +983,16 @@ export function AlphaThreeShowcase() {
                 >
                   <Lightbulb className="w-3.5 h-3.5" />
                   <span>{lightsOn ? "Lights: ON" : "Headlights"}</span>
-                </button>
+                </motion.button>
 
-                <button
+                <motion.button
                   type="button"
+                  whileTap={shouldReduceMotion ? undefined : { scale: 0.96 }}
                   onClick={toggleDoorsMotion}
-                  className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-semibold border transition-all cursor-pointer ${
+                  aria-pressed={activeMotionFeature === "doors"}
+                  className={`min-h-[44px] inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-semibold border transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
                     activeMotionFeature === "doors"
-                      ? "bg-purple-500 text-white border-purple-400 shadow-[0_0_16px_rgba(168,85,247,0.4)]"
+                      ? "bg-purple-500 text-white border-purple-400 shadow-[0_6px_16px_rgba(168,85,247,0.3)]"
                       : isLightStage
                       ? "bg-white border-black/15 text-[#14161b] hover:border-purple-500/50"
                       : "bg-white/5 border-white/15 text-white/80 hover:text-white"
@@ -798,14 +1000,16 @@ export function AlphaThreeShowcase() {
                 >
                   <DoorOpen className="w-3.5 h-3.5" />
                   <span>Doors & Cabin</span>
-                </button>
+                </motion.button>
 
-                <button
+                <motion.button
                   type="button"
+                  whileTap={shouldReduceMotion ? undefined : { scale: 0.96 }}
                   onClick={toggleBootMotion}
-                  className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-semibold border transition-all cursor-pointer ${
+                  aria-pressed={activeMotionFeature === "boot"}
+                  className={`min-h-[44px] inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-semibold border transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
                     activeMotionFeature === "boot"
-                      ? "bg-[#b91c1c] text-white border-red-400 shadow-[0_0_16px_rgba(220,38,38,0.45)]"
+                      ? "bg-[#b91c1c] text-white border-red-400 shadow-[0_6px_16px_rgba(220,38,38,0.32)]"
                       : isLightStage
                       ? "bg-white border-black/15 text-[#14161b] hover:border-[#b91c1c]/60"
                       : "bg-white/5 border-white/15 text-white/80 hover:text-white"
@@ -813,14 +1017,16 @@ export function AlphaThreeShowcase() {
                 >
                   <PackageOpen className="w-3.5 h-3.5" />
                   <span>548L Boot</span>
-                </button>
+                </motion.button>
 
-                <button
+                <motion.button
                   type="button"
+                  whileTap={shouldReduceMotion ? undefined : { scale: 0.96 }}
                   onClick={toggleLfpXray}
-                  className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-semibold border transition-all cursor-pointer ${
+                  aria-pressed={lfpXrayOpen}
+                  className={`min-h-[44px] inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-semibold border transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
                     lfpXrayOpen
-                      ? "bg-sky-500 text-white border-sky-400 shadow-[0_0_16px_rgba(14,165,233,0.45)]"
+                      ? "bg-sky-500 text-white border-sky-400 shadow-[0_6px_16px_rgba(14,165,233,0.35)]"
                       : isLightStage
                       ? "bg-white border-sky-600/40 text-sky-700 hover:bg-sky-50"
                       : "bg-sky-500/15 border-sky-400/50 text-sky-300 hover:bg-sky-500/25"
@@ -828,297 +1034,510 @@ export function AlphaThreeShowcase() {
                 >
                   <Layers className="w-3.5 h-3.5" />
                   <span>LFP X-Ray</span>
-                </button>
+                </motion.button>
               </div>
             </div>
 
             <div
+              role="region"
+              tabIndex={0}
+              aria-label="Honda ALPHA 360 degree interactive viewer. Drag horizontally or use Left and Right arrow keys to rotate."
+              onKeyDown={handleViewerKeyDown}
               onPointerDown={stageCutaway === "none" ? handlePointerDown : undefined}
-              onPointerMove={stageCutaway === "none" ? handlePointerMove : undefined}
+              onPointerMove={(e) => {
+                if (stageCutaway === "none") handlePointerMove(e);
+                if (!shouldReduceMotion) {
+                  const r = e.currentTarget.getBoundingClientRect();
+                  const nx = (e.clientX - r.left) / Math.max(1, r.width) - 0.5;
+                  const ny = (e.clientY - r.top) / Math.max(1, r.height) - 0.5;
+                  setStageTilt({ x: nx * 10, y: ny * 6 });
+                }
+              }}
+              onPointerLeave={() => setStageTilt({ x: 0, y: 0 })}
               onPointerUp={stageCutaway === "none" ? handlePointerUp : undefined}
               onPointerCancel={stageCutaway === "none" ? handlePointerUp : undefined}
-              className={`relative flex-1 min-h-[260px] sm:min-h-[330px] flex flex-col items-center justify-center select-none py-2 ${
+              className={`relative flex-1 min-h-[260px] sm:min-h-[340px] flex flex-col items-center justify-center select-none py-2 rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
                 stageCutaway === "none" ? "cursor-grab active:cursor-grabbing" : ""
               }`}
             >
-              {stageCutaway !== "none" ? (
-                <motion.div
-                  key={stageCutaway}
-                  initial={{ opacity: 0, scale: 0.97 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  className="relative w-full max-w-[740px] aspect-[16/9] max-h-[330px] mx-auto rounded-2xl overflow-hidden border border-white/15 shadow-2xl bg-[#070b14]"
+              {/* Permanent 360 Stage (never unmounted — preserves current frozen frame under cutaways) */}
+              <div className="relative w-full max-w-[740px] aspect-[8/3] mx-auto flex items-center justify-center overflow-hidden rounded-2xl">
+                {/* VEYRA thin architectural backdrop horizon lines & gentle pointer depth */}
+                <div
+                  className="pointer-events-none absolute inset-0 transition-transform duration-300 ease-out"
+                  style={{
+                    transform: shouldReduceMotion
+                      ? undefined
+                      : `translate3d(${-stageTilt.x}px, ${-stageTilt.y}px, 0)`,
+                  }}
                 >
-                  <img
-                    src={
-                      stageCutaway === "interior"
-                        ? "media/alpha/feature-interior.webp"
-                        : stageCutaway === "boot"
-                        ? "media/alpha/feature-boot.webp"
-                        : isRearQuarterAngle
-                        ? "media/alpha/feature-taillamps.webp"
-                        : "media/alpha/feature-headlamps.webp"
-                    }
-                    alt={
-                      stageCutaway === "interior"
-                        ? "Honda ALPHA Interior Cockpit & Purple Ambient Lighting"
-                        : stageCutaway === "boot"
-                        ? "Honda ALPHA Power Tailgate & 548 L Luggage Volume"
-                        : "Honda ALPHA Signature LED Optics"
-                    }
-                    className="w-full h-full object-cover"
-                  />
-                  <div className="absolute inset-x-0 bottom-0 p-4 bg-gradient-to-t from-black/85 via-black/40 to-transparent flex flex-wrap items-center justify-between gap-2 text-white">
-                    <div>
-                      <span className="text-[10px] font-mono uppercase tracking-[0.18em] text-sky-300 block">
-                        Official Honda ALPHA Stage Cut
-                      </span>
-                      <span className="text-xs sm:text-sm font-semibold">
-                        {stageCutaway === "interior"
-                          ? "Dual-Screen Cockpit • Multi-Color Ambient Illumination • Flat Floor"
-                          : stageCutaway === "boot"
-                          ? "Power Tailgate • 548 L Boot (Expandable to 1,220 L Folded)"
-                          : isRearQuarterAngle
-                          ? "Full-Width Crimson Wrap-Around LED Tail Halo"
-                          : "Illuminated H Emblem • U-Pixel LED Headlamps & DRL Brow"}
-                      </span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setStageCutaway("none")}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white text-[#14161b] text-xs font-bold hover:bg-sky-300 transition-colors cursor-pointer"
-                    >
-                      <ArrowLeft className="w-3.5 h-3.5" />
-                      <span>Return to 360°</span>
-                    </button>
-                  </div>
-                </motion.div>
-              ) : (
-                <div className="relative w-full max-w-[740px] aspect-[8/3] mx-auto flex items-center justify-center overflow-hidden rounded-2xl">
-                  {/* Dynamic Floor Pool / Headlight Ground Projection */}
                   <div
-                    className="w-4/5 h-14 rounded-[100%] absolute bottom-1 pointer-events-none blur-md transition-all duration-300"
-                    style={{
-                      opacity: lfpXrayOpen || lightsOn ? 0.8 : 0.42,
-                      background: lfpXrayOpen
-                        ? "radial-gradient(ellipse at center, rgba(14,165,233,0.48), transparent 72%)"
-                        : lightsOn
-                        ? isRearQuarterAngle
-                          ? "radial-gradient(ellipse at center, rgba(239,68,68,0.45), transparent 72%)"
-                          : "radial-gradient(ellipse at center, rgba(253,224,71,0.52), transparent 72%)"
-                        : isLightStage
-                        ? "radial-gradient(ellipse at center, rgba(20,22,27,0.32), transparent 72%)"
-                        : `radial-gradient(ellipse at center, ${activeColor.hex}55, transparent 72%)`,
-                    }}
-                  />
-
-                  <LfpBatteryOverlay
-                    frameIndex={frameIndex}
-                    active={lfpXrayOpen}
-                    isLightStage={isLightStage}
-                  />
-
-                  <img
-                    src={currentFrameSrc}
-                    alt={`Honda ALPHA in ${activeColor.name} — angle ${frameIndex * 10}°`}
-                    draggable={false}
-                    style={{ opacity: lfpXrayOpen ? shellOpacity / 100 : 1 }}
-                    className={`relative z-20 w-full h-full object-contain pointer-events-none transition-opacity duration-300 ${
-                      lfpXrayOpen ? "drop-shadow-[0_0_12px_rgba(14,165,233,0.35)]" : ""
+                    className={`absolute inset-x-8 top-1/2 h-px ${
+                      isLightStage ? "bg-black/8" : "bg-white/8"
                     }`}
                   />
+                  <div
+                    className={`absolute inset-y-4 left-1/2 w-px ${
+                      isLightStage ? "bg-black/6" : "bg-white/6"
+                    }`}
+                  />
+                </div>
 
-                  {/* MOTION GRAPHICS LAYER 1: VOLUMETRIC LED HEADLIGHT & TAIL HALO IGNITION */}
-                  <AnimatePresence>
-                    {lightsOn && (
-                      <motion.svg
-                        key={`lights-${isRearQuarterAngle ? "rear" : "front"}`}
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        viewBox="0 0 800 300"
-                        className="absolute inset-0 z-25 w-full h-full pointer-events-none"
+                {/* Dynamic Floor Pool / Headlight Ground Projection */}
+                <div
+                  className="w-4/5 h-14 rounded-[100%] absolute bottom-1 pointer-events-none blur-md transition-all duration-300"
+                  style={{
+                    opacity: lfpXrayOpen || lightsOn ? 0.8 : 0.42,
+                    background: lfpXrayOpen
+                      ? "radial-gradient(ellipse at center, rgba(14,165,233,0.48), transparent 72%)"
+                      : lightsOn
+                      ? isRearQuarterAngle
+                        ? "radial-gradient(ellipse at center, rgba(239,68,68,0.45), transparent 72%)"
+                        : "radial-gradient(ellipse at center, rgba(253,224,71,0.52), transparent 72%)"
+                      : isLightStage
+                      ? "radial-gradient(ellipse at center, rgba(20,22,27,0.32), transparent 72%)"
+                      : `radial-gradient(ellipse at center, ${activeColor.hex}55, transparent 72%)`,
+                  }}
+                />
+
+                <AnimatePresence>
+                  {lfpXrayOpen && (
+                    <LfpBatteryOverlay
+                      key="lfp-xray-canvas"
+                      frameIndex={frameIndex}
+                      active={lfpXrayOpen}
+                      isLightStage={isLightStage}
+                      reducedMotion={shouldReduceMotion}
+                    />
+                  )}
+                </AnimatePresence>
+
+                {/* LFP Technical Architecture Caliper Reveal */}
+                <AnimatePresence>
+                  {lfpXrayOpen && (
+                    <motion.div
+                      initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0 }}
+                      transition={{ duration: shouldReduceMotion ? 0.01 : 0.3 }}
+                      className="pointer-events-none absolute top-2.5 inset-x-4 z-30 flex items-center justify-between text-[10px] font-mono tracking-[0.16em] uppercase"
+                    >
+                      <span
+                        className={`px-2 py-0.5 rounded border ${
+                          isLightStage
+                            ? "bg-white/85 border-sky-600/30 text-sky-800"
+                            : "bg-[#07111f]/85 border-sky-400/35 text-sky-300"
+                        }`}
                       >
-                        <defs>
-                          <radialGradient id="headBeamGlow" cx="50%" cy="50%" r="50%">
-                            <stop offset="0%" stopColor="#ffffff" stopOpacity="0.95" />
-                            <stop offset="35%" stopColor="#bae6fd" stopOpacity="0.55" />
-                            <stop offset="100%" stopColor="#38bdf8" stopOpacity="0" />
-                          </radialGradient>
-                          <radialGradient id="tailHaloGlow" cx="50%" cy="50%" r="50%">
-                            <stop offset="0%" stopColor="#ff4d4d" stopOpacity="0.85" />
-                            <stop offset="45%" stopColor="#dc2626" stopOpacity="0.35" />
-                            <stop offset="100%" stopColor="#dc2626" stopOpacity="0" />
-                          </radialGradient>
-                        </defs>
-
-                        {isFrontLightingAngle && (
-                          <motion.g
-                            animate={{ opacity: [0.72, 1, 0.78] }}
-                            transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
-                          >
-                            {/* Front Visor Light Bar Sweep */}
-                            <ellipse
-                              cx={frameIndex >= 29 && frameIndex <= 35 ? 405 : frameIndex <= 4 ? 265 : 535}
-                              cy={138}
-                              rx={frameIndex >= 31 && frameIndex <= 35 ? 115 : 85}
-                              ry={22}
-                              fill="url(#headBeamGlow)"
-                            />
-                            {/* Projected Ground Light Cone */}
-                            <polygon
-                              points={
-                                frameIndex >= 31 && frameIndex <= 35
-                                  ? "295,152 515,152 630,295 180,295"
-                                  : frameIndex <= 6
-                                  ? "170,152 330,152 240,295 30,295"
-                                  : "470,152 630,152 770,295 560,295"
-                              }
-                              fill="#e0f2fe"
-                              fillOpacity={isLightStage ? 0.16 : 0.22}
-                            />
-                          </motion.g>
-                        )}
-
-                        {isRearQuarterAngle && (
-                          <motion.g
-                            animate={{ opacity: [0.65, 1, 0.7] }}
-                            transition={{ duration: 2.0, repeat: Infinity }}
-                          >
-                            <ellipse cx={412} cy={125} rx={125} ry={42} fill="url(#tailHaloGlow)" />
-                          </motion.g>
-                        )}
-                      </motion.svg>
-                    )}
-                  </AnimatePresence>
-
-                  {/* MOTION GRAPHICS LAYER 2: DOORS SWING ARCS + AMBIENT CABIN GLOW */}
-                  <AnimatePresence>
-                    {activeMotionFeature === "doors" && (
-                      <motion.svg
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        viewBox="0 0 800 300"
-                        className="absolute inset-0 z-25 w-full h-full pointer-events-none"
+                        2,660 mm Wheelbase • Flat CTP
+                      </span>
+                      <span
+                        className={`px-2 py-0.5 rounded border ${
+                          isLightStage
+                            ? "bg-white/85 border-black/15 text-[#14161b]"
+                            : "bg-[#07111f]/85 border-white/15 text-white/85"
+                        }`}
                       >
-                        {/* Purple Ambient Cabin Interior Spill */}
-                        <motion.ellipse
-                          cx={410}
-                          cy={102}
-                          rx={185}
-                          ry={38}
-                          fill="#a855f7"
-                          animate={{ fillOpacity: [0.16, 0.34, 0.16] }}
-                          transition={{ duration: 2.4, repeat: Infinity }}
-                        />
-                        {/* Animated 70-deg Front & Rear Door Swing Vector Arcs */}
-                        <motion.path
-                          d="M 320 155 Q 290 218 375 215"
-                          fill="none"
-                          stroke="#c084fc"
-                          strokeWidth="2.5"
-                          strokeDasharray="6 5"
-                          initial={{ pathLength: 0 }}
-                          animate={{ pathLength: 1 }}
-                          transition={{ duration: 0.9, ease: "easeOut" }}
-                        />
-                        <motion.path
-                          d="M 455 155 Q 430 218 515 215"
-                          fill="none"
-                          stroke="#c084fc"
-                          strokeWidth="2.5"
-                          strokeDasharray="6 5"
-                          initial={{ pathLength: 0 }}
-                          animate={{ pathLength: 1 }}
-                          transition={{ duration: 0.9, delay: 0.15, ease: "easeOut" }}
-                        />
-                        {/* Flush Door Handle Pulse Beacons */}
-                        {[
-                          { cx: 368, cy: 150 },
-                          { cx: 492, cy: 148 },
-                        ].map((pt, idx) => (
-                          <g key={idx}>
+                        51.3 kWh LFP
+                      </span>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+
+                {/* Double-Buffered Frozen 360° Vehicle Image */}
+                <img
+                  src={displayedFrameSrc}
+                  alt={`Honda ALPHA in ${activeColor.name} — angle ${frameIndex * 10}°`}
+                  draggable={false}
+                  style={{ opacity: lfpXrayOpen ? shellOpacity / 100 : 1 }}
+                  className={`relative z-20 w-full h-full object-contain pointer-events-none transition-opacity duration-300 ${
+                    lfpXrayOpen ? "drop-shadow-[0_0_12px_rgba(14,165,233,0.35)]" : ""
+                  }`}
+                />
+
+                {/* VEYRA Subtle Specular Light Sweep Across the Car */}
+                {!shouldReduceMotion && !lfpXrayOpen && stageCutaway === "none" && (
+                  <motion.div
+                    aria-hidden="true"
+                    initial={{ x: "-125%" }}
+                    animate={{ x: ["-125%", "145%"] }}
+                    transition={{
+                      duration: 3.6,
+                      repeat: Infinity,
+                      repeatDelay: 4.5,
+                      ease: [0.25, 0.1, 0.25, 1],
+                    }}
+                    className="pointer-events-none absolute inset-y-0 w-1/3 z-22"
+                    style={{
+                      background: isLightStage
+                        ? "linear-gradient(105deg, transparent 15%, rgba(255,255,255,0.42) 48%, rgba(14,165,233,0.12) 56%, transparent 85%)"
+                        : "linear-gradient(105deg, transparent 15%, rgba(255,255,255,0.14) 48%, rgba(56,189,248,0.12) 56%, transparent 85%)",
+                      transform: "skewX(-18deg)",
+                    }}
+                  />
+                )}
+
+                {/* MOTION GRAPHICS LAYER 1: VOLUMETRIC LED HEADLIGHT & TAIL HALO IGNITION */}
+                <AnimatePresence>
+                  {lightsOn && (
+                    <motion.svg
+                      key={`lights-${isRearQuarterAngle ? "rear" : "front"}`}
+                      initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, scale: 0.98 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={{ opacity: 0 }}
+                      transition={{ duration: shouldReduceMotion ? 0.01 : 0.3 }}
+                      viewBox="0 0 800 300"
+                      className="absolute inset-0 z-25 w-full h-full pointer-events-none"
+                    >
+                      <defs>
+                        <radialGradient id="headBeamGlow" cx="50%" cy="50%" r="50%">
+                          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.95" />
+                          <stop offset="35%" stopColor="#bae6fd" stopOpacity="0.55" />
+                          <stop offset="100%" stopColor="#38bdf8" stopOpacity="0" />
+                        </radialGradient>
+                        <radialGradient id="tailHaloGlow" cx="50%" cy="50%" r="50%">
+                          <stop offset="0%" stopColor="#ff4d4d" stopOpacity="0.85" />
+                          <stop offset="45%" stopColor="#dc2626" stopOpacity="0.35" />
+                          <stop offset="100%" stopColor="#dc2626" stopOpacity="0" />
+                        </radialGradient>
+                      </defs>
+
+                      {isFrontLightingAngle && (
+                        <motion.g
+                          animate={shouldReduceMotion ? { opacity: 0.9 } : { opacity: [0.72, 1, 0.78] }}
+                          transition={shouldReduceMotion ? undefined : { duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
+                        >
+                          <ellipse
+                            cx={frameIndex >= 29 && frameIndex <= 35 ? 405 : frameIndex <= 4 ? 265 : 535}
+                            cy={138}
+                            rx={frameIndex >= 31 && frameIndex <= 35 ? 115 : 85}
+                            ry={22}
+                            fill="url(#headBeamGlow)"
+                          />
+                          <polygon
+                            points={
+                              frameIndex >= 31 && frameIndex <= 35
+                                ? "295,152 515,152 630,295 180,295"
+                                : frameIndex <= 6
+                                ? "170,152 330,152 240,295 30,295"
+                                : "470,152 630,152 770,295 560,295"
+                            }
+                            fill="#e0f2fe"
+                            fillOpacity={isLightStage ? 0.16 : 0.22}
+                          />
+                        </motion.g>
+                      )}
+
+                      {isRearQuarterAngle && (
+                        <motion.g
+                          animate={shouldReduceMotion ? { opacity: 0.9 } : { opacity: [0.65, 1, 0.7] }}
+                          transition={shouldReduceMotion ? undefined : { duration: 2.0, repeat: Infinity }}
+                        >
+                          <ellipse cx={412} cy={125} rx={125} ry={42} fill="url(#tailHaloGlow)" />
+                        </motion.g>
+                      )}
+                    </motion.svg>
+                  )}
+                </AnimatePresence>
+
+                {/* MOTION GRAPHICS LAYER 2: DOORS SWING ARCS + AMBIENT CABIN GLOW */}
+                <AnimatePresence>
+                  {activeMotionFeature === "doors" && (
+                    <motion.svg
+                      initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      exit={{ opacity: 0 }}
+                      transition={{ duration: shouldReduceMotion ? 0.01 : 0.32 }}
+                      viewBox="0 0 800 300"
+                      className="absolute inset-0 z-25 w-full h-full pointer-events-none"
+                    >
+                      <motion.ellipse
+                        cx={410}
+                        cy={102}
+                        rx={185}
+                        ry={38}
+                        fill="#a855f7"
+                        animate={shouldReduceMotion ? { fillOpacity: 0.24 } : { fillOpacity: [0.16, 0.34, 0.16] }}
+                        transition={shouldReduceMotion ? undefined : { duration: 2.4, repeat: Infinity }}
+                      />
+                      <motion.path
+                        d="M 320 155 Q 290 218 375 215"
+                        fill="none"
+                        stroke="#c084fc"
+                        strokeWidth="2.5"
+                        strokeDasharray="6 5"
+                        initial={{ pathLength: shouldReduceMotion ? 1 : 0 }}
+                        animate={{ pathLength: 1 }}
+                        transition={{ duration: shouldReduceMotion ? 0.01 : 0.9, ease: "easeOut" }}
+                      />
+                      <motion.path
+                        d="M 455 155 Q 430 218 515 215"
+                        fill="none"
+                        stroke="#c084fc"
+                        strokeWidth="2.5"
+                        strokeDasharray="6 5"
+                        initial={{ pathLength: shouldReduceMotion ? 1 : 0 }}
+                        animate={{ pathLength: 1 }}
+                        transition={{ duration: shouldReduceMotion ? 0.01 : 0.9, delay: shouldReduceMotion ? 0 : 0.15, ease: "easeOut" }}
+                      />
+                      {[
+                        { cx: 368, cy: 150 },
+                        { cx: 492, cy: 148 },
+                      ].map((pt, idx) => (
+                        <g key={idx}>
+                          {!shouldReduceMotion && (
                             <motion.circle
                               cx={pt.cx}
                               cy={pt.cy}
-                              r={14}
+                              r={12}
                               fill="none"
                               stroke="#e9d5ff"
                               strokeWidth="2"
-                              animate={{ r: [7, 19], opacity: [0.95, 0] }}
+                              initial={{ scale: 0.6, opacity: 0.9 }}
+                              animate={{ scale: 1.65, opacity: 0 }}
                               transition={{ duration: 1.5, repeat: Infinity, delay: idx * 0.3 }}
+                              style={{ transformOrigin: `${pt.cx}px ${pt.cy}px` }}
                             />
-                            <circle cx={pt.cx} cy={pt.cy} r={4.5} fill="#c084fc" />
-                          </g>
-                        ))}
-                      </motion.svg>
-                    )}
-                  </AnimatePresence>
+                          )}
+                          <circle cx={pt.cx} cy={pt.cy} r={4.5} fill="#c084fc" />
+                        </g>
+                      ))}
+                    </motion.svg>
+                  )}
+                </AnimatePresence>
 
-                  {/* MOTION GRAPHICS LAYER 3: 548L POWER TAILGATE LIFT ARC & CARGO PRISM */}
-                  <AnimatePresence>
-                    {activeMotionFeature === "boot" && (
-                      <motion.svg
-                        initial={{ opacity: 0 }}
+                {/* MOTION GRAPHICS LAYER 3: 548L POWER TAILGATE LIFT ARC & CARGO PRISM */}
+                <AnimatePresence>
+                  {activeMotionFeature === "boot" && (
+                    <motion.svg
+                      initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      exit={{ opacity: 0 }}
+                      transition={{ duration: shouldReduceMotion ? 0.01 : 0.32 }}
+                      viewBox="0 0 800 300"
+                      className="absolute inset-0 z-25 w-full h-full pointer-events-none"
+                    >
+                      <motion.rect
+                        x={345}
+                        y={84}
+                        width={126}
+                        height={96}
+                        rx={10}
+                        fill="#ef4444"
+                        stroke="#fca5a5"
+                        strokeWidth="2"
+                        strokeDasharray="6 4"
+                        animate={shouldReduceMotion ? { fillOpacity: 0.2 } : { fillOpacity: [0.12, 0.28, 0.12] }}
+                        transition={shouldReduceMotion ? undefined : { duration: 2.0, repeat: Infinity }}
+                      />
+                      <motion.path
+                        d="M 408 82 Q 408 26 465 32"
+                        fill="none"
+                        stroke="#f87171"
+                        strokeWidth="3"
+                        strokeLinecap="round"
+                        initial={{ pathLength: shouldReduceMotion ? 1 : 0 }}
+                        animate={{ pathLength: 1 }}
+                        transition={{ duration: shouldReduceMotion ? 0.01 : 0.8, ease: "easeOut" }}
+                      />
+                      <motion.text
+                        x={408}
+                        y={136}
+                        textAnchor="middle"
+                        fill="#ffffff"
+                        fontSize="15"
+                        fontWeight="700"
+                        fontFamily="monospace"
+                        initial={{ opacity: shouldReduceMotion ? 1 : 0 }}
                         animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        viewBox="0 0 800 300"
-                        className="absolute inset-0 z-25 w-full h-full pointer-events-none"
                       >
-                        {/* Volumetric Cargo Cube Glow Inside Hatch */}
-                        <motion.rect
-                          x={345}
-                          y={84}
-                          width={126}
-                          height={96}
-                          rx={10}
-                          fill="#ef4444"
-                          stroke="#fca5a5"
-                          strokeWidth="2"
-                          strokeDasharray="6 4"
-                          animate={{ fillOpacity: [0.12, 0.28, 0.12] }}
-                          transition={{ duration: 2.0, repeat: Infinity }}
-                        />
-                        {/* Power Tailgate Upward Lift Trajectory Arc */}
-                        <motion.path
-                          d="M 408 82 Q 408 26 465 32"
-                          fill="none"
-                          stroke="#f87171"
-                          strokeWidth="3"
-                          strokeLinecap="round"
-                          initial={{ pathLength: 0 }}
-                          animate={{ pathLength: 1 }}
-                          transition={{ duration: 0.8, ease: "easeOut" }}
-                        />
-                        <motion.text
-                          x={408}
-                          y={136}
-                          textAnchor="middle"
-                          fill="#ffffff"
-                          fontSize="15"
-                          fontWeight="700"
-                          fontFamily="monospace"
-                          initial={{ opacity: 0 }}
-                          animate={{ opacity: 1 }}
+                        548 L → 1,220 L
+                      </motion.text>
+                    </motion.svg>
+                  )}
+                </AnimatePresence>
+
+                {/* VEYRA Animated Image-Relative Interactive Hotspots (44px accessible hit targets) */}
+                {stageCutaway === "none" && !lfpXrayOpen && (
+                  <div
+                    className="absolute inset-0 z-30 pointer-events-none"
+                    onPointerDown={(e) => e.stopPropagation()}
+                  >
+                    {STAGE_HOTSPOTS.map((hs) => {
+                      const pos = hotspotPositions[hs.id];
+                      const isSelected = activeHotspotId === hs.id;
+                      return (
+                        <button
+                          key={hs.id}
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setActiveHotspotId((curr) => (curr === hs.id ? null : hs.id));
+                          }}
+                          aria-label={`${hs.num} ${hs.label} — ${hs.metric}`}
+                          aria-expanded={isSelected}
+                          style={{
+                            left: `${pos.x}%`,
+                            top: `${pos.y}%`,
+                          }}
+                          className="pointer-events-auto absolute -translate-x-1/2 -translate-y-1/2 w-11 h-11 rounded-full flex items-center justify-center cursor-pointer transition-[left,top] duration-300 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
                         >
-                          548 L → 1,220 L
-                        </motion.text>
-                      </motion.svg>
-                    )}
-                  </AnimatePresence>
-                </div>
-              )}
+                          {!shouldReduceMotion && !isSelected && (
+                            <motion.span
+                              aria-hidden="true"
+                              animate={{ scale: [1, 1.85], opacity: [0.55, 0] }}
+                              transition={{ duration: 2.2, repeat: Infinity, ease: "easeOut" }}
+                              className="absolute w-4 h-4 rounded-full border border-sky-400"
+                            />
+                          )}
+                          <span
+                            aria-hidden="true"
+                            className={`relative w-3.5 h-3.5 rounded-full border transition-all duration-200 ${
+                              isSelected
+                                ? "bg-[#b91c1c] border-white scale-125 shadow-[0_0_0_3px_rgba(185,28,28,0.28)]"
+                                : isLightStage
+                                ? "bg-white/95 border-[#14161b] hover:scale-115 shadow-xs"
+                                : "bg-[#0c1628]/90 border-sky-300 hover:scale-115 shadow-xs"
+                            }`}
+                          />
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {/* Official Cutaway View Overlay (Mounted cleanly above frozen 360 frame — zero blank/black flash) */}
+                <AnimatePresence>
+                  {stageCutaway !== "none" && (
+                    <motion.div
+                      key={stageCutaway}
+                      initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, scale: 0.985 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.985 }}
+                      transition={{ duration: shouldReduceMotion ? 0.01 : 0.28, ease: [0.22, 1, 0.36, 1] }}
+                      onPointerDown={(e) => e.stopPropagation()}
+                      className="absolute inset-0 z-40 rounded-2xl overflow-hidden border border-white/15 shadow-2xl bg-[#070b14]"
+                    >
+                      <img
+                        src={
+                          stageCutaway === "interior"
+                            ? "media/alpha/feature-interior.webp"
+                            : stageCutaway === "boot"
+                            ? "media/alpha/feature-boot.webp"
+                            : isRearQuarterAngle
+                            ? "media/alpha/feature-taillamps.webp"
+                            : "media/alpha/feature-headlamps.webp"
+                        }
+                        alt={
+                          stageCutaway === "interior"
+                            ? "Honda ALPHA Interior Cockpit & Purple Ambient Lighting"
+                            : stageCutaway === "boot"
+                            ? "Honda ALPHA Power Tailgate & 548 L Luggage Volume"
+                            : "Honda ALPHA Signature LED Optics"
+                        }
+                        className="w-full h-full object-cover"
+                      />
+                      <div className="absolute inset-x-0 bottom-0 p-3 sm:p-4 bg-gradient-to-t from-black/90 via-black/45 to-transparent flex flex-wrap items-center justify-between gap-2 text-white">
+                        <div className="min-w-0">
+                          <span className="text-[10px] font-mono uppercase tracking-[0.18em] text-sky-300 block">
+                            Official Honda ALPHA Stage Cut
+                          </span>
+                          <span className="text-xs sm:text-sm font-semibold block truncate">
+                            {stageCutaway === "interior"
+                              ? "Dual-Screen Cockpit • Multi-Color Ambient Illumination • Flat Floor"
+                              : stageCutaway === "boot"
+                              ? "Power Tailgate • 548 L Boot (Expandable to 1,220 L Folded)"
+                              : isRearQuarterAngle
+                              ? "Full-Width Crimson Wrap-Around LED Tail Halo"
+                              : "Illuminated H Emblem • U-Pixel LED Headlamps & DRL Brow"}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setStageCutaway("none")}
+                          className="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white text-[#14161b] text-xs font-bold hover:bg-sky-300 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+                        >
+                          <ArrowLeft className="w-3.5 h-3.5" />
+                          <span>Return to 360°</span>
+                        </button>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+
+              {/* Active Hotspot Accessible Readout Popover Bar (Non-hover-only; works on tap & keyboard focus) */}
+              <AnimatePresence mode="wait">
+                {stageCutaway === "none" && activeHotspot && (
+                  <motion.div
+                    key={`hs-card-${activeHotspot.id}`}
+                    initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: 4 }}
+                    transition={{ duration: shouldReduceMotion ? 0.01 : 0.2 }}
+                    onPointerDown={(e) => e.stopPropagation()}
+                    role="status"
+                    className={`relative z-30 mt-2 w-full max-w-xl rounded-2xl border p-3 flex flex-wrap items-center justify-between gap-3 text-xs ${
+                      isLightStage
+                        ? "bg-white/95 border-black/15 text-[#14161b] shadow-sm"
+                        : "bg-[#0d1422]/95 border-sky-400/35 text-white"
+                    }`}
+                  >
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2">
+                        <span className="text-[10px] font-mono font-bold text-[#b91c1c]">
+                          {activeHotspot.num}
+                        </span>
+                        <span className="font-bold text-xs sm:text-sm truncate">
+                          {activeHotspot.label}
+                        </span>
+                        <span className="text-[10px] font-mono opacity-65 hidden sm:inline">
+                          • {activeHotspot.metric}
+                        </span>
+                      </div>
+                      <p className="text-[11px] opacity-75 mt-0.5 leading-snug">
+                        {activeHotspot.detail}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => triggerHotspotFeature(activeHotspot.id)}
+                        className={`min-h-[44px] px-3 py-1.5 rounded-full text-[11px] font-semibold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
+                          isLightStage
+                            ? "bg-[#14161b] text-white hover:bg-[#b91c1c]"
+                            : "bg-sky-400 text-[#080c15] hover:bg-sky-300"
+                        }`}
+                      >
+                        {activeHotspot.cta}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setActiveHotspotId(null)}
+                        aria-label="Dismiss hotspot detail"
+                        className={`min-w-[44px] min-h-[44px] rounded-full border flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
+                          isLightStage
+                            ? "border-black/15 text-[#14161b] hover:bg-black/5"
+                            : "border-white/15 text-white hover:bg-white/10"
+                        }`}
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
 
               {/* Contextual Action Sub-Bar (Shows only 1 active bar at a time — zero UI clutter) */}
               <AnimatePresence mode="wait">
                 {stageCutaway === "none" && lfpXrayOpen && (
                   <motion.div
                     key="xray-bar"
-                    initial={{ opacity: 0, y: 6 }}
+                    initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: 6 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: 4 }}
                     onPointerDown={(e) => e.stopPropagation()}
-                    className={`relative z-30 mt-2 w-full max-w-md rounded-full border px-4 py-1.5 flex items-center gap-3 ${
+                    className={`relative z-30 mt-2 w-full max-w-md min-h-[44px] rounded-full border px-4 py-1.5 flex items-center gap-3 ${
                       isLightStage
                         ? "bg-white/90 border-sky-600/25 shadow-xs"
                         : "bg-[#0c1628]/90 border-sky-400/35"
@@ -1135,7 +1554,7 @@ export function AlphaThreeShowcase() {
                       value={shellOpacity}
                       onChange={(e) => setShellOpacity(Number(e.target.value))}
                       aria-label="Adjust car body shell transparency"
-                      className="flex-1 h-1.5 accent-sky-500 cursor-pointer"
+                      className="flex-1 h-2 accent-sky-500 cursor-pointer"
                     />
                   </motion.div>
                 )}
@@ -1143,7 +1562,7 @@ export function AlphaThreeShowcase() {
                 {stageCutaway === "none" && !lfpXrayOpen && activeMotionFeature === "doors" && (
                   <motion.div
                     key="doors-bar"
-                    initial={{ opacity: 0, y: 6 }}
+                    initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: 6 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: 4 }}
                     onPointerDown={(e) => e.stopPropagation()}
@@ -1159,7 +1578,7 @@ export function AlphaThreeShowcase() {
                     <button
                       type="button"
                       onClick={() => setStageCutaway("interior")}
-                      className="px-3 py-1 rounded-full bg-purple-600 text-white font-semibold hover:bg-purple-500 transition-colors cursor-pointer"
+                      className="min-h-[44px] px-3.5 py-1.5 rounded-full bg-purple-600 text-white font-semibold hover:bg-purple-500 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
                     >
                       Step Inside Cockpit →
                     </button>
@@ -1169,7 +1588,7 @@ export function AlphaThreeShowcase() {
                 {stageCutaway === "none" && !lfpXrayOpen && activeMotionFeature === "boot" && (
                   <motion.div
                     key="boot-bar"
-                    initial={{ opacity: 0, y: 6 }}
+                    initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: 6 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: 4 }}
                     onPointerDown={(e) => e.stopPropagation()}
@@ -1185,7 +1604,7 @@ export function AlphaThreeShowcase() {
                     <button
                       type="button"
                       onClick={() => setStageCutaway("boot")}
-                      className="px-3 py-1 rounded-full bg-[#b91c1c] text-white font-semibold hover:bg-red-600 transition-colors cursor-pointer"
+                      className="min-h-[44px] px-3.5 py-1.5 rounded-full bg-[#b91c1c] text-white font-semibold hover:bg-red-600 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
                     >
                       Open Real Tailgate →
                     </button>
@@ -1198,7 +1617,7 @@ export function AlphaThreeShowcase() {
                   lightsOn && (
                     <motion.div
                       key="lights-bar"
-                      initial={{ opacity: 0, y: 6 }}
+                      initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: 6 }}
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: 4 }}
                       onPointerDown={(e) => e.stopPropagation()}
@@ -1214,7 +1633,7 @@ export function AlphaThreeShowcase() {
                       <button
                         type="button"
                         onClick={() => setStageCutaway("optics")}
-                        className="px-3 py-1 rounded-full bg-amber-400 text-[#14161b] font-bold hover:bg-amber-300 transition-colors cursor-pointer"
+                        className="min-h-[44px] px-3.5 py-1.5 rounded-full bg-amber-400 text-[#14161b] font-bold hover:bg-amber-300 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
                       >
                         Close-Up LED Optics →
                       </button>
@@ -1225,7 +1644,7 @@ export function AlphaThreeShowcase() {
               {stageCutaway === "none" && (
                 <div
                   onPointerDown={(e) => e.stopPropagation()}
-                  className="relative z-20 w-full max-w-xs mt-3 flex items-center gap-3"
+                  className="relative z-20 w-full max-w-xs mt-3 min-h-[44px] flex items-center gap-3"
                 >
                   <span className="text-[10px] font-mono opacity-45">0°</span>
                   <input
@@ -1238,7 +1657,7 @@ export function AlphaThreeShowcase() {
                       setFrameIndex(Number(e.target.value));
                     }}
                     aria-label="Rotate Honda ALPHA 360 degrees"
-                    className="flex-1 h-1 accent-[#b91c1c] cursor-pointer"
+                    className="flex-1 h-2 accent-[#b91c1c] cursor-pointer"
                   />
                   <span className="text-[10px] font-mono opacity-45">350°</span>
                 </div>
@@ -1253,7 +1672,8 @@ export function AlphaThreeShowcase() {
                     key={preset.id}
                     type="button"
                     onClick={() => selectPreset(preset)}
-                    className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer border ${
+                    aria-pressed={activePresetId === preset.id}
+                    className={`min-h-[44px] px-3.5 py-2 rounded-full text-xs font-semibold transition-all cursor-pointer border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
                       activePresetId === preset.id
                         ? isLightStage
                           ? "bg-[#14161b] text-white border-[#14161b]"
@@ -1286,7 +1706,7 @@ export function AlphaThreeShowcase() {
                   <span className="text-xs sm:text-sm font-semibold">{activeColor.name}</span>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap items-center gap-1">
                   {alphaModel.colors.map((col, idx) => (
                     <button
                       key={col.name}
@@ -1294,29 +1714,35 @@ export function AlphaThreeShowcase() {
                       onClick={() => setSelectedColorIdx(idx)}
                       title={col.name}
                       aria-label={col.name}
-                      className={`w-7 h-7 rounded-full border-2 cursor-pointer transition-transform ${
-                        selectedColorIdx === idx
-                          ? "border-[#b91c1c] ring-2 ring-[#b91c1c]/35 scale-115"
-                          : isLightStage
-                          ? "border-black/20 hover:scale-105"
-                          : "border-white/25 hover:scale-105"
-                      }`}
-                      style={{
-                        background: col.roofHex
-                          ? `linear-gradient(135deg, ${col.roofHex} 45%, ${col.hex} 48%)`
-                          : col.hex,
-                      }}
-                    />
+                      aria-pressed={selectedColorIdx === idx}
+                      className="w-11 h-11 rounded-full flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+                    >
+                      <span
+                        className={`w-7 h-7 rounded-full border-2 transition-transform block ${
+                          selectedColorIdx === idx
+                            ? "border-[#b91c1c] ring-2 ring-[#b91c1c]/35 scale-110"
+                            : isLightStage
+                            ? "border-black/20 hover:scale-105"
+                            : "border-white/25 hover:scale-105"
+                        }`}
+                        style={{
+                          background: col.roofHex
+                            ? `linear-gradient(135deg, ${col.roofHex} 45%, ${col.hex} 48%)`
+                            : col.hex,
+                        }}
+                      />
+                    </button>
                   ))}
                 </div>
               </div>
             </div>
           </div>
         </div>
-      </section>
+      </motion.section>
 
       {/* ACT 2: VEYRA ELECTRIC–INSPIRED ARCHITECTURE DECK ("BUILT TO EVERY ANGLE") */}
       <section
+        ref={archSectionRef}
         className="relative rounded-3xl overflow-hidden border border-white/10 text-white py-14 px-5 sm:px-8 shadow-[0_30px_90px_rgba(0,0,0,0.65)]"
         style={{
           background:
@@ -1326,7 +1752,7 @@ export function AlphaThreeShowcase() {
         <div className="max-w-7xl mx-auto">
           {/* Veyra Signature Symmetric Centered Headline */}
           <motion.div
-            initial={{ opacity: 0, y: 16 }}
+            initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: 16 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 0.3 }}
             className="text-center mb-10 sm:mb-12"
@@ -1348,11 +1774,11 @@ export function AlphaThreeShowcase() {
                 return (
                   <motion.div
                     key={card.title}
-                    initial={{ opacity: 0, x: -18 }}
+                    initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, x: -18 }}
                     whileInView={{ opacity: 1, x: 0 }}
                     viewport={{ once: true, amount: 0.25 }}
-                    transition={{ delay: idx * 0.08 }}
-                    whileHover={{ y: -3, borderColor: "rgba(255,255,255,0.28)" }}
+                    transition={{ delay: shouldReduceMotion ? 0 : idx * 0.08 }}
+                    whileHover={shouldReduceMotion ? undefined : { y: -3, borderColor: "rgba(255,255,255,0.28)" }}
                     className="rounded-2xl bg-white/[0.045] backdrop-blur-md border border-white/10 p-5 transition-colors"
                   >
                     <div className="w-8 h-8 rounded-lg bg-white/10 border border-white/15 flex items-center justify-center mb-3 text-sky-300">
@@ -1366,7 +1792,10 @@ export function AlphaThreeShowcase() {
             </div>
 
             {/* CENTER FLOATING SKATEBOARD EV PLATFORM CUTOUT */}
-            <div className="lg:col-span-4 order-1 lg:order-2 flex flex-col items-center justify-center py-4 relative">
+            <motion.div
+              style={shouldReduceMotion ? undefined : { y: archParallaxY }}
+              className="lg:col-span-4 order-1 lg:order-2 flex flex-col items-center justify-center py-4 relative"
+            >
               <div
                 className="w-72 h-72 rounded-full absolute pointer-events-none blur-3xl opacity-35"
                 style={{
@@ -1376,14 +1805,18 @@ export function AlphaThreeShowcase() {
               <motion.img
                 src="media/alpha/arch-platform-cutout.webp"
                 alt="Honda ALPHA 51.3 kWh LFP Skateboard Platform & 3-in-1 e-Axle"
-                animate={{ y: [0, -8, 0] }}
-                transition={{ duration: 5.5, ease: "easeInOut", repeat: Infinity }}
+                animate={shouldReduceMotion ? undefined : { y: [0, -8, 0] }}
+                transition={
+                  shouldReduceMotion
+                    ? undefined
+                    : { duration: 5.5, ease: "easeInOut", repeat: Infinity }
+                }
                 className="relative z-10 w-full max-w-[380px] lg:max-w-full object-contain drop-shadow-[0_28px_48px_rgba(0,0,0,0.85)]"
               />
               <span className="relative z-10 mt-3 px-3 py-1 rounded-full bg-white/[0.06] border border-white/12 text-[10px] font-mono uppercase tracking-[0.18em] text-sky-300">
                 Actual HCIL ALPHA Skateboard Cutaway
               </span>
-            </div>
+            </motion.div>
 
             {/* RIGHT 3 CARDS */}
             <div className="lg:col-span-4 space-y-4 order-3">
@@ -1392,11 +1825,11 @@ export function AlphaThreeShowcase() {
                 return (
                   <motion.div
                     key={card.title}
-                    initial={{ opacity: 0, x: 18 }}
+                    initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, x: 18 }}
                     whileInView={{ opacity: 1, x: 0 }}
                     viewport={{ once: true, amount: 0.25 }}
-                    transition={{ delay: idx * 0.08 }}
-                    whileHover={{ y: -3, borderColor: "rgba(255,255,255,0.28)" }}
+                    transition={{ delay: shouldReduceMotion ? 0 : idx * 0.08 }}
+                    whileHover={shouldReduceMotion ? undefined : { y: -3, borderColor: "rgba(255,255,255,0.28)" }}
                     className="rounded-2xl bg-white/[0.045] backdrop-blur-md border border-white/10 p-5 transition-colors"
                   >
                     <div className="w-8 h-8 rounded-lg bg-white/10 border border-white/15 flex items-center justify-center mb-3 text-[#e4b04a]">
@@ -1420,14 +1853,17 @@ export function AlphaThreeShowcase() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => setSpecsExpanded(false)}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Honda ALPHA Full Specifications"
             className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4"
           >
             <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
+              initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.96 }}
+              exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96 }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-2xl rounded-3xl border border-white/15 bg-[#0b101b] text-white p-6 sm:p-8 shadow-2xl"
+              className="w-full max-w-2xl max-h-[88vh] overflow-y-auto rounded-3xl border border-white/15 bg-[#0b101b] text-white p-5 sm:p-8 shadow-2xl"
             >
               <div className="flex items-center justify-between gap-2 mb-5">
                 <div>
@@ -1439,7 +1875,8 @@ export function AlphaThreeShowcase() {
                 <button
                   type="button"
                   onClick={() => setSpecsExpanded(false)}
-                  className="p-2 rounded-full bg-white/10 hover:bg-white/20 cursor-pointer"
+                  aria-label="Close specifications sheet"
+                  className="min-w-[44px] min-h-[44px] rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -1451,7 +1888,8 @@ export function AlphaThreeShowcase() {
                     key={tab.key}
                     type="button"
                     onClick={() => setActiveSpecTab(tab.key)}
-                    className={`px-3 py-1.5 rounded-full text-xs font-semibold cursor-pointer border ${
+                    aria-pressed={activeSpecTab === tab.key}
+                    className={`min-h-[44px] px-3.5 py-2 rounded-full text-xs font-semibold cursor-pointer border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
                       activeSpecTab === tab.key
                         ? "bg-sky-400 text-[#080c15] border-sky-400"
                         : "bg-white/5 border-white/10 text-white/75 hover:text-white"
