@@ -1,21 +1,26 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import {
   ArrowLeft,
   Sparkles,
   Fuel,
-  Zap,
   Leaf,
-  Gauge,
   ExternalLink,
   X,
   Car,
   Award,
   ArrowUpRight,
   Compass,
+  RotateCw,
+  Pause,
+  MoveHorizontal,
 } from "lucide-react";
 import { HONDA_INDIA_LINEUP, type HondaVehicleModel } from "../data/hondaCatalogData";
 import { AlphaThreeShowcase } from "../components/AlphaThreeShowcase";
+
+type FuelFilter = "All" | "Hybrid" | "Petrol";
+type BodyFilter = "All" | "SUV" | "Sedan";
+type StudioAngleKey = "side" | "front34" | "rear34";
 
 interface ParcmoorBaySpec {
   id: string;
@@ -23,7 +28,10 @@ interface ParcmoorBaySpec {
   catalogId: string;
   name: string;
   subtitle: string;
+  bodyType: "SUV" | "Sedan";
+  fuelTags: ("Hybrid" | "Petrol")[];
   sideImage: string;
+  rearImage: string;
   imageAlt: string;
   featuredBadge?: string;
   accentHex: string;
@@ -43,23 +51,26 @@ const PARCMOOR_SHOWROOM_BAYS: ParcmoorBaySpec[] = [
     catalogId: "new-elevate",
     name: "Honda Elevate ZX CVT",
     subtitle: "Platinum White Pearl • 220 mm Clearance Tourer",
+    bodyType: "SUV",
+    fuelTags: ["Petrol"],
     sideImage: "images/lineup/elevate-side-parcmoor.png",
-    imageAlt: "Honda Elevate ZX right-facing architectural studio side profile",
-    featuredBadge: "Featured Garage • 25,249+ km Ownership Log",
+    rearImage: "media/photos/elevate-rear34-studio.jpg",
+    imageAlt: "Honda Elevate ZX architectural studio model",
+    featuredBadge: "Featured Garage • 25,249+ km Log",
     accentHex: "#ef4444",
     variants: [
       {
         label: "ZX CVT",
         powertrain: "1,498 cc 4-Cyl i-VTEC",
         power: "121 PS / 145 Nm",
-        mileage: "16.61 km/l (ARA)",
+        mileage: "16.61 km/l (CVT)",
         exShowroom: "₹ 15,21,000*",
       },
       {
         label: "Range Start",
         powertrain: "1,498 cc 6MT Petrol",
         power: "121 PS / 145 Nm",
-        mileage: "15.31 km/l (ARA)",
+        mileage: "15.31 km/l (MT)",
         exShowroom: "₹ 11,80,000*",
       },
     ],
@@ -69,9 +80,12 @@ const PARCMOOR_SHOWROOM_BAYS: ParcmoorBaySpec[] = [
     bayCode: "BAY 02",
     catalogId: "new-city",
     name: "Honda City / City e:HEV",
-    subtitle: "Radiant Red Metallic • Strong Hybrid & i-VTEC Executive",
+    subtitle: "Radiant Red Metallic • Strong Hybrid & i-VTEC Icon",
+    bodyType: "Sedan",
+    fuelTags: ["Hybrid", "Petrol"],
     sideImage: "images/lineup/city-side-parcmoor.png",
-    imageAlt: "Honda City e:HEV right-facing architectural studio side profile",
+    rearImage: "images/lineup/city-rear34-parcmoor.png",
+    imageAlt: "Honda City e:HEV architectural studio model",
     accentHex: "#f43f5e",
     variants: [
       {
@@ -96,8 +110,11 @@ const PARCMOOR_SHOWROOM_BAYS: ParcmoorBaySpec[] = [
     catalogId: "new-amaze",
     name: "Honda Amaze 3rd Gen",
     subtitle: "Meteoroid Grey Metallic • Compact ADAS Sedan",
+    bodyType: "Sedan",
+    fuelTags: ["Petrol"],
     sideImage: "images/lineup/amaze-side-parcmoor.png",
-    imageAlt: "Honda Amaze 3rd Gen right-facing architectural studio side profile",
+    rearImage: "images/lineup/amaze-rear34-parcmoor.png",
+    imageAlt: "Honda Amaze 3rd Gen architectural studio model",
     accentHex: "#38bdf8",
     variants: [
       {
@@ -116,10 +133,31 @@ const PARCMOOR_SHOWROOM_BAYS: ParcmoorBaySpec[] = [
       },
     ],
   },
+  {
+    id: "bay-zrv",
+    bayCode: "BAY 04",
+    catalogId: "all-new-zrv",
+    name: "All New Honda ZR-V",
+    subtitle: "Platinum White Pearl • Sports e:HEV Global C-SUV",
+    bodyType: "SUV",
+    fuelTags: ["Hybrid"],
+    sideImage: "images/lineup/zrv-side-parcmoor.png",
+    rearImage: "images/lineup/zrv-rear34-parcmoor.png",
+    imageAlt: "Honda ZR-V e:HEV architectural studio model",
+    accentHex: "#f59e0b",
+    variants: [
+      {
+        label: "Sports e:HEV",
+        powertrain: "2.0L DI Atkinson Hybrid",
+        power: "184 PS / 315 Nm",
+        mileage: "22.80 km/l (e-CVT)",
+        exShowroom: "₹ 49,99,900*",
+      },
+    ],
+  },
 ];
 
-type FuelFilter = "All" | "Electric" | "Hybrid" | "Petrol";
-type BodyFilter = "All" | "SUV" | "Sedan";
+const TURNTABLE_ANGLE_SEQ: StudioAngleKey[] = ["side", "front34", "rear34"];
 
 interface LineupPageProps {
   onNavigateHome: () => void;
@@ -130,59 +168,70 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
   const shouldReduceMotion = Boolean(useReducedMotion());
   const [fuelFilter, setFuelFilter] = useState<FuelFilter>("All");
   const [bodyFilter, setBodyFilter] = useState<BodyFilter>("All");
-  const [focusedVehicle, setFocusedVehicle] = useState<HondaVehicleModel | null>(null);
-  const [studioViewMode, setStudioViewMode] = useState<"side" | "34">("side");
-  const [alphaStudioFrame, setAlphaStudioFrame] = useState<number>(0);
-  const [compareIds, setCompareIds] = useState<string[]>(["honda-alpha", "new-elevate"]);
-  const [showCompareMatrix, setShowCompareMatrix] = useState(false);
   const [activeBayId, setActiveBayId] = useState<string>("bay-elevate");
+  const [bayAutoSpin, setBayAutoSpin] = useState<boolean>(() => !shouldReduceMotion);
+  const [bayAngleStep, setBayAngleStep] = useState<number>(0);
+
+  const [focusedVehicle, setFocusedVehicle] = useState<HondaVehicleModel | null>(null);
+  const [studioAngle, setStudioAngle] = useState<StudioAngleKey>("front34");
+  const [studioAutoSpin, setStudioAutoSpin] = useState<boolean>(true);
+  const [alphaStudioFrame, setAlphaStudioFrame] = useState<number>(0);
+
+  const [compareIds, setCompareIds] = useState<string[]>(["new-elevate", "new-city", "all-new-zrv"]);
+  const [showCompareMatrix, setShowCompareMatrix] = useState<boolean>(false);
   const [bayVariantIdx, setBayVariantIdx] = useState<Record<string, number>>({
     "bay-elevate": 0,
     "bay-city": 0,
     "bay-amaze": 0,
+    "bay-zrv": 0,
   });
-
-  const activeBay =
-    PARCMOOR_SHOWROOM_BAYS.find((b) => b.id === activeBayId) ?? PARCMOOR_SHOWROOM_BAYS[0];
-  const activeBayVariant =
-    activeBay.variants[bayVariantIdx[activeBay.id] ?? 0] ?? activeBay.variants[0];
-  const activeBayCatalog = HONDA_INDIA_LINEUP.find((v) => v.id === activeBay.catalogId);
-  const sideRenderByCatalogId: Record<string, string> = {
-    "new-elevate": "images/lineup/elevate-side-parcmoor.png",
-    "new-city": "images/lineup/city-side-parcmoor.png",
-    "new-amaze": "images/lineup/amaze-side-parcmoor.png",
-  };
   const [selectedColorByCar, setSelectedColorByCar] = useState<Record<string, number>>({
-    "honda-alpha": 0, // Moonlit White Pearl Dual-Tone
-    "new-elevate": 0, // Nordic Forest Pearl Dual-Tone
-    "new-city": 2, // Radiant Red Metallic
-    "all-new-zrv": 0, // Twilight Mist Black Pearl
-    "new-amaze": 1, // Obsidian Blue Pearl
-    "amaze-2g": 3, // Golden Brown Metallic
+    "honda-alpha": 0,
+    "new-elevate": 9, // Platinum White Pearl matching studio profile
+    "new-city": 2, // Radiant Red Metallic matching studio profile
+    "all-new-zrv": 1, // Platinum White Pearl matching studio profile
+    "new-amaze": 5, // Meteoroid Grey Metallic matching studio profile
+    "amaze-2g": 3,
   });
 
-  const getActiveColor = (car: HondaVehicleModel) => {
-    const idx = selectedColorByCar[car.id] ?? 0;
-    return car.colors[idx] ?? car.colors[0];
-  };
+  const dragStartRef = useRef<number | null>(null);
 
-  const setCarColor = (carId: string, colorIdx: number) => {
-    setSelectedColorByCar((prev) => ({ ...prev, [carId]: colorIdx }));
-  };
+  // Respect prefers-reduced-motion automatically
+  useEffect(() => {
+    if (shouldReduceMotion) {
+      setBayAutoSpin(false);
+      setStudioAutoSpin(false);
+    }
+  }, [shouldReduceMotion]);
 
-  const filteredLineup = useMemo(() => {
-    return HONDA_INDIA_LINEUP.filter((car) => {
-      const matchFuel =
-        fuelFilter === "All" || car.fuelTypes.includes(fuelFilter);
-      const matchBody = bodyFilter === "All" || car.bodyType === bodyFilter;
-      return matchFuel && matchBody;
-    });
-  }, [fuelFilter, bodyFilter]);
+  // Obsidian showroom gentle rotating turntable cadence across all 4 cars
+  useEffect(() => {
+    if (!bayAutoSpin || shouldReduceMotion || focusedVehicle) return;
+    const id = window.setInterval(() => {
+      setBayAngleStep((s) => (s + 1) % TURNTABLE_ANGLE_SEQ.length);
+    }, 3400);
+    return () => window.clearInterval(id);
+  }, [bayAutoSpin, shouldReduceMotion, focusedVehicle]);
 
-  const compareCars = useMemo(() => {
-    return HONDA_INDIA_LINEUP.filter((c) => compareIds.includes(c.id));
-  }, [compareIds]);
+  // Ivory studio modal auto-spin turntable (36 frames for ALPHA; 3 real studio angles for Elevate/City/Amaze/ZR-V)
+  useEffect(() => {
+    if (!focusedVehicle || !studioAutoSpin || shouldReduceMotion) return;
+    if (focusedVehicle.id === "honda-alpha") {
+      const id = window.setInterval(() => {
+        setAlphaStudioFrame((f) => (f + 1) % 36);
+      }, 150);
+      return () => window.clearInterval(id);
+    }
+    const id = window.setInterval(() => {
+      setStudioAngle((prev) => {
+        const i = TURNTABLE_ANGLE_SEQ.indexOf(prev);
+        return TURNTABLE_ANGLE_SEQ[(i + 1) % TURNTABLE_ANGLE_SEQ.length];
+      });
+    }, 2200);
+    return () => window.clearInterval(id);
+  }, [focusedVehicle, studioAutoSpin, shouldReduceMotion]);
 
+  // Escape key closes Ivory studio or Compare desk
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
@@ -193,23 +242,98 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [focusedVehicle, showCompareMatrix]);
 
+  const filteredBays = useMemo(() => {
+    return PARCMOOR_SHOWROOM_BAYS.filter((bay) => {
+      const matchFuel = fuelFilter === "All" || bay.fuelTags.includes(fuelFilter);
+      const matchBody = bodyFilter === "All" || bay.bodyType === bodyFilter;
+      return matchFuel && matchBody;
+    });
+  }, [fuelFilter, bodyFilter]);
+
+  useEffect(() => {
+    if (filteredBays.length > 0 && !filteredBays.some((b) => b.id === activeBayId)) {
+      setActiveBayId(filteredBays[0].id);
+    }
+  }, [filteredBays, activeBayId]);
+
+  const activeBay =
+    filteredBays.find((b) => b.id === activeBayId) ??
+    filteredBays[0] ??
+    PARCMOOR_SHOWROOM_BAYS[0];
+  const activeBayVariant =
+    activeBay.variants[bayVariantIdx[activeBay.id] ?? 0] ?? activeBay.variants[0];
+  const activeBayCatalog = HONDA_INDIA_LINEUP.find((v) => v.id === activeBay.catalogId);
+
+  const compareCars = useMemo(() => {
+    return HONDA_INDIA_LINEUP.filter((c) => compareIds.includes(c.id));
+  }, [compareIds]);
+
+  const getActiveColor = (car: HondaVehicleModel) => {
+    const idx = selectedColorByCar[car.id] ?? 0;
+    return car.colors[idx] ?? car.colors[0];
+  };
+
+  const setCarColor = (carId: string, colorIdx: number) => {
+    setSelectedColorByCar((prev) => ({ ...prev, [carId]: colorIdx }));
+  };
+
   const toggleCompare = (id: string) => {
     setCompareIds((prev) => {
       if (prev.includes(id)) {
         return prev.length > 1 ? prev.filter((x) => x !== id) : prev;
       }
-      if (prev.length >= 3) {
+      if (prev.length >= 4) {
         return [...prev.slice(1), id];
       }
       return [...prev, id];
     });
   };
 
+  const getBayTurntableSrc = (bay: ParcmoorBaySpec, bayIndex: number): string => {
+    if (!bayAutoSpin) return bay.sideImage;
+    // Offset phase subtly by bay index so bays gently showcase staggered studio perspectives
+    const step = TURNTABLE_ANGLE_SEQ[(bayAngleStep + bayIndex) % TURNTABLE_ANGLE_SEQ.length];
+    if (step === "side") return bay.sideImage;
+    if (step === "rear34") return bay.rearImage;
+    const cat = HONDA_INDIA_LINEUP.find((v) => v.id === bay.catalogId);
+    return (cat ? getActiveColor(cat)?.image ?? cat.image : null) ?? bay.sideImage;
+  };
+
+  const handleStudioDragStart = (clientX: number) => {
+    dragStartRef.current = clientX;
+    setStudioAutoSpin(false);
+  };
+
+  const handleStudioDragMove = (clientX: number) => {
+    if (dragStartRef.current === null || !focusedVehicle) return;
+    const dx = clientX - dragStartRef.current;
+    if (focusedVehicle.id === "honda-alpha") {
+      if (Math.abs(dx) >= 16) {
+        const delta = dx > 0 ? 1 : -1;
+        setAlphaStudioFrame((f) => (f + delta + 36) % 36);
+        dragStartRef.current = clientX;
+      }
+      return;
+    }
+    if (Math.abs(dx) >= 48) {
+      const dir = dx > 0 ? 1 : -1;
+      setStudioAngle((prev) => {
+        const idx = TURNTABLE_ANGLE_SEQ.indexOf(prev);
+        return TURNTABLE_ANGLE_SEQ[(idx + dir + TURNTABLE_ANGLE_SEQ.length) % TURNTABLE_ANGLE_SEQ.length];
+      });
+      dragStartRef.current = clientX;
+    }
+  };
+
+  const handleStudioDragEnd = () => {
+    dragStartRef.current = null;
+  };
+
   return (
     <div className="min-h-screen bg-gradient-to-b from-[#090A0C] via-[#0D0F13] to-[#121418] text-[#eef2f7] pt-16 pb-20">
-      {/* Top Breadcrumb + Parcmoor Editorial Header */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-6 pb-8">
-        <div className="flex flex-wrap items-center justify-between gap-3 mb-7">
+      {/* Top Breadcrumb + Unified Parcmoor Header + Filter Controls */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-6 pb-6">
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -237,23 +361,22 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
         </div>
 
         <motion.div
-          initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: 16 }}
+          initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
           className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-6 border-b border-white/10"
         >
           <div className="max-w-3xl">
-            <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/[0.04] border border-white/15 text-white/75 text-[11px] font-mono uppercase tracking-[0.22em] mb-4">
+            <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/[0.04] border border-white/15 text-white/75 text-[11px] font-mono uppercase tracking-[0.22em] mb-3">
               <Sparkles className="w-3.5 h-3.5 text-[#e4b04a]" />
-              TheLongOwner Architectural Showroom • 25,249+ km Curated Garage
+              Parcmoor Architectural Showroom • 4 Rotating Models
             </span>
             <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-white leading-[1.06]">
               Honda India Lineup.{" "}
               <span className="text-white/45 font-medium">Pick your drive.</span>
             </h1>
-            <p className="text-sm sm:text-base text-white/60 mt-3 leading-relaxed max-w-2xl">
-              Side-profile studio perspective bays featuring Honda’s Indian petrol, strong-hybrid
-              e:HEV, and flagship electric architecture—anchored to our lived 25,249+ km Elevate
-              ownership journal.
+            <p className="text-sm sm:text-base text-white/60 mt-2.5 leading-relaxed max-w-2xl">
+              Elevate ZX CVT, City / City e:HEV, Amaze 3rd Gen, and All-New ZR-V e:HEV presented in
+              one unified obsidian hexagonal showroom—click any bay for the rotating warm-ivory studio.
             </p>
           </div>
 
@@ -267,396 +390,21 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
             <ArrowUpRight className="w-3.5 h-3.5" />
           </button>
         </motion.div>
-      </div>
 
-      {/* SECTION 0: PARCMOOR DARK ARCHITECTURAL SHOWROOM FLOOR BAYS */}
-      <section aria-label="Honda India Architectural Showroom Bays" className="max-w-7xl mx-auto px-4 sm:px-6 mb-16">
-        <div className="relative rounded-3xl border border-white/12 bg-gradient-to-b from-[#090A0C] via-[#0E1015] to-[#121418] overflow-hidden shadow-[0_32px_90px_rgba(0,0,0,0.75)]">
-          {/* Overhead Parcmoor Architectural Studio Halo */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -top-28 left-1/2 -translate-x-1/2 w-[520px] h-[220px] rounded-full border border-white/15 bg-gradient-to-b from-white/[0.11] via-white/[0.02] to-transparent blur-md"
-          />
-
-          {/* Subtle Architectural Depth & Continuous Hexagonal Floor Grid SVG */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-[58%] opacity-95"
-            style={{
-              background:
-                "linear-gradient(180deg, rgba(9,10,12,0) 0%, rgba(16,18,23,0.9) 40%, rgba(9,10,12,0.98) 100%)",
-            }}
-          >
-            <svg
-              className="w-full h-full opacity-[0.46]"
-              style={{
-                maskImage: "linear-gradient(to bottom, transparent 0%, black 24%, black 90%, transparent 100%)",
-                WebkitMaskImage:
-                  "linear-gradient(to bottom, transparent 0%, black 24%, black 90%, transparent 100%)",
-              }}
-            >
-              <defs>
-                <pattern
-                  id="parcmoorHexFloorPattern"
-                  width="48"
-                  height="41.57"
-                  patternUnits="userSpaceOnUse"
-                >
-                  <path
-                    d="M24 0 L48 13.86 L48 27.71 L24 41.57 L0 27.71 L0 13.86 Z"
-                    fill="none"
-                    stroke="rgba(255,255,255,0.095)"
-                    strokeWidth="0.9"
-                  />
-                </pattern>
-              </defs>
-              <rect width="100%" height="100%" fill="url(#parcmoorHexFloorPattern)" />
-            </svg>
-          </div>
-
-          {/* Bay Control Header */}
-          <div className="relative z-10 px-5 sm:px-8 pt-6 pb-2 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5 text-[11px] font-mono uppercase tracking-[0.2em] text-white/60">
-              <span className="w-2 h-2 rounded-full bg-white/85" />
-              <span>Parcmoor Showroom Bays • Hover to Spotlight, Click Any Bay for Ivory Studio</span>
-            </div>
-            <span className="text-[11px] font-mono text-white/40 hidden sm:inline">
-              90° Orthographic Side Profiles • Mirror Hex Floor
-            </span>
-          </div>
-
-          {/* Desktop Side-by-Side 3-Bay Row / Mobile Horizontal Scroll Snap Carousel */}
-          <div className="relative z-10 px-4 sm:px-8 pt-4 pb-6 flex lg:grid lg:grid-cols-3 gap-0 overflow-x-auto snap-x snap-mandatory lg:overflow-visible">
-            {PARCMOOR_SHOWROOM_BAYS.map((bay, bayIdx) => {
-              const isLit = activeBayId === bay.id;
-              const vIdx = bayVariantIdx[bay.id] ?? 0;
-              const activeSpec = bay.variants[vIdx] ?? bay.variants[0];
-              const catalogVehicle = HONDA_INDIA_LINEUP.find((v) => v.id === bay.catalogId);
-
-              return (
-                <article
-                  key={bay.id}
-                  tabIndex={0}
-                  onMouseEnter={() => setActiveBayId(bay.id)}
-                  onFocus={() => setActiveBayId(bay.id)}
-                  onKeyDown={(e) => {
-                    if ((e.key === "Enter" || e.key === " ") && catalogVehicle) {
-                      e.preventDefault();
-                      setStudioViewMode("side");
-                      setFocusedVehicle(catalogVehicle);
-                    }
-                  }}
-                  onClick={() => {
-                    setActiveBayId(bay.id);
-                    if (catalogVehicle) {
-                      setStudioViewMode("side");
-                      setFocusedVehicle(catalogVehicle);
-                    }
-                  }}
-                  className={`group relative snap-center min-w-[86vw] sm:min-w-[440px] lg:min-w-0 transition-all duration-500 flex flex-col justify-between cursor-pointer overflow-hidden border-r border-white/15 last:border-r-0 px-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
-                    isLit
-                      ? "bg-white/[0.025]"
-                      : "bg-transparent hover:bg-white/[0.015]"
-                  }`}
-                >
-                  {/* Overhead LED Ceiling Light Strip + Hover Tag Pill */}
-                  <div className="relative pt-4 px-4 flex flex-col items-center">
-                    <div
-                      className="h-[3px] rounded-full transition-all duration-300"
-                      style={{
-                        width: isLit ? "76%" : "46%",
-                        background: isLit
-                          ? "linear-gradient(90deg, transparent, #ffffff 20%, #ffffff 80%, transparent)"
-                          : "linear-gradient(90deg, transparent, rgba(255,255,255,0.4) 30%, rgba(255,255,255,0.4) 70%, transparent)",
-                        boxShadow: isLit
-                          ? `0 0 24px 5px rgba(255,255,255,0.4), 0 4px 30px ${bay.accentHex}70`
-                          : "0 0 10px rgba(255,255,255,0.12)",
-                      }}
-                    />
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none w-full h-24 -mt-0.5 transition-opacity duration-300"
-                      style={{
-                        opacity: isLit ? 0.95 : 0.25,
-                        background: `radial-gradient(ellipse 75% 95% at 50% 0%, rgba(255,255,255,0.18) 0%, ${bay.accentHex}1A 45%, transparent 82%)`,
-                      }}
-                    />
-
-                    {/* Bay Top Pill & Hover Studio Action Hint */}
-                    <div className="w-full -mt-20 flex flex-wrap items-center justify-between gap-2 z-20">
-                      <span className="text-[10px] font-mono tracking-[0.22em] text-white/55">
-                        {bay.bayCode}
-                      </span>
-                      {bay.featuredBadge ? (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/45 text-emerald-300 text-[10px] font-mono font-medium">
-                          <Compass className="w-3 h-3" />
-                          <span>{bay.featuredBadge}</span>
-                        </span>
-                      ) : (
-                        <span
-                          className={`px-2.5 py-0.5 rounded-full border text-[10px] font-mono transition-opacity ${
-                            isLit
-                              ? "bg-white/15 border-white/30 text-white opacity-100"
-                              : "bg-black/40 border-white/10 text-white/55 opacity-80"
-                          }`}
-                        >
-                          Click to Enter Studio →
-                        </span>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Vehicle Grounded on Unified Horizontal Floor Plane + Glossy Inverted Floor Reflection */}
-                  <div className="relative px-3 pt-6 pb-8 flex flex-col justify-end">
-                    {/* Hex Floor Illumination Spot */}
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-x-3 bottom-4 h-16 transition-opacity duration-300"
-                      style={{
-                        opacity: isLit ? 1 : 0.22,
-                        background: `radial-gradient(ellipse 70% 58% at 50% 72%, ${bay.accentHex}34 0%, rgba(255,255,255,0.1) 48%, transparent 80%)`,
-                      }}
-                    />
-
-                    {/* Exact Unified Baseline Image Container (all 3 PNGs have tires flush at y=508/520) */}
-                    <div className="relative h-44 sm:h-48 lg:h-52 w-full flex items-end justify-center">
-                      <img
-                        src={bay.sideImage}
-                        alt={bay.imageAlt}
-                        className={`relative z-20 w-full max-w-[395px] h-auto max-h-full object-contain object-bottom transition-transform duration-500 ${
-                          isLit && !shouldReduceMotion ? "scale-[1.045]" : "scale-100"
-                        }`}
-                      />
-
-                      {/* Glossy Obsidian Floor Inverted Reflection (matches Parcmoor screen recording) */}
-                      <img
-                        src={bay.sideImage}
-                        alt=""
-                        aria-hidden="true"
-                        className={`pointer-events-none select-none absolute left-1/2 -translate-x-1/2 top-[96%] w-full max-w-[395px] h-auto max-h-full object-contain object-bottom z-[5] origin-top transition-transform duration-500 ${
-                          isLit && !shouldReduceMotion ? "scale-[1.045]" : "scale-100"
-                        }`}
-                        style={{
-                          transform: "scaleY(-0.38)",
-                          opacity: isLit ? 0.26 : 0.14,
-                          filter: "blur(1.2px)",
-                          maskImage: "linear-gradient(to bottom, rgba(0,0,0,0.85) 0%, transparent 72%)",
-                          WebkitMaskImage:
-                            "linear-gradient(to bottom, rgba(0,0,0,0.85) 0%, transparent 72%)",
-                        }}
-                      />
-
-                      {/* Multi-layered CSS Ground-Contact Shadows directly under tires & chassis */}
-                      <div
-                        aria-hidden="true"
-                        className="pointer-events-none absolute left-[11%] right-[11%] bottom-[2px] h-4 z-10"
-                        style={{
-                          background:
-                            "radial-gradient(ellipse 64% 55% at 50% 50%, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.52) 55%, transparent 80%)",
-                          filter: "blur(3px)",
-                        }}
-                      />
-                      <div
-                        aria-hidden="true"
-                        className="pointer-events-none absolute left-[20%] bottom-[1px] w-[20%] h-2.5 z-10"
-                        style={{
-                          background:
-                            "radial-gradient(ellipse at center, rgba(0,0,0,0.98) 0%, rgba(0,0,0,0.55) 55%, transparent 78%)",
-                        }}
-                      />
-                      <div
-                        aria-hidden="true"
-                        className="pointer-events-none absolute right-[20%] bottom-[1px] w-[20%] h-2.5 z-10"
-                        style={{
-                          background:
-                            "radial-gradient(ellipse at center, rgba(0,0,0,0.98) 0%, rgba(0,0,0,0.55) 55%, transparent 78%)",
-                        }}
-                      />
-                      {/* White Architectural Bay Stall Baseline + Oversized Floor Number */}
-                      <div
-                        aria-hidden="true"
-                        className="pointer-events-none absolute inset-x-0 bottom-[2px] h-px bg-gradient-to-r from-white/10 via-white/30 to-white/10"
-                      />
-                    </div>
-
-                    {/* Painted Oversized Floor Number (`01`, `02`, `03`) */}
-                    <div
-                      aria-hidden="true"
-                      className={`mt-2 text-center font-mono text-2xl sm:text-3xl font-bold tracking-[0.25em] transition-colors duration-300 ${
-                        isLit ? "text-white/35" : "text-white/12"
-                      }`}
-                    >
-                      0{bayIdx + 1}
-                    </div>
-                  </div>
-
-                  {/* Compact Tabular Bay Footer Strip */}
-                  <div className="px-4 py-3.5 space-y-2.5 border-t border-white/[0.08] bg-[#0B0D11]/90 relative z-20">
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <h2 className="text-base sm:text-lg font-bold text-white leading-tight">
-                          {bay.name}
-                        </h2>
-                        <p className="text-[11px] text-white/50 mt-0.5 truncate max-w-[230px]">
-                          {bay.subtitle}
-                        </p>
-                      </div>
-
-                      {bay.variants.length > 1 && (
-                        <div className="flex rounded-full bg-white/[0.05] p-0.5 border border-white/10 shrink-0">
-                          {bay.variants.map((v, idx) => (
-                            <button
-                              key={v.label}
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setBayVariantIdx((prev) => ({ ...prev, [bay.id]: idx }));
-                              }}
-                              className={`px-2 py-1 rounded-full text-[10px] font-mono transition-colors cursor-pointer ${
-                                vIdx === idx
-                                  ? "bg-white text-[#090A0C] font-bold"
-                                  : "text-white/60 hover:text-white"
-                              }`}
-                            >
-                              {v.label}
-                            </button>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-
-                    <dl className="grid grid-cols-2 gap-x-2.5 gap-y-1.5 pt-1.5 border-t border-white/[0.06] text-[10.5px] font-mono tabular-nums">
-                      <div>
-                        <dt className="text-[9px] uppercase text-white/40">Powertrain</dt>
-                        <dd className="text-white/90 truncate">{activeSpec.powertrain}</dd>
-                      </div>
-                      <div>
-                        <dt className="text-[9px] uppercase text-white/40">Power</dt>
-                        <dd className="text-white/90 truncate">{activeSpec.power}</dd>
-                      </div>
-                      <div>
-                        <dt className="text-[9px] uppercase text-white/40">Mileage</dt>
-                        <dd className="text-emerald-400 font-semibold truncate">{activeSpec.mileage}</dd>
-                      </div>
-                      <div>
-                        <dt className="text-[9px] uppercase text-white/40">Ex-Showroom</dt>
-                        <dd className="text-[#e4b04a] font-bold truncate">{activeSpec.exShowroom}</dd>
-                      </div>
-                    </dl>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-
-          {/* Parcmoor Floating Bottom-Left Active Bay Inspector Bar (updates dynamically on hover/tap!) */}
-          <div className="relative z-20 px-4 sm:px-8 pb-6 pt-2 flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-t border-white/[0.08] bg-black/45 backdrop-blur-md">
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={`${activeBay.id}-${activeBayVariant.label}`}
-                initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -4 }}
-                transition={{ duration: 0.18 }}
-                className="flex flex-wrap items-center gap-4"
-              >
-                <div>
-                  <div className="text-[10px] font-mono uppercase tracking-[0.2em] text-white/45">
-                    {activeBay.bayCode} • Active Floor Spotlight
-                  </div>
-                  <div className="text-xl font-bold text-white flex flex-wrap items-center gap-2">
-                    <span>{activeBay.name}</span>
-                    {activeBay.catalogId === "new-elevate" && (
-                      <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 text-[10px] font-mono">
-                        25,249+ km Proven
-                      </span>
-                    )}
-                  </div>
-                </div>
-
-                <div className="hidden sm:flex items-center gap-5 pl-4 border-l border-white/15 font-mono text-xs tabular-nums">
-                  <div>
-                    <div className="text-[10px] text-white/40">Ex-Showroom</div>
-                    <div className="font-bold text-[#e4b04a]">{activeBayVariant.exShowroom}</div>
-                  </div>
-                  <div>
-                    <div className="text-[10px] text-white/40">Powertrain</div>
-                    <div className="text-white/90">{activeBayVariant.powertrain}</div>
-                  </div>
-                  <div>
-                    <div className="text-[10px] text-white/40">Claimed Mileage</div>
-                    <div className="font-semibold text-emerald-400">{activeBayVariant.mileage}</div>
-                  </div>
-                </div>
-              </motion.div>
-            </AnimatePresence>
-
-            <div className="flex flex-wrap items-center gap-2.5">
-              {activeBay.catalogId === "new-elevate" && (
-                <button
-                  type="button"
-                  onClick={onJumpToElevateJournal}
-                  className="min-h-[44px] px-4 py-2 rounded-full border border-emerald-400/45 bg-emerald-500/10 text-emerald-300 text-xs font-semibold hover:bg-emerald-500/20 transition-colors cursor-pointer inline-flex items-center gap-1.5"
-                >
-                  <span>Read Ownership Log</span>
-                  <ArrowUpRight className="w-3.5 h-3.5" />
-                </button>
-              )}
-              {activeBayCatalog && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setStudioViewMode("side");
-                    setFocusedVehicle(activeBayCatalog);
-                  }}
-                  className="min-h-[44px] px-5 py-2 rounded-full bg-white text-[#090A0C] text-xs font-bold uppercase tracking-[0.14em] hover:bg-[#e4b04a] transition-colors cursor-pointer inline-flex items-center gap-1.5"
-                >
-                  <span>Inspect in Ivory Studio</span>
-                  <ArrowUpRight className="w-3.5 h-3.5" />
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* SECTION 1: TRANSFORMED HONDA ALPHA 3D SPATIAL STAGE */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 mb-16">
-        <AlphaThreeShowcase />
-      </div>
-
-      {/* SECTION 2: COMPLETE 6-MODEL HONDA INDIA RANGE */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 mb-16">
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-8 pb-6 border-b border-white/10">
-          <div>
-            <span className="text-[11px] font-mono uppercase tracking-[0.22em] text-[#e4b04a]">
-              Complete 2026 Portfolio • Electric, Hybrid & i-VTEC
-            </span>
-            <h2 className="text-3xl sm:text-4xl font-bold text-white mt-1">
-              Explore Every Honda Sold in India
-            </h2>
-          </div>
-
-          {/* Interactive Fuel & Body Filter Pills */}
+        {/* Single Unified Showroom Toolbar (No Duplicate Bottom Card Grid!) */}
+        <div className="pt-4 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
-            {(["All", "Electric", "Hybrid", "Petrol"] as FuelFilter[]).map((fuel) => {
-              const Icon =
-                fuel === "Electric"
-                  ? Zap
-                  : fuel === "Hybrid"
-                  ? Leaf
-                  : fuel === "Petrol"
-                  ? Fuel
-                  : Car;
+            {(["All", "Hybrid", "Petrol"] as FuelFilter[]).map((fuel) => {
+              const Icon = fuel === "Hybrid" ? Leaf : fuel === "Petrol" ? Fuel : Car;
               return (
                 <button
                   key={fuel}
                   type="button"
                   onClick={() => setFuelFilter(fuel)}
-                  className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold transition-all cursor-pointer border ${
+                  className={`inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer border ${
                     fuelFilter === fuel
-                      ? "bg-[#e4b04a] text-[#07090d] border-[#e4b04a]"
-                      : "bg-white/5 text-white/70 border-white/10 hover:text-white hover:border-white/25"
+                      ? "bg-[#e4b04a] text-[#090A0C] border-[#e4b04a]"
+                      : "bg-white/[0.04] text-white/75 border-white/12 hover:text-white hover:border-white/30"
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5" />
@@ -672,66 +420,431 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
                 key={body}
                 type="button"
                 onClick={() => setBodyFilter(body)}
-                className={`px-3 py-1.5 rounded-full text-xs font-mono transition-colors cursor-pointer border ${
+                className={`min-h-[40px] px-3 py-1.5 rounded-full text-xs font-mono transition-colors cursor-pointer border ${
                   bodyFilter === body
-                    ? "bg-white text-[#07090d] border-white font-bold"
-                    : "border-white/15 text-white/60 hover:text-white"
+                    ? "bg-white text-[#090A0C] border-white font-bold"
+                    : "border-white/15 text-white/65 hover:text-white"
                 }`}
               >
                 {body === "All" ? "All Bodies" : `${body}s`}
               </button>
             ))}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setBayAutoSpin((v) => !v)}
+              className={`inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-1.5 rounded-full text-xs font-mono transition-all cursor-pointer border ${
+                bayAutoSpin
+                  ? "bg-white/12 text-white border-white/30"
+                  : "bg-white/[0.03] text-white/60 border-white/12 hover:text-white"
+              }`}
+            >
+              {bayAutoSpin ? <Pause className="w-3.5 h-3.5 text-[#e4b04a]" /> : <RotateCw className="w-3.5 h-3.5" />}
+              <span>{bayAutoSpin ? "Rotating Turntables: ON" : "Aligned Side Profiles"}</span>
+            </button>
 
             <button
               type="button"
               onClick={() => setShowCompareMatrix((v) => !v)}
-              className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer border ${
+              className={`min-h-[40px] px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer border ${
                 showCompareMatrix
-                  ? "bg-sky-400 text-[#07090d] border-sky-400"
+                  ? "bg-sky-400 text-[#090A0C] border-sky-400"
                   : "border-sky-400/40 bg-sky-400/10 text-sky-300 hover:bg-sky-400/20"
               }`}
             >
-              {showCompareMatrix
-                ? "Hide Comparison"
-                : `Compare (${compareIds.length})`}
+              {showCompareMatrix ? "Hide Compare" : `Compare (${compareIds.length})`}
             </button>
           </div>
         </div>
+      </div>
 
-        {/* Showroom Grid */}
-        <motion.div layout className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-          <AnimatePresence mode="popLayout">
-            {filteredLineup.map((car, idx) => (
-              <LineupShowroomCard
-                key={car.id}
-                car={car}
-                index={idx}
-                selectedColorIdx={selectedColorByCar[car.id] ?? 0}
-                onSelectColor={(colorIdx) => setCarColor(car.id, colorIdx)}
-                isComparing={compareIds.includes(car.id)}
-                onToggleCompare={() => toggleCompare(car.id)}
-                onOpenBay={() => {
-                  setStudioViewMode(sideRenderByCatalogId[car.id] ? "side" : "34");
-                  setAlphaStudioFrame(0);
-                  setFocusedVehicle(car);
-                }}
-                onJumpElevate={
-                  car.id === "new-elevate" ? onJumpToElevateJournal : undefined
-                }
-              />
-            ))}
-          </AnimatePresence>
-        </motion.div>
+      {/* SECTION 1: PARCMOOR DARK ARCHITECTURAL SHOWROOM WITH 3D PERSPECTIVE HEXAGON FLOOR */}
+      <section aria-label="Parcmoor Architectural Showroom" className="max-w-7xl mx-auto px-4 sm:px-6 mb-14">
+        <div className="relative rounded-3xl border border-white/14 bg-[#090A0C] overflow-hidden shadow-[0_36px_100px_rgba(0,0,0,0.85)]">
+          {/* Top Overhead Circular Architectural Studio Halo */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-[560px] h-[210px] rounded-full border border-white/15 bg-gradient-to-b from-white/[0.12] via-white/[0.025] to-transparent blur-md"
+          />
+
+          {/* 3D PERSPECTIVE HEXAGONAL SHOWROOM FLOOR (tilted architectural plane) */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-[62%] overflow-hidden"
+          >
+            <div
+              className="absolute inset-x-[-20%] -top-[10%] bottom-[-35%]"
+              style={{
+                transform: "perspective(640px) rotateX(62deg)",
+                transformOrigin: "center bottom",
+                maskImage:
+                  "linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.95) 26%, rgba(0,0,0,1) 82%, transparent 100%)",
+                WebkitMaskImage:
+                  "linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.95) 26%, rgba(0,0,0,1) 82%, transparent 100%)",
+              }}
+            >
+              <svg className="w-full h-full">
+                <defs>
+                  <pattern
+                    id="parcmoor3DHexFloor"
+                    width="58"
+                    height="50.23"
+                    patternUnits="userSpaceOnUse"
+                  >
+                    <path
+                      d="M29 0 L58 16.74 L58 33.49 L29 50.23 L0 33.49 L0 16.74 Z"
+                      fill="rgba(255,255,255,0.015)"
+                      stroke="rgba(226,232,240,0.22)"
+                      strokeWidth="1.25"
+                    />
+                  </pattern>
+                </defs>
+                <rect width="100%" height="100%" fill="url(#parcmoor3DHexFloor)" />
+              </svg>
+            </div>
+            {/* Architectural Horizon Blend Shadow */}
+            <div
+              className="absolute inset-x-0 top-0 h-20"
+              style={{
+                background: "linear-gradient(180deg, #090A0C 0%, rgba(9,10,12,0) 100%)",
+              }}
+            />
+          </div>
+
+          {/* Side-by-Side 4 Bays on Desktop / Smooth Horizontal Snap Carousel on Mobile */}
+          <div className="relative z-10 px-4 sm:px-6 pt-5 pb-4 flex md:grid md:grid-cols-2 xl:grid-cols-4 gap-0 overflow-x-auto snap-x snap-mandatory md:overflow-visible">
+            <AnimatePresence mode="popLayout">
+              {filteredBays.map((bay, bayIdx) => {
+                const isLit = activeBayId === bay.id;
+                const vIdx = bayVariantIdx[bay.id] ?? 0;
+                const activeSpec = bay.variants[vIdx] ?? bay.variants[0];
+                const catalogVehicle = HONDA_INDIA_LINEUP.find((v) => v.id === bay.catalogId);
+                const turntableSrc = getBayTurntableSrc(bay, bayIdx);
+                const floorCode = `0${PARCMOOR_SHOWROOM_BAYS.findIndex((b) => b.id === bay.id) + 1}`;
+
+                return (
+                  <motion.article
+                    key={bay.id}
+                    layout
+                    initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, scale: 0.96 }}
+                    tabIndex={0}
+                    onMouseEnter={() => setActiveBayId(bay.id)}
+                    onFocus={() => setActiveBayId(bay.id)}
+                    onKeyDown={(e) => {
+                      if ((e.key === "Enter" || e.key === " ") && catalogVehicle) {
+                        e.preventDefault();
+                        setStudioAngle(bayAutoSpin ? "front34" : "side");
+                        setStudioAutoSpin(true);
+                        setFocusedVehicle(catalogVehicle);
+                      }
+                    }}
+                    onClick={() => {
+                      setActiveBayId(bay.id);
+                      if (catalogVehicle) {
+                        setStudioAngle(bayAutoSpin ? "front34" : "side");
+                        setStudioAutoSpin(true);
+                        setFocusedVehicle(catalogVehicle);
+                      }
+                    }}
+                    className={`group relative snap-center min-w-[82vw] sm:min-w-[330px] md:min-w-0 flex flex-col justify-between cursor-pointer border-r border-white/20 last:border-r-0 px-3 transition-colors duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
+                      isLit ? "bg-white/[0.025]" : "bg-transparent hover:bg-white/[0.015]"
+                    }`}
+                  >
+                    {/* Overhead LED Diffuser Bar + Cone Spotlight */}
+                    <div className="relative pt-3 px-4 flex flex-col items-center">
+                      <div
+                        className="h-[3px] rounded-full transition-all duration-300"
+                        style={{
+                          width: isLit ? "82%" : "52%",
+                          background: isLit
+                            ? "linear-gradient(90deg, transparent, #ffffff 18%, #ffffff 82%, transparent)"
+                            : "linear-gradient(90deg, transparent, rgba(255,255,255,0.42) 30%, rgba(255,255,255,0.42) 70%, transparent)",
+                          boxShadow: isLit
+                            ? `0 0 26px 5px rgba(255,255,255,0.44), 0 4px 28px ${bay.accentHex}66`
+                            : "0 0 10px rgba(255,255,255,0.12)",
+                        }}
+                      />
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none w-full h-24 -mt-0.5 transition-opacity duration-300"
+                        style={{
+                          opacity: isLit ? 0.95 : 0.28,
+                          background: `radial-gradient(ellipse 75% 95% at 50% 0%, rgba(255,255,255,0.18) 0%, ${bay.accentHex}1A 45%, transparent 82%)`,
+                        }}
+                      />
+
+                      {/* Floating Parcmoor Hover Tag */}
+                      <div className="w-full -mt-20 flex items-center justify-between gap-1.5 z-20">
+                        <span className="text-[10px] font-mono tracking-[0.2em] text-white/55">
+                          {bay.bayCode}
+                        </span>
+                        {bay.featuredBadge ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/45 text-emerald-300 text-[9.5px] font-mono">
+                            <Compass className="w-2.5 h-2.5 shrink-0" />
+                            <span className="truncate max-w-[148px]">25,249+ km Log</span>
+                          </span>
+                        ) : (
+                          <span
+                            className={`px-2 py-0.5 rounded-full border text-[9.5px] font-mono transition-opacity ${
+                              isLit
+                                ? "bg-white/15 border-white/35 text-white opacity-100"
+                                : "bg-black/40 border-white/12 text-white/55 opacity-75"
+                            }`}
+                          >
+                            View Studio →
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Rotating Vehicle Turntable Grounded on 3D Hexagonal Plane */}
+                    <div className="relative pt-4 pb-6 flex flex-col justify-end">
+                      {/* Hexagonal Turntable Glow Ring directly under tires */}
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-x-3 bottom-7 h-10 rounded-full border transition-all duration-300"
+                        style={{
+                          borderColor: isLit ? `${bay.accentHex}66` : "rgba(255,255,255,0.12)",
+                          background: isLit
+                            ? `radial-gradient(ellipse 68% 58% at 50% 50%, ${bay.accentHex}34 0%, rgba(255,255,255,0.12) 48%, transparent 80%)`
+                            : "radial-gradient(ellipse 68% 58% at 50% 50%, rgba(255,255,255,0.05) 0%, transparent 72%)",
+                          transform: "perspective(400px) rotateX(68deg)",
+                        }}
+                      />
+
+                      <div className="relative h-40 sm:h-44 lg:h-44 w-full flex items-end justify-center">
+                        <AnimatePresence mode="wait">
+                          <motion.img
+                            key={turntableSrc}
+                            src={turntableSrc}
+                            alt={bay.imageAlt}
+                            initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0.45, scale: 0.97 }}
+                            animate={{ opacity: 1, scale: isLit && !shouldReduceMotion ? 1.05 : 1 }}
+                            exit={{ opacity: 0.4 }}
+                            transition={{ duration: shouldReduceMotion ? 0.01 : 0.42 }}
+                            className="relative z-20 w-full max-w-[300px] h-auto max-h-full object-contain object-bottom"
+                          />
+                        </AnimatePresence>
+
+                        {/* Inverted Glossy Mirror Floor Reflection */}
+                        <img
+                          src={turntableSrc}
+                          alt=""
+                          aria-hidden="true"
+                          className="pointer-events-none select-none absolute left-1/2 -translate-x-1/2 top-[96%] w-full max-w-[290px] h-auto max-h-full object-contain object-bottom z-[5] origin-top"
+                          style={{
+                            transform: "scaleY(-0.34)",
+                            opacity: isLit ? 0.28 : 0.14,
+                            filter: "blur(1.2px)",
+                            maskImage:
+                              "linear-gradient(to bottom, rgba(0,0,0,0.85) 0%, transparent 65%)",
+                            WebkitMaskImage:
+                              "linear-gradient(to bottom, rgba(0,0,0,0.85) 0%, transparent 65%)",
+                          }}
+                        />
+
+                        {/* Multi-layered CSS Ground Contact Shadows */}
+                        <div
+                          aria-hidden="true"
+                          className="pointer-events-none absolute left-[12%] right-[12%] bottom-[2px] h-3.5 z-10"
+                          style={{
+                            background:
+                              "radial-gradient(ellipse 64% 55% at 50% 50%, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.52) 55%, transparent 80%)",
+                            filter: "blur(3px)",
+                          }}
+                        />
+                        <div
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-x-0 bottom-[2px] h-px bg-gradient-to-r from-white/15 via-white/35 to-white/15"
+                        />
+                      </div>
+
+                      {/* Perspective Floor Stall Numerals (01, 02, 03, 04) */}
+                      <div
+                        aria-hidden="true"
+                        className={`mt-2 text-center font-mono text-2xl font-bold tracking-[0.28em] transition-colors ${
+                          isLit ? "text-white/55" : "text-white/20"
+                        }`}
+                        style={{ transform: "perspective(300px) rotateX(34deg)" }}
+                      >
+                        {floorCode}
+                      </div>
+                    </div>
+
+                    {/* Transparent Tabular Bay Spec Strip (lets 3D hexagons remain visible underneath) */}
+                    <div className="px-2.5 py-3 space-y-2 border-t border-white/15 bg-black/55 backdrop-blur-xs relative z-20 rounded-t-xl">
+                      <div className="flex items-start justify-between gap-1.5">
+                        <div className="min-w-0">
+                          <h2 className="text-sm sm:text-base font-bold text-white truncate">
+                            {bay.name}
+                          </h2>
+                          <p className="text-[10px] text-white/55 truncate">{bay.subtitle}</p>
+                        </div>
+
+                        {bay.variants.length > 1 && (
+                          <div className="flex rounded-full bg-white/[0.06] p-0.5 border border-white/12 shrink-0">
+                            {bay.variants.map((v, idx) => (
+                              <button
+                                key={v.label}
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setBayVariantIdx((prev) => ({ ...prev, [bay.id]: idx }));
+                                }}
+                                className={`px-1.5 py-0.5 rounded-full text-[9.5px] font-mono cursor-pointer transition-colors ${
+                                  vIdx === idx
+                                    ? "bg-white text-[#090A0C] font-bold"
+                                    : "text-white/60 hover:text-white"
+                                }`}
+                              >
+                                {v.label}
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+
+                      <dl className="grid grid-cols-2 gap-x-2 gap-y-1 text-[10px] font-mono tabular-nums pt-1 border-t border-white/10">
+                        <div>
+                          <dt className="text-[8.5px] uppercase text-white/40">Powertrain</dt>
+                          <dd className="text-white/90 truncate">{activeSpec.powertrain}</dd>
+                        </div>
+                        <div>
+                          <dt className="text-[8.5px] uppercase text-white/40">Power</dt>
+                          <dd className="text-white/90 truncate">{activeSpec.power}</dd>
+                        </div>
+                        <div>
+                          <dt className="text-[8.5px] uppercase text-white/40">Mileage</dt>
+                          <dd className="text-emerald-400 font-semibold truncate">
+                            {activeSpec.mileage}
+                          </dd>
+                        </div>
+                        <div>
+                          <dt className="text-[8.5px] uppercase text-white/40">Ex-Showroom</dt>
+                          <dd className="text-[#e4b04a] font-bold truncate">
+                            {activeSpec.exShowroom}
+                          </dd>
+                        </div>
+                      </dl>
+                    </div>
+                  </motion.article>
+                );
+              })}
+            </AnimatePresence>
+          </div>
+
+          {/* Parcmoor Active Floor Spotlight Dock (Includes Live Swatches + Compare + Studio Launcher) */}
+          <div className="relative z-20 px-4 sm:px-8 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-t border-white/12 bg-black/75 backdrop-blur-md">
+            <div className="flex flex-wrap items-center gap-4">
+              <div>
+                <div className="text-[10px] font-mono uppercase tracking-[0.2em] text-white/45">
+                  {activeBay.bayCode} • Active Floor Spotlight
+                </div>
+                <div className="text-lg sm:text-xl font-bold text-white flex flex-wrap items-center gap-2">
+                  <span>{activeBay.name}</span>
+                  {activeBay.catalogId === "new-elevate" && (
+                    <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 text-[10px] font-mono">
+                      Featured Garage • 25,249+ km Ownership Log
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              {/* Clickable Paint Color Dots directly on Spotlight Dock */}
+              {activeBayCatalog && (
+                <div className="flex flex-wrap items-center gap-1 pl-0 sm:pl-4 sm:border-l border-white/15">
+                  {activeBayCatalog.colors.slice(0, 6).map((col, colorIdx) => {
+                    const isSel = (selectedColorByCar[activeBayCatalog.id] ?? 0) === colorIdx;
+                    return (
+                      <button
+                        key={col.name}
+                        type="button"
+                        onClick={() => {
+                          setCarColor(activeBayCatalog.id, colorIdx);
+                        }}
+                        title={`Paint: ${col.name}`}
+                        aria-label={`Select ${col.name} for ${activeBayCatalog.name}`}
+                        className="w-8 h-8 rounded-full flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+                      >
+                        <span
+                          className={`w-4 h-4 rounded-full border transition-transform block ${
+                            isSel
+                              ? "border-white ring-2 ring-white/45 scale-115"
+                              : "border-white/30 hover:scale-110"
+                          }`}
+                          style={{
+                            background: col.roofHex
+                              ? `linear-gradient(135deg, ${col.roofHex} 45%, ${col.hex} 48%)`
+                              : col.hex,
+                          }}
+                        />
+                      </button>
+                    );
+                  })}
+                  <span className="text-[10px] font-mono text-white/55 ml-1">
+                    {activeBayVariant.exShowroom}
+                  </span>
+                </div>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {activeBayCatalog && (
+                <button
+                  type="button"
+                  onClick={() => toggleCompare(activeBayCatalog.id)}
+                  className={`min-h-[44px] px-3.5 py-2 rounded-full border text-xs font-semibold transition-colors cursor-pointer ${
+                    compareIds.includes(activeBayCatalog.id)
+                      ? "bg-sky-400/20 border-sky-400 text-sky-300"
+                      : "border-white/15 text-white/75 hover:text-white"
+                  }`}
+                >
+                  {compareIds.includes(activeBayCatalog.id) ? "In Compare ✓" : "+ Compare"}
+                </button>
+              )}
+
+              {activeBay.catalogId === "new-elevate" && (
+                <button
+                  type="button"
+                  onClick={onJumpToElevateJournal}
+                  className="min-h-[44px] px-4 py-2 rounded-full border border-emerald-400/45 bg-emerald-500/10 text-emerald-300 text-xs font-semibold hover:bg-emerald-500/20 transition-colors cursor-pointer inline-flex items-center gap-1.5"
+                >
+                  <span>Journal Log</span>
+                  <ArrowUpRight className="w-3.5 h-3.5" />
+                </button>
+              )}
+
+              {activeBayCatalog && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setStudioAngle("front34");
+                    setStudioAutoSpin(true);
+                    setFocusedVehicle(activeBayCatalog);
+                  }}
+                  className="min-h-[44px] px-5 py-2 rounded-full bg-white text-[#090A0C] text-xs font-bold uppercase tracking-[0.14em] hover:bg-[#e4b04a] transition-colors cursor-pointer inline-flex items-center gap-1.5"
+                >
+                  <RotateCw className="w-3.5 h-3.5" />
+                  <span>Open Rotating Studio</span>
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
       </section>
 
-      {/* SECTION 3: COLLAPSIBLE SIDE-BY-SIDE COMPARISON DESK */}
+      {/* COLLAPSIBLE COMPARISON DESK (Directly Paired with Showroom Bays) */}
       <AnimatePresence>
         {showCompareMatrix && (
           <motion.section
-            initial={{ opacity: 0, y: 14 }}
+            initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 10 }}
-            className="max-w-7xl mx-auto px-4 sm:px-6 mb-10"
+            exit={{ opacity: 0, y: 8 }}
+            className="max-w-7xl mx-auto px-4 sm:px-6 mb-14"
           >
             <div className="rounded-3xl border border-white/12 bg-white/[0.03] p-6 sm:p-8">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
@@ -739,21 +852,21 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
                   <span className="text-[11px] font-mono uppercase tracking-[0.2em] text-sky-400">
                     Showroom Advisor Desk
                   </span>
-                  <h3 className="text-2xl font-bold text-white mt-0.5">
-                    Instant Model Comparison Matrix
-                  </h3>
+                  <h2 className="text-2xl font-bold text-white mt-0.5">
+                    Side-by-Side Comparison Matrix
+                  </h2>
                 </div>
                 <button
                   type="button"
                   onClick={() => setShowCompareMatrix(false)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-white/15 text-xs text-white/75 hover:text-white cursor-pointer self-start sm:self-auto"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-white/15 text-xs text-white/75 hover:text-white cursor-pointer self-start sm:self-auto"
                 >
                   <span>Close Desk</span>
                   <X className="w-3.5 h-3.5" />
                 </button>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4">
                 {compareCars.map((car) => (
                   <div
                     key={car.id}
@@ -762,7 +875,7 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
                     <div>
                       <div className="flex items-center justify-between gap-2 mb-3">
                         <span
-                          className="text-[10px] font-mono uppercase tracking-[0.18em] px-2.5 py-0.5 rounded-full border"
+                          className="text-[10px] font-mono uppercase tracking-[0.16em] px-2.5 py-0.5 rounded-full border"
                           style={{
                             borderColor: `${car.accentHex}55`,
                             color: car.accentHex,
@@ -781,7 +894,7 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
                         </button>
                       </div>
 
-                      <div className="h-32 flex items-center justify-center mb-3 bg-gradient-to-b from-white/[0.04] to-transparent rounded-xl p-2">
+                      <div className="h-28 flex items-center justify-center mb-3 bg-gradient-to-b from-white/[0.04] to-transparent rounded-xl p-2">
                         <img
                           src={getActiveColor(car)?.image ?? car.image}
                           alt={`${car.name} — ${getActiveColor(car)?.name ?? ""}`}
@@ -789,14 +902,13 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
                         />
                       </div>
 
-                      <h4 className="text-lg font-bold text-white">{car.name}</h4>
-                      <p className="text-xs text-white/55">{getActiveColor(car)?.name}</p>
-                      <p className="text-xl font-mono font-bold text-[#e4b04a] mt-0.5">
+                      <h3 className="text-base font-bold text-white">{car.name}</h3>
+                      <p className="text-lg font-mono font-bold text-[#e4b04a] mt-0.5">
                         {car.startingPrice}
                       </p>
                     </div>
 
-                    <div className="mt-4 pt-4 border-t border-white/10 space-y-2 text-xs">
+                    <div className="mt-4 pt-3 border-t border-white/10 space-y-2 text-xs">
                       <div>
                         <span className="text-white/45 block text-[10px] font-mono uppercase">
                           Powertrain
@@ -805,13 +917,7 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
                       </div>
                       <div>
                         <span className="text-white/45 block text-[10px] font-mono uppercase">
-                          Transmission
-                        </span>
-                        <span className="text-white/90">{car.transmissionSummary}</span>
-                      </div>
-                      <div>
-                        <span className="text-white/45 block text-[10px] font-mono uppercase">
-                          Claimed Efficiency / Range
+                          Efficiency / Range
                         </span>
                         <span className="text-emerald-400 font-semibold">{car.mileageOrRange}</span>
                       </div>
@@ -824,7 +930,12 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
         )}
       </AnimatePresence>
 
-      {/* PARCMOOR WARM-IVORY ARCHITECTURAL CONFIGURATOR STUDIO (opens when clicking any bay or car) */}
+      {/* SECTION 2: FLAGSHIP HONDA ALPHA EV 360° & LFP X-RAY SPATIAL STAGE */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 mb-10">
+        <AlphaThreeShowcase />
+      </div>
+
+      {/* PARCMOOR WARM-IVORY (#F7F3EC) ROTATING CONFIGURATOR STUDIO OVERLAY */}
       <AnimatePresence>
         {focusedVehicle && (
           <motion.div
@@ -834,8 +945,8 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
             transition={{ duration: shouldReduceMotion ? 0.01 : 0.25 }}
             className="fixed inset-0 z-50 overflow-y-auto bg-[#F7F3EC] text-[#141210]"
           >
-            {/* Studio Top Bar */}
-            <div className="sticky top-0 z-30 border-b border-[#141210]/10 bg-[#F7F3EC]/90 backdrop-blur-md">
+            {/* Sticky Studio Top Bar */}
+            <div className="sticky top-0 z-30 border-b border-[#141210]/10 bg-[#F7F3EC]/92 backdrop-blur-md">
               <div className="max-w-7xl mx-auto px-4 sm:px-8 h-16 flex items-center justify-between gap-4">
                 <div className="flex items-center gap-3">
                   <span className="text-lg font-bold tracking-tight text-[#141210]">
@@ -857,15 +968,14 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
               </div>
             </div>
 
-            {/* Parcmoor 2-Column Warm-Ivory Architectural Stage */}
             <motion.div
-              initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: 14 }}
+              initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 8 }}
-              transition={{ duration: shouldReduceMotion ? 0.01 : 0.28 }}
-              className="max-w-7xl mx-auto px-4 sm:px-8 py-8 lg:py-12 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start"
+              transition={{ duration: shouldReduceMotion ? 0.01 : 0.26 }}
+              className="max-w-7xl mx-auto px-4 sm:px-8 py-8 lg:py-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start"
             >
-              {/* Left Column: Specs, Switcher, Summary Cards & Highlights */}
+              {/* Left Architectural Spec & Action Column */}
               <div className="lg:col-span-5 space-y-5">
                 <div>
                   <button
@@ -881,8 +991,7 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
                   </h2>
                   <p className="text-sm text-[#6B655D] mt-1">{focusedVehicle.tagline}</p>
 
-                  {/* 4 Crisp Metadata Pills matching Parcmoor layout */}
-                  <div className="flex flex-wrap gap-2 mt-3.5 text-[11px] font-mono text-[#3F3A34]">
+                  <div className="flex flex-wrap gap-2 mt-3 text-[11px] font-mono text-[#3F3A34]">
                     <span className="px-2.5 py-1 rounded-full bg-[#EBE5DA] border border-black/8">
                       {focusedVehicle.fuelTypes.join(" / ")}
                     </span>
@@ -900,7 +1009,7 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
                   </div>
                 </div>
 
-                {/* Switch Car Dropdown */}
+                {/* Switch Car Dropdown (Covers ALL 6 Honda India Models cleanly) */}
                 <div>
                   <label
                     htmlFor="parcmoor-switch-car"
@@ -915,7 +1024,7 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
                       const next = HONDA_INDIA_LINEUP.find((c) => c.id === e.target.value);
                       if (next) {
                         setFocusedVehicle(next);
-                        setStudioViewMode(sideRenderByCatalogId[next.id] ? "side" : "34");
+                        setStudioAngle("front34");
                         setAlphaStudioFrame(0);
                       }
                     }}
@@ -929,7 +1038,7 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
                   </select>
                 </div>
 
-                {/* Dual Summary Action Cards */}
+                {/* Dual Action Cards */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   <div className="rounded-2xl bg-white border border-[#E5DFD3] p-4 shadow-xs flex flex-col justify-between">
                     <div>
@@ -996,7 +1105,7 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
                   </div>
                 </div>
 
-                {/* Clickable Exterior Paint Finish Picker */}
+                {/* Clickable Exterior Paint Finish Selector */}
                 <div className="rounded-2xl bg-white border border-[#E5DFD3] p-4">
                   <div className="flex items-center justify-between gap-2 mb-2.5">
                     <span className="text-[11px] font-mono uppercase tracking-[0.14em] text-[#746A5E]">
@@ -1006,7 +1115,7 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
                       </strong>
                     </span>
                     <span className="text-[11px] font-mono text-[#746A5E]">
-                      {focusedVehicle.colors.length} Finishes
+                      {focusedVehicle.colors.length} Colors
                     </span>
                   </div>
                   <div className="flex flex-wrap gap-1.5">
@@ -1019,7 +1128,8 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
                           onClick={() => {
                             setCarColor(focusedVehicle.id, idx);
                             if (focusedVehicle.id !== "honda-alpha") {
-                              setStudioViewMode("34");
+                              setStudioAutoSpin(false);
+                              setStudioAngle("front34");
                             }
                           }}
                           title={col.name}
@@ -1045,7 +1155,7 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
                   </div>
                 </div>
 
-                {/* Highlights 2x2 Architectural Grid */}
+                {/* Engineering Notes 2x2 Grid */}
                 <div>
                   <h3 className="text-sm font-bold text-[#141210] mb-2.5">Engineering Notes</h3>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -1064,59 +1174,97 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
                 </div>
               </div>
 
-              {/* Right Column: Large Warm-Ivory Studio Vehicle Display & View Switcher Pills */}
-              <div className="lg:col-span-7 lg:sticky lg:top-24 flex flex-col items-center justify-center rounded-3xl bg-[#F3EEE4] border border-[#E5DFD3] p-6 sm:p-10 min-h-[380px] sm:min-h-[500px]">
-                <div className="relative w-full flex-1 flex items-center justify-center py-6">
-                  <AnimatePresence mode="wait">
-                    {focusedVehicle.id === "honda-alpha" ? (
-                      <motion.img
-                        key={`alpha-${getActiveColor(focusedVehicle)?.slug}-${alphaStudioFrame}`}
-                        src={`media/alpha360/${
-                          getActiveColor(focusedVehicle)?.slug ?? "moonlit-white-black-roof"
-                        }/${String(alphaStudioFrame).padStart(2, "0")}.webp`}
-                        alt={`${focusedVehicle.name} in ${getActiveColor(focusedVehicle)?.name ?? ""}`}
-                        initial={{ opacity: 0.35, scale: 0.97 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                        exit={{ opacity: 0.35 }}
-                        transition={{ duration: shouldReduceMotion ? 0.01 : 0.22 }}
-                        className="relative z-10 w-full max-w-[640px] max-h-[360px] object-contain"
-                      />
+              {/* Right Interactive Rotating Turntable Stage */}
+              <div
+                onPointerDown={(e) => handleStudioDragStart(e.clientX)}
+                onPointerMove={(e) => handleStudioDragMove(e.clientX)}
+                onPointerUp={handleStudioDragEnd}
+                onPointerLeave={handleStudioDragEnd}
+                className="lg:col-span-7 lg:sticky lg:top-24 flex flex-col items-center justify-between rounded-3xl bg-[#F3EEE4] border border-[#E5DFD3] p-6 sm:p-10 min-h-[420px] sm:min-h-[540px] select-none cursor-grab active:cursor-grabbing"
+              >
+                <div className="w-full flex items-center justify-between text-[11px] font-mono text-[#746A5E]">
+                  <span className="inline-flex items-center gap-1.5">
+                    <MoveHorizontal className="w-3.5 h-3.5" />
+                    <span>Drag left / right to rotate model</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setStudioAutoSpin((v) => !v)}
+                    className={`min-h-[36px] px-3 py-1 rounded-full border text-[11px] font-semibold cursor-pointer inline-flex items-center gap-1.5 transition-colors ${
+                      studioAutoSpin
+                        ? "bg-[#0E0D0C] text-white border-[#0E0D0C]"
+                        : "bg-white text-[#141210] border-[#DDD5C9]"
+                    }`}
+                  >
+                    {studioAutoSpin ? (
+                      <>
+                        <Pause className="w-3 h-3" />
+                        <span>Auto-Spinning</span>
+                      </>
                     ) : (
-                      <motion.img
-                        key={
-                          studioViewMode === "side" && sideRenderByCatalogId[focusedVehicle.id]
-                            ? sideRenderByCatalogId[focusedVehicle.id]
-                            : getActiveColor(focusedVehicle)?.image ?? focusedVehicle.image
-                        }
-                        src={
-                          studioViewMode === "side" && sideRenderByCatalogId[focusedVehicle.id]
-                            ? sideRenderByCatalogId[focusedVehicle.id]
-                            : getActiveColor(focusedVehicle)?.image ?? focusedVehicle.image
-                        }
-                        alt={`${focusedVehicle.name} in ${getActiveColor(focusedVehicle)?.name ?? ""}`}
-                        initial={{ opacity: 0.35, scale: 0.97 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                        exit={{ opacity: 0.35 }}
-                        transition={{ duration: shouldReduceMotion ? 0.01 : 0.22 }}
-                        className="relative z-10 w-full max-w-[640px] max-h-[340px] object-contain"
-                      />
+                      <>
+                        <RotateCw className="w-3 h-3" />
+                        <span>Auto-Spin</span>
+                      </>
                     )}
-                  </AnimatePresence>
+                  </button>
+                </div>
 
-                  {/* Soft Warm-Studio Ground Shadow */}
+                <div className="relative w-full flex-1 flex items-center justify-center py-6">
+                  {focusedVehicle.id === "honda-alpha" ? (
+                    <img
+                      src={`media/alpha360/${
+                        getActiveColor(focusedVehicle)?.slug ?? "moonlit-white-black-roof"
+                      }/${String(alphaStudioFrame).padStart(2, "0")}.webp`}
+                      alt={`${focusedVehicle.name} in ${getActiveColor(focusedVehicle)?.name ?? ""}`}
+                      draggable={false}
+                      className="relative z-10 w-full max-w-[640px] max-h-[360px] object-contain"
+                    />
+                  ) : (
+                    (() => {
+                      const bayMatch = PARCMOOR_SHOWROOM_BAYS.find(
+                        (b) => b.catalogId === focusedVehicle.id
+                      );
+                      const src =
+                        studioAngle === "side" && bayMatch
+                          ? bayMatch.sideImage
+                          : studioAngle === "rear34" && bayMatch
+                          ? bayMatch.rearImage
+                          : getActiveColor(focusedVehicle)?.image ?? focusedVehicle.image;
+                      return (
+                        <AnimatePresence mode="wait">
+                          <motion.img
+                            key={src}
+                            src={src}
+                            alt={`${focusedVehicle.name} — ${studioAngle}`}
+                            draggable={false}
+                            initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0.3, scale: 0.97 }}
+                            animate={{ opacity: 1, scale: 1 }}
+                            exit={{ opacity: 0.3 }}
+                            transition={{ duration: shouldReduceMotion ? 0.01 : 0.28 }}
+                            className={`relative z-10 w-full max-w-[640px] max-h-[340px] ${
+                              src.endsWith(".jpg") ? "rounded-2xl object-cover shadow-xl" : "object-contain"
+                            }`}
+                          />
+                        </AnimatePresence>
+                      );
+                    })()
+                  )}
+
+                  {/* Warm Ivory Turntable Ring & Soft Contact Shadow */}
                   <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute left-[12%] right-[12%] bottom-5 h-7"
+                    className="pointer-events-none absolute left-[10%] right-[10%] bottom-3 h-10 rounded-full border border-[#141210]/12"
                     style={{
+                      transform: "perspective(500px) rotateX(68deg)",
                       background:
-                        "radial-gradient(ellipse 68% 58% at 50% 50%, rgba(20,18,16,0.28) 0%, rgba(20,18,16,0.08) 55%, transparent 78%)",
-                      filter: "blur(5px)",
+                        "radial-gradient(ellipse 68% 58% at 50% 50%, rgba(20,18,16,0.22) 0%, rgba(20,18,16,0.06) 55%, transparent 78%)",
                     }}
                   />
                 </div>
 
-                {/* Bottom Studio Camera Angle Pill Bar (matching Parcmoor UI) */}
-                <div className="mt-4 inline-flex flex-wrap items-center justify-center gap-1.5 rounded-full bg-white border border-[#DDD5C9] p-1.5 shadow-sm">
+                {/* Bottom Camera Angle Selector Bar */}
+                <div className="mt-2 inline-flex flex-wrap items-center justify-center gap-1.5 rounded-full bg-white border border-[#DDD5C9] p-1.5 shadow-sm">
                   {focusedVehicle.id === "honda-alpha" ? (
                     [
                       { label: "Three quarter", frame: 0 },
@@ -1127,7 +1275,10 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
                       <button
                         key={preset.label}
                         type="button"
-                        onClick={() => setAlphaStudioFrame(preset.frame)}
+                        onClick={() => {
+                          setStudioAutoSpin(false);
+                          setAlphaStudioFrame(preset.frame);
+                        }}
                         className={`min-h-[40px] px-4 py-1.5 rounded-full text-xs font-medium transition-colors cursor-pointer ${
                           alphaStudioFrame === preset.frame
                             ? "bg-[#0E0D0C] text-white"
@@ -1138,32 +1289,61 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
                       </button>
                     ))
                   ) : (
-                    <>
-                      {sideRenderByCatalogId[focusedVehicle.id] && (
-                        <button
-                          type="button"
-                          onClick={() => setStudioViewMode("side")}
-                          className={`min-h-[40px] px-4 py-1.5 rounded-full text-xs font-medium transition-colors cursor-pointer ${
-                            studioViewMode === "side"
-                              ? "bg-[#0E0D0C] text-white"
-                              : "text-[#5A5148] hover:text-[#141210]"
-                          }`}
-                        >
-                          Side Studio
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => setStudioViewMode("34")}
-                        className={`min-h-[40px] px-4 py-1.5 rounded-full text-xs font-medium transition-colors cursor-pointer ${
-                          studioViewMode === "34" || !sideRenderByCatalogId[focusedVehicle.id]
-                            ? "bg-[#0E0D0C] text-white"
-                            : "text-[#5A5148] hover:text-[#141210]"
-                        }`}
-                      >
-                        Three quarter ({getActiveColor(focusedVehicle)?.name?.split(" ")[0]})
-                      </button>
-                    </>
+                    (() => {
+                      const hasStudioAngles = PARCMOOR_SHOWROOM_BAYS.some(
+                        (b) => b.catalogId === focusedVehicle.id
+                      );
+                      return (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setStudioAutoSpin(false);
+                              setStudioAngle("front34");
+                            }}
+                            className={`min-h-[40px] px-4 py-1.5 rounded-full text-xs font-medium transition-colors cursor-pointer ${
+                              studioAngle === "front34" || !hasStudioAngles
+                                ? "bg-[#0E0D0C] text-white"
+                                : "text-[#5A5148] hover:text-[#141210]"
+                            }`}
+                          >
+                            Three quarter
+                          </button>
+                          {hasStudioAngles && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setStudioAutoSpin(false);
+                                  setStudioAngle("side");
+                                }}
+                                className={`min-h-[40px] px-4 py-1.5 rounded-full text-xs font-medium transition-colors cursor-pointer ${
+                                  studioAngle === "side"
+                                    ? "bg-[#0E0D0C] text-white"
+                                    : "text-[#5A5148] hover:text-[#141210]"
+                                }`}
+                              >
+                                Side 90°
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setStudioAutoSpin(false);
+                                  setStudioAngle("rear34");
+                                }}
+                                className={`min-h-[40px] px-4 py-1.5 rounded-full text-xs font-medium transition-colors cursor-pointer ${
+                                  studioAngle === "rear34"
+                                    ? "bg-[#0E0D0C] text-white"
+                                    : "text-[#5A5148] hover:text-[#141210]"
+                                }`}
+                              >
+                                Rear 3/4
+                              </button>
+                            </>
+                          )}
+                        </>
+                      );
+                    })()
                   )}
                 </div>
               </div>
@@ -1172,198 +1352,5 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
         )}
       </AnimatePresence>
     </div>
-  );
-}
-
-function LineupShowroomCard({
-  car,
-  index,
-  selectedColorIdx,
-  onSelectColor,
-  isComparing,
-  onToggleCompare,
-  onOpenBay,
-  onJumpElevate,
-}: {
-  car: HondaVehicleModel;
-  index: number;
-  selectedColorIdx: number;
-  onSelectColor: (colorIdx: number) => void;
-  isComparing: boolean;
-  onToggleCompare: () => void;
-  onOpenBay: () => void;
-  onJumpElevate?: () => void;
-}) {
-  const shouldReduceMotion = Boolean(useReducedMotion());
-  const activeColor = car.colors[selectedColorIdx] ?? car.colors[0];
-  const displayImage = activeColor?.image ?? car.image;
-
-  return (
-    <motion.article
-      layout
-      initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.95 }}
-      transition={{ delay: shouldReduceMotion ? 0 : index * 0.05, duration: shouldReduceMotion ? 0.01 : 0.35 }}
-      whileHover={shouldReduceMotion ? undefined : { y: -6 }}
-      className="group relative rounded-3xl border border-white/12 bg-[#0c1018] overflow-hidden flex flex-col justify-between hover:border-white/30 transition-all shadow-[0_16px_45px_rgba(0,0,0,0.45)]"
-    >
-      {/* Dynamic Sweep Light Accent on Hover */}
-      <div
-        className="h-1 w-full opacity-80"
-        style={{ background: `linear-gradient(90deg, ${car.accentHex}, transparent)` }}
-      />
-
-      <div className="p-6">
-        <div className="flex items-center justify-between gap-2 mb-3">
-          <div className="flex flex-wrap items-center gap-1.5">
-            {car.badge && (
-              <span
-                className="px-2.5 py-0.5 rounded-full text-[10px] font-mono uppercase tracking-[0.16em] font-semibold"
-                style={{
-                  backgroundColor: `${car.accentHex}20`,
-                  color: car.accentHex,
-                  border: `1px solid ${car.accentHex}45`,
-                }}
-              >
-                {car.badge}
-              </span>
-            )}
-            {onJumpElevate && (
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 text-[10px] font-mono">
-                <Award className="w-3 h-3" />
-                25,249+ km Owner Log
-              </span>
-            )}
-          </div>
-          <span className="text-[11px] font-mono text-white/45">{car.bodyType}</span>
-        </div>
-
-        {/* Official Model Vehicle Image on Lit Stage */}
-        <div
-          onClick={onOpenBay}
-          className="relative h-48 rounded-2xl overflow-hidden flex items-center justify-center p-3 cursor-pointer"
-          style={{
-            background: `radial-gradient(ellipse at 50% 65%, ${(activeColor?.hex ?? car.accentHex)}38 0%, #070a10 74%)`,
-          }}
-        >
-          <AnimatePresence mode="wait">
-            <motion.img
-              key={displayImage}
-              src={displayImage}
-              alt={`${car.name} in ${activeColor?.name ?? ""}`}
-              initial={{ opacity: 0.45, scale: 0.97 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0.45 }}
-              transition={{ duration: 0.18 }}
-              loading="lazy"
-              className="max-h-full max-w-full object-contain group-hover:scale-108 transition-transform duration-500 drop-shadow-[0_18px_30px_rgba(0,0,0,0.8)]"
-            />
-          </AnimatePresence>
-        </div>
-
-        <div className="mt-4 flex items-baseline justify-between gap-2">
-          <h3 className="text-2xl font-bold text-white">{car.name}</h3>
-          <span className="text-lg font-mono font-bold text-[#e4b04a]">
-            {car.startingPrice}
-          </span>
-        </div>
-        <p className="text-xs text-white/60 mt-1">{car.tagline}</p>
-
-        {/* Key Metrics */}
-        <div className="mt-4 space-y-2 text-xs">
-          <div className="flex items-start justify-between gap-3 py-1.5 border-b border-white/8">
-            <span className="text-white/45 font-mono flex items-center gap-1.5 shrink-0">
-              <Gauge className="w-3.5 h-3.5" />
-              Engine
-            </span>
-            <span className="text-white/90 text-right leading-snug">
-              {car.engineSummary}
-            </span>
-          </div>
-          <div className="flex items-center justify-between gap-2 py-1.5 border-b border-white/8">
-            <span className="text-white/45 font-mono">Mileage / Range</span>
-            <span className="text-emerald-400 font-semibold text-right">
-              {car.mileageOrRange}
-            </span>
-          </div>
-        </div>
-
-        {/* Interactive Clickable Color Swatches */}
-        <div className="mt-4 pt-3 border-t border-white/8">
-          <div className="flex items-center justify-between gap-2 mb-2">
-            <span className="text-[11px] font-medium text-white/85 truncate">
-              {activeColor?.name}
-            </span>
-            <span className="text-[10px] font-mono text-white/45 shrink-0">
-              {car.colors.length} Colors
-            </span>
-          </div>
-          <div className="flex flex-wrap items-center gap-0.5">
-            {car.colors.map((col, colorIdx) => {
-              const isSelected = selectedColorIdx === colorIdx;
-              return (
-                <button
-                  key={col.name}
-                  type="button"
-                  onClick={() => onSelectColor(colorIdx)}
-                  title={`Switch ${car.name} to ${col.name}`}
-                  aria-label={`Select ${col.name} for ${car.name}`}
-                  aria-pressed={isSelected}
-                  className="w-11 h-11 rounded-full flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
-                >
-                  <span
-                    className={`w-5 h-5 rounded-full border transition-all block ${
-                      isSelected
-                        ? "border-white ring-2 ring-white/45 scale-115 shadow-md"
-                        : "border-white/30 hover:scale-110 hover:border-white/75"
-                    }`}
-                    style={{
-                      background: col.roofHex
-                        ? `linear-gradient(135deg, ${col.roofHex} 45%, ${col.hex} 48%)`
-                        : col.hex,
-                    }}
-                  />
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      </div>
-
-      {/* Footer Actions */}
-      <div className="px-6 py-4 bg-white/[0.02] border-t border-white/10 flex flex-wrap items-center justify-between gap-2">
-        <button
-          type="button"
-          onClick={onOpenBay}
-          className="px-4 py-2 rounded-full bg-white text-[#07090d] text-xs font-bold uppercase tracking-[0.12em] hover:bg-[#e4b04a] transition-colors cursor-pointer"
-        >
-          Inspect Bay
-        </button>
-
-        <div className="flex items-center gap-1.5">
-          {onJumpElevate && (
-            <button
-              type="button"
-              onClick={onJumpElevate}
-              className="px-3 py-2 rounded-full border border-emerald-400/35 text-emerald-300 text-xs font-semibold hover:bg-emerald-500/15 transition-colors cursor-pointer"
-            >
-              Read Log
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={onToggleCompare}
-            className={`px-3 py-2 rounded-full border text-xs font-semibold transition-colors cursor-pointer ${
-              isComparing
-                ? "bg-sky-400/20 border-sky-400 text-sky-300"
-                : "border-white/15 text-white/70 hover:text-white"
-            }`}
-          >
-            {isComparing ? "Comparing ✓" : "+ Compare"}
-          </button>
-        </div>
-      </div>
-    </motion.article>
   );
 }
