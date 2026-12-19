@@ -6,13 +6,11 @@ import {
   ChevronLeft,
   ChevronRight,
   ExternalLink,
-  MoveHorizontal,
-  Pause,
   RotateCw,
-  X,
 } from "lucide-react";
 import { HONDA_INDIA_LINEUP, type HondaVehicleModel } from "../data/hondaCatalogData";
 import { AlphaThreeShowcase } from "../components/AlphaThreeShowcase";
+import { HondaVantaStudio } from "../components/HondaVantaStudio";
 
 type ShowroomStageMode = "hero" | "bay" | "isolating" | "studio";
 type StudioPresetKey = "threeQuarter" | "front" | "side" | "rear";
@@ -237,10 +235,6 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
   const [stageMode, setStageMode] = useState<ShowroomStageMode>("hero");
   const [activeBayIdx, setActiveBayIdx] = useState<number>(2); // Center bay: Honda Elevate (03)
   const [hoveredBayIdx, setHoveredBayIdx] = useState<number | null>(null);
-
-  const [studioFrame, setStudioFrame] = useState<number>(0);
-  const [studioDir, setStudioDir] = useState<1 | -1>(1);
-  const [studioAutoSpin, setStudioAutoSpin] = useState<boolean>(true);
   const [showCompareMatrix, setShowCompareMatrix] = useState<boolean>(false);
 
   const [selectedColorByCar, setSelectedColorByCar] = useState<Record<string, number>>(() => ({
@@ -257,9 +251,7 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
   );
 
   const isolateTimerRef = useRef<number | null>(null);
-  const dragStartRef = useRef<number | null>(null);
   const baySwipeStartRef = useRef<number | null>(null);
-  const preloadedColorKeysRef = useRef<Set<string>>(new Set());
 
   const activeBay = PARCMOOR_BAYS[activeBayIdx] ?? PARCMOOR_BAYS[2];
   const activeCatalog = useMemo(
@@ -281,66 +273,6 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
     };
   }, []);
 
-  useEffect(() => {
-    if (shouldReduceMotion) setStudioAutoSpin(false);
-  }, [shouldReduceMotion]);
-
-  // Preload all 36 frames of the active car + selected color before entering or spinning the studio
-  useEffect(() => {
-    if (stageMode === "hero") return;
-    const cfg = MODEL_360_CONFIG[activeCatalog.id];
-    if (!cfg) return;
-    const colorIdx = selectedColorByCar[activeCatalog.id] ?? 0;
-    const key = `${activeCatalog.id}:${colorIdx}`;
-    if (preloadedColorKeysRef.current.has(key)) return;
-    preloadedColorKeysRef.current.add(key);
-
-    for (let i = 0; i < 36; i++) {
-      const url = getModelFrameUrl(activeCatalog.id, colorIdx, i);
-      if (url) {
-        const img = new Image();
-        img.src = url;
-      }
-    }
-  }, [stageMode, activeCatalog.id, selectedColorByCar]);
-
-  // Continuous seamless 360° turntable inside the Warm-Ivory Studio
-  useEffect(() => {
-    if (stageMode !== "studio" || !studioAutoSpin || shouldReduceMotion) return;
-    const cfg = MODEL_360_CONFIG[activeCatalog.id];
-    if (!cfg) return;
-
-    const timer = window.setInterval(() => {
-      setStudioFrame((prev) => {
-        if (cfg.pingPong) {
-          const next = prev + studioDir;
-          if (next >= 35) {
-            setStudioDir(-1);
-            return 35;
-          }
-          if (next <= 0) {
-            setStudioDir(1);
-            return 0;
-          }
-          return next;
-        }
-        return (prev + 1) % 36;
-      });
-    }, 95);
-
-    return () => window.clearInterval(timer);
-  }, [stageMode, studioAutoSpin, studioDir, shouldReduceMotion, activeCatalog.id]);
-
-  // Lock body scroll while Warm-Ivory Studio modal covers the viewport
-  useEffect(() => {
-    if (stageMode !== "studio") return;
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = prevOverflow;
-    };
-  }, [stageMode]);
-
   const openBayFocus = useCallback((idx: number) => {
     if (isolateTimerRef.current !== null) {
       window.clearTimeout(isolateTimerRef.current);
@@ -355,13 +287,8 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
   }, []);
 
   const enterStudioWithIsolation = useCallback(
-    (bayIdx: number, preset: StudioPresetKey = "threeQuarter") => {
-      const bay = PARCMOOR_BAYS[bayIdx] ?? PARCMOOR_BAYS[2];
-      const cfg = MODEL_360_CONFIG[bay.catalogId];
+    (bayIdx: number, _preset: StudioPresetKey = "threeQuarter") => {
       setActiveBayIdx(bayIdx);
-      setStudioDir(1);
-      setStudioFrame(cfg ? cfg.presets[preset] : 0);
-      setStudioAutoSpin(!shouldReduceMotion);
 
       if (isolateTimerRef.current !== null) {
         window.clearTimeout(isolateTimerRef.current);
@@ -389,14 +316,14 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
     setStageMode(targetMode);
   }, []);
 
-  // Keyboard navigation: Left/Right pans across the 5 showroom bays, Enter opens 3D studio, Esc steps back
+  // Keyboard navigation: Left/Right pans across the 5 showroom bays, Esc steps back (studio handles its own keys)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
+      if (stageMode === "studio") return;
 
       if (e.key === "Escape") {
-        if (stageMode === "studio") exitStudioToFloor("bay");
-        else if (stageMode === "bay" || stageMode === "isolating") exitStudioToFloor("hero");
+        if (stageMode === "bay" || stageMode === "isolating") exitStudioToFloor("hero");
         else if (showCompareMatrix) setShowCompareMatrix(false);
         return;
       }
@@ -428,30 +355,6 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
     return colors[idx] ?? colors[0];
   };
 
-  const handleStudioDragStart = (clientX: number) => {
-    dragStartRef.current = clientX;
-    setStudioAutoSpin(false);
-  };
-
-  const handleStudioDragMove = (clientX: number) => {
-    if (dragStartRef.current === null) return;
-    const cfg = MODEL_360_CONFIG[activeCatalog.id];
-    if (!cfg) return;
-    const dx = clientX - dragStartRef.current;
-    if (Math.abs(dx) >= 12) {
-      const step = dx > 0 ? 1 : -1;
-      setStudioFrame((f) => {
-        if (cfg.pingPong) return Math.max(0, Math.min(35, f + step));
-        return (f + step + 36) % 36;
-      });
-      dragStartRef.current = clientX;
-    }
-  };
-
-  const handleStudioDragEnd = () => {
-    dragStartRef.current = null;
-  };
-
   const handleBayPointerDown = (clientX: number) => {
     if (stageMode !== "bay") return;
     baySwipeStartRef.current = clientX;
@@ -465,15 +368,6 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
       stepBay(dx < 0 ? 1 : -1);
     }
   };
-
-  const currentStudioImage = useMemo(() => {
-    const colorIdx = selectedColorByCar[activeCatalog.id] ?? 0;
-    return (
-      getModelFrameUrl(activeCatalog.id, colorIdx, studioFrame) ??
-      getActiveColor(activeCatalog)?.image ??
-      activeCatalog.image
-    );
-  }, [activeCatalog, selectedColorByCar, studioFrame]);
 
   // Camera zoom & pan transform applied directly to the 5-bay showroom floor strip.
   // Framer Motion emits `translateX(...) scale(...)`, so translateX must be scaled by cameraScale to center each bay exactly!
@@ -1184,353 +1078,22 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
       </section>
 
       {/* =====================================================================
-          SECTION 4: WARM-IVORY (#F7F3EC) FULL-SCREEN 360° STUDIO (00:04-00:05)
+          SECTION 4: AUTHENTIC 4-STEP VANTA-STYLE HONDA STUDIO
+          Colours (circle reveal) -> Trims (zoom) -> Cabin (hub iris) -> Summary (pale wipe)
          ===================================================================== */}
       <AnimatePresence>
         {stageMode === "studio" && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: shouldReduceMotion ? 0.01 : 0.32 }}
-            className="fixed inset-0 z-[60] overflow-y-auto bg-[#F7F3EC] text-[#141210]"
-          >
-            {/* Minimal Sticky Studio Top Bar */}
-            <div className="sticky top-0 z-30 border-b border-[#141210]/10 bg-[#F7F3EC]/92 backdrop-blur-md">
-              <div className="max-w-7xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-4">
-                <div className="flex items-center gap-3">
-                  <span className="text-lg font-bold tracking-[-0.03em] text-[#141210]">
-                    honda studio
-                  </span>
-                  <span className="hidden sm:inline-block px-3 py-1 rounded-full bg-[#ECE6DB] text-[11px] font-medium text-[#5A5148]">
-                    Bay {activeBay.bayNumber} · {activeCatalog.bodyType}
-                  </span>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => exitStudioToFloor("hero")}
-                    className="min-h-[40px] px-4 rounded-full bg-[#141210] text-white text-xs font-semibold hover:bg-[#2d2925] transition-colors cursor-pointer inline-flex items-center gap-1.5"
-                  >
-                    <ArrowLeft className="w-3.5 h-3.5" />
-                    <span>Back to the cars</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => exitStudioToFloor("bay")}
-                    aria-label="Close studio"
-                    className="w-10 h-10 rounded-full border border-[#141210]/15 flex items-center justify-center text-[#141210]/70 hover:text-[#141210] hover:bg-black/5 transition-colors cursor-pointer"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            {/* Two-Column Parcmoor Studio Layout */}
-            <motion.div
-              initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: 14 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 10 }}
-              transition={{ duration: shouldReduceMotion ? 0.01 : 0.28 }}
-              className="max-w-7xl mx-auto px-5 sm:px-8 py-5 lg:py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start"
-            >
-              {/* Left Specs, Switcher, Dual Action Cards, Paint Finishes, 2x2 Highlights */}
-              <div className="lg:col-span-5 space-y-3.5">
-                <div>
-                  <button
-                    type="button"
-                    onClick={() => exitStudioToFloor("hero")}
-                    className="text-xs font-medium text-[#B45309] hover:text-[#78350F] transition-colors cursor-pointer inline-flex items-center gap-1 mb-2"
-                  >
-                    <ArrowLeft className="w-3 h-3" />
-                    <span>To the showroom</span>
-                  </button>
-                  <h2 className="text-3xl sm:text-4xl font-bold tracking-[-0.03em] text-[#141210]">
-                    {activeCatalog.name}
-                  </h2>
-                  <p className="text-sm text-[#6B655D] mt-1">{activeCatalog.tagline}</p>
-
-                  <div className="flex flex-wrap gap-2 mt-3 text-[11px] font-medium text-[#3F3A34]">
-                    <span className="px-2.5 py-1 rounded-full bg-[#ECE6DB]">
-                      {activeCatalog.fuelTypes.join(" / ")}
-                    </span>
-                    <span className="px-2.5 py-1 rounded-full bg-[#ECE6DB]">
-                      {activeBay.powerStat}
-                    </span>
-                    <span className="px-2.5 py-1 rounded-full bg-[#ECE6DB]">
-                      {activeBay.efficiencyStat}
-                    </span>
-                    <span className="px-2.5 py-1 rounded-full bg-[#ECE6DB]">
-                      {getAvailableColors(activeCatalog).length} finishes
-                    </span>
-                  </div>
-                </div>
-
-                {/* Switch car dropdown (matches Parcmoor 00:04) */}
-                <div>
-                  <label
-                    htmlFor="parcmoor-switch-car"
-                    className="block text-[11px] font-medium text-[#746A5E] mb-1.5"
-                  >
-                    Switch car
-                  </label>
-                  <select
-                    id="parcmoor-switch-car"
-                    value={activeBayIdx}
-                    onChange={(e) => {
-                      const nextIdx = Number(e.target.value);
-                      const nextBay = PARCMOOR_BAYS[nextIdx];
-                      const cfg = MODEL_360_CONFIG[nextBay.catalogId];
-                      setActiveBayIdx(nextIdx);
-                      setStudioDir(1);
-                      setStudioFrame(cfg ? cfg.presets.threeQuarter : 0);
-                      setStudioAutoSpin(!shouldReduceMotion);
-                    }}
-                    className="w-full min-h-[44px] px-3.5 py-2 rounded-xl bg-white border border-[#DFD8CC] text-sm font-medium text-[#141210] shadow-xs focus:outline-none focus:ring-2 focus:ring-amber-600 cursor-pointer"
-                  >
-                    {PARCMOOR_BAYS.map((bay, idx) => (
-                      <option key={bay.id} value={idx}>
-                        Bay {bay.bayNumber} — {bay.shortName}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                {/* Dual Action Cards (mirrors Parcmoor "Buy it" / "Hire it") */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                  <div className="rounded-2xl bg-white border border-[#E6E0D5] p-4 shadow-xs flex flex-col justify-between">
-                    <div>
-                      <span className="text-[11px] font-medium text-[#746A5E]">Ex-showroom</span>
-                      <div className="text-2xl font-bold tracking-tight text-[#141210] mt-1">
-                        {activeCatalog.startingPrice}
-                      </div>
-                      <p className="text-[11px] text-[#746A5E] mt-1 leading-snug">
-                        {activeCatalog.priceSubtext}
-                      </p>
-                    </div>
-                    <a
-                      href={activeCatalog.virtualShowroomUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="mt-4 min-h-[40px] px-4 rounded-full bg-[#11100E] text-white text-xs font-semibold hover:bg-[#2a2724] transition-colors inline-flex items-center justify-center gap-1.5"
-                    >
-                      <span>Official Honda VR</span>
-                      <ExternalLink className="w-3.5 h-3.5" />
-                    </a>
-                  </div>
-
-                  <div className="rounded-2xl bg-white border border-[#E6E0D5] p-4 shadow-xs flex flex-col justify-between">
-                    <div>
-                      <span className="text-[11px] font-medium text-[#746A5E]">
-                        {activeCatalog.id === "new-elevate" ? "Ownership Log" : "Powertrain"}
-                      </span>
-                      <div className="text-xl font-bold tracking-tight text-[#141210] mt-1">
-                        {activeCatalog.id === "new-elevate"
-                          ? "25,249+ km"
-                          : activeBay.efficiencyStat}
-                      </div>
-                      <p className="text-[11px] text-[#746A5E] mt-1 leading-snug">
-                        {activeCatalog.engineSummary}
-                      </p>
-                    </div>
-                    {activeCatalog.id === "new-elevate" ? (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          exitStudioToFloor("hero");
-                          onJumpToElevateJournal();
-                        }}
-                        className="mt-4 min-h-[40px] px-4 rounded-full bg-[#E08A1E] text-white text-xs font-semibold hover:bg-[#C67512] transition-colors cursor-pointer inline-flex items-center justify-center gap-1.5"
-                      >
-                        <span>Read Journal</span>
-                        <ArrowUpRight className="w-3.5 h-3.5" />
-                      </button>
-                    ) : (
-                      <a
-                        href={activeCatalog.officialUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="mt-4 min-h-[40px] px-4 rounded-full bg-[#E08A1E] text-white text-xs font-semibold hover:bg-[#C67512] transition-colors inline-flex items-center justify-center gap-1.5"
-                      >
-                        <span>Official Specs</span>
-                        <ArrowUpRight className="w-3.5 h-3.5" />
-                      </a>
-                    )}
-                  </div>
-                </div>
-
-                {/* Live Paint Finish Selector */}
-                <div className="rounded-2xl bg-white border border-[#E6E0D5] p-4">
-                  <div className="flex items-center justify-between text-[11px] text-[#746A5E] mb-2.5">
-                    <span>
-                      Finish:{" "}
-                      <strong className="text-[#141210]">
-                        {getActiveColor(activeCatalog)?.name}
-                      </strong>
-                    </span>
-                    <span className="font-mono">{getAvailableColors(activeCatalog).length}</span>
-                  </div>
-                  <div className="flex flex-wrap gap-1.5">
-                    {getAvailableColors(activeCatalog).map((col, idx) => {
-                      const active = (selectedColorByCar[activeCatalog.id] ?? 0) === idx;
-                      return (
-                        <button
-                          key={col.name}
-                          type="button"
-                          onClick={() => setCarColor(activeCatalog.id, idx)}
-                          title={col.name}
-                          aria-label={`Select ${col.name}`}
-                          className={`min-h-[34px] px-2.5 py-1 rounded-full text-[11px] transition-all cursor-pointer border inline-flex items-center gap-1.5 ${
-                            active
-                              ? "bg-[#11100E] text-white border-[#11100E] font-medium"
-                              : "bg-[#FAF7F2] border-[#DFD8CC] text-[#3F3A34] hover:border-[#141210]"
-                          }`}
-                        >
-                          <span
-                            className="w-3.5 h-3.5 rounded-full border border-black/15 shrink-0"
-                            style={{
-                              background: col.roofHex
-                                ? `linear-gradient(135deg, ${col.roofHex} 45%, ${col.hex} 48%)`
-                                : col.hex,
-                            }}
-                          />
-                          <span className="max-w-[130px] truncate">{col.name}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Highlights 2x2 Grid (mirrors Parcmoor "Drives" 2x2 card grid) */}
-                <div>
-                  <h3 className="text-sm font-bold text-[#141210] mb-2.5">Highlights</h3>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    {activeCatalog.highlights.slice(0, 4).map((hl, i) => (
-                      <div
-                        key={hl}
-                        className="rounded-xl bg-white border border-[#E6E0D5] p-3 text-xs text-[#3F3A34] leading-snug"
-                      >
-                        <div className="text-[10px] font-medium text-[#B45309] mb-1">
-                          Highlight 0{i + 1}
-                        </div>
-                        {hl}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              {/* Right Interactive 36-Frame 360° Turntable Stage (matches Parcmoor 00:04-00:05) */}
-              <div
-                onPointerDown={(e) => handleStudioDragStart(e.clientX)}
-                onPointerMove={(e) => handleStudioDragMove(e.clientX)}
-                onPointerUp={handleStudioDragEnd}
-                onPointerLeave={handleStudioDragEnd}
-                className="lg:col-span-7 lg:sticky lg:top-24 flex flex-col items-center justify-between rounded-3xl bg-[#F4EFE6] border border-[#E6E0D5] p-6 sm:p-10 min-h-[420px] sm:min-h-[560px] select-none cursor-grab active:cursor-grabbing"
-              >
-                <div className="w-full flex items-center justify-between text-[11px] font-mono text-[#746A5E]">
-                  <span className="inline-flex items-center gap-1.5">
-                    <MoveHorizontal className="w-3.5 h-3.5" />
-                    <span>Drag left or right to orbit ({Math.round((studioFrame / 36) * 360)}°)</span>
-                  </span>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setStudioAutoSpin((v) => !v);
-                    }}
-                    className={`min-h-[34px] px-3 rounded-full border text-[11px] font-medium cursor-pointer inline-flex items-center gap-1.5 transition-colors ${
-                      studioAutoSpin
-                        ? "bg-[#11100E] text-white border-[#11100E]"
-                        : "bg-white text-[#141210] border-[#DFD8CC]"
-                    }`}
-                  >
-                    {studioAutoSpin ? (
-                      <>
-                        <Pause className="w-3 h-3" />
-                        <span>Pause spin</span>
-                      </>
-                    ) : (
-                      <>
-                        <RotateCw className="w-3 h-3" />
-                        <span>Auto-spin</span>
-                      </>
-                    )}
-                  </button>
-                </div>
-
-                {/* Turntable Car Image + Tightly Grounded Studio Shadow */}
-                <div className="relative w-full flex-1 flex items-center justify-center py-4">
-                  <div className="relative w-full max-w-[760px] flex flex-col items-center justify-end">
-                    <img
-                      src={currentStudioImage}
-                      alt={`${activeCatalog.name} in ${getActiveColor(activeCatalog)?.name ?? ""}`}
-                      draggable={false}
-                      className="relative z-10 w-full max-h-[460px] object-contain scale-105 sm:scale-110 origin-bottom"
-                      style={
-                        activeCatalog.id === "all-new-zrv" || activeCatalog.id === "new-city"
-                          ? {
-                              maskImage:
-                                "linear-gradient(to bottom, black 0%, black 80%, transparent 88%)",
-                              WebkitMaskImage:
-                                "linear-gradient(to bottom, black 0%, black 80%, transparent 88%)",
-                            }
-                          : undefined
-                      }
-                    />
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute left-[18%] right-[18%] bottom-[8%] h-7 rounded-full z-0"
-                      style={{
-                        background:
-                          "radial-gradient(ellipse 68% 55% at 50% 50%, rgba(20,18,16,0.28) 0%, rgba(20,18,16,0.08) 58%, transparent 80%)",
-                      }}
-                    />
-                  </div>
-                </div>
-
-                {/* Centered White Camera Preset Pill Bar (Three quarter · Front · Side · Rear) */}
-                {(() => {
-                  const cfg = MODEL_360_CONFIG[activeCatalog.id];
-                  if (!cfg) return null;
-                  const presets: { key: StudioPresetKey; label: string }[] = [
-                    { key: "threeQuarter", label: "Three quarter" },
-                    { key: "front", label: "Front" },
-                    { key: "side", label: "Side" },
-                    { key: "rear", label: "Rear" },
-                  ];
-                  return (
-                    <div className="mt-2 inline-flex flex-wrap items-center justify-center gap-1 rounded-full bg-white border border-[#E2DBD0] p-1 shadow-xs">
-                      {presets.map((p) => {
-                        const targetFrame = cfg.presets[p.key];
-                        const isActive = studioFrame === targetFrame;
-                        return (
-                          <button
-                            key={p.key}
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setStudioAutoSpin(false);
-                              setStudioFrame(targetFrame);
-                            }}
-                            className={`min-h-[38px] px-4 rounded-full text-xs font-medium transition-colors cursor-pointer ${
-                              isActive
-                                ? "bg-[#11100E] text-white"
-                                : "text-[#5A5148] hover:text-[#141210]"
-                            }`}
-                          >
-                            {p.label}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  );
-                })()}
-              </div>
-            </motion.div>
-          </motion.div>
+          <HondaVantaStudio
+            bays={PARCMOOR_BAYS}
+            activeBayIdx={activeBayIdx}
+            car={activeCatalog}
+            availableColors={getAvailableColors(activeCatalog)}
+            selectedColorIdx={selectedColorByCar[activeCatalog.id] ?? 0}
+            onSelectColor={(colorIdx) => setCarColor(activeCatalog.id, colorIdx)}
+            onSwitchBay={(nextIdx) => setActiveBayIdx(nextIdx)}
+            onCloseToFloor={(target) => exitStudioToFloor(target)}
+            onJumpToElevateJournal={onJumpToElevateJournal}
+          />
         )}
       </AnimatePresence>
     </div>
