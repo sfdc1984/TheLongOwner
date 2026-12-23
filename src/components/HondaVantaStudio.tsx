@@ -44,8 +44,8 @@ interface ModelStudioMeta {
   presets: { threeQuarter: number; front: number; side: number; rear: number };
   colorSlugs: string[];
   fallbackSlug: string;
-  /** Measured front-wheel hub coords (%) on the pure side profile frame for VANTA R iris reveal */
-  hub: { xPct: number; yPct: number };
+  /** Measured front-wheel hub coords & exact alloy rim radius (%) on the pure side profile frame */
+  hub: { xPct: number; yPct: number; rWPct: number; rHPct: number; imgW: number; imgH: number };
   /** Clean trims/grades aligned to real Honda India lineup data */
   trims: RealHondaTrim[];
   /** Real cabin shots (Elevate & ALPHA have studio interior photography; others highlight real features over 360°) */
@@ -66,7 +66,7 @@ export const HONDA_STUDIO_META: Record<string, ModelStudioMeta> = {
       "meteoroid-grey-metallic",
     ],
     fallbackSlug: "obsidian-blue-pearl",
-    hub: { xPct: 24.9, yPct: 69.3 },
+    hub: { xPct: 20.31, yPct: 67.81, rWPct: 4.59, rHPct: 8.14, imgW: 980, imgH: 553 },
     trims: [
       {
         id: "amaze-v",
@@ -135,7 +135,7 @@ export const HONDA_STUDIO_META: Record<string, ModelStudioMeta> = {
       "lunar-silver-metallic",
     ],
     fallbackSlug: "radiant-red-metallic",
-    hub: { xPct: 32.5, yPct: 69.9 },
+    hub: { xPct: 29.81, yPct: 67.65, rWPct: 2.78, rHPct: 7.41, imgW: 1080, imgH: 405 },
     trims: [
       {
         id: "city-sv",
@@ -208,7 +208,7 @@ export const HONDA_STUDIO_META: Record<string, ModelStudioMeta> = {
       "platinum-white-pearl",
     ],
     fallbackSlug: "platinum-white-pearl",
-    hub: { xPct: 34.4, yPct: 72.8 },
+    hub: { xPct: 31.57, yPct: 70.86, rWPct: 3.15, rHPct: 8.4, imgW: 1080, imgH: 405 },
     trims: [
       {
         id: "elevate-sv",
@@ -233,8 +233,8 @@ export const HONDA_STUDIO_META: Record<string, ModelStudioMeta> = {
       {
         id: "elevate-zx",
         code: "03",
-        name: "ZX CVT (Garage Car)",
-        subtitle: "25,249+ km Proven NH44 Tourer",
+        name: "ZX CVT",
+        subtitle: "Garage Car · 25,249+ km Proven",
         price: "₹ 15,21,000*",
         powertrain: "1,498 cc 4-Cyl · 7-Step Paddle CVT",
         efficiency: "16.61 km/l (20.2 real)",
@@ -284,7 +284,7 @@ export const HONDA_STUDIO_META: Record<string, ModelStudioMeta> = {
       "meteoroid-grey-metallic",
     ],
     fallbackSlug: "meteoroid-grey-metallic",
-    hub: { xPct: 35.6, yPct: 68.9 },
+    hub: { xPct: 32.5, yPct: 65.93, rWPct: 2.87, rHPct: 7.65, imgW: 1080, imgH: 405 },
     trims: [
       {
         id: "zrv-ehev",
@@ -345,7 +345,7 @@ export const HONDA_STUDIO_META: Record<string, ModelStudioMeta> = {
       "moonlit-white-pearl",
     ],
     fallbackSlug: "moonlit-white-black-roof",
-    hub: { xPct: 23.8, yPct: 77.0 },
+    hub: { xPct: 26.2, yPct: 73.33, rWPct: 4.17, rHPct: 11.11, imgW: 1080, imgH: 405 },
     trims: [
       {
         id: "alpha-core",
@@ -427,10 +427,10 @@ function getPaintStageTone(hex: string): string {
   const r = parseInt(clean.slice(0, 2), 16) || 24;
   const g = parseInt(clean.slice(2, 4), 16) || 24;
   const b = parseInt(clean.slice(4, 6), 16) || 24;
-  // Mix ~18% of the paint hue into deep obsidian #090808 so white/silver stay moody & rich
-  const tr = Math.round(9 + r * 0.14);
-  const tg = Math.round(8 + g * 0.13);
-  const tb = Math.round(8 + b * 0.13);
+  // Mix ~14% of the paint hue into Elevate Journal obsidian #07090d so white/silver stay moody & cohesive
+  const tr = Math.round(7 + r * 0.14);
+  const tg = Math.round(9 + g * 0.13);
+  const tb = Math.round(13 + b * 0.13);
   return `rgb(${tr}, ${tg}, ${tb})`;
 }
 
@@ -493,6 +493,38 @@ export function HondaVantaStudio({
 
   const dragStartRef = useRef<number | null>(null);
   const preloadedRef = useRef<Set<string>>(new Set());
+
+  // VANTA R trailing directional arrow cursor refs (Colours step, desktop-only)
+  const stageRef = useRef<HTMLDivElement>(null);
+  const arrowElRef = useRef<HTMLDivElement>(null);
+  const pointerRef = useRef<{ x: number; y: number; inside: boolean; side: -1 | 1 }>({
+    x: 0,
+    y: 0,
+    inside: false,
+    side: 1,
+  });
+  const arrowGhostStartRef = useRef<number | null>(null);
+
+  // Dynamic ticker container width for exact centered gliding track + live desktop check
+  const tickerViewportRef = useRef<HTMLDivElement>(null);
+  const [tickerWidth, setTickerWidth] = useState<number>(() =>
+    typeof window !== "undefined" ? window.innerWidth : 1280
+  );
+  const [isDesktop, setIsDesktop] = useState<boolean>(() =>
+    typeof window !== "undefined" ? window.innerWidth >= 1024 : true
+  );
+
+  useEffect(() => {
+    const onResize = () => setIsDesktop(window.innerWidth >= 1024);
+    window.addEventListener("resize", onResize, { passive: true });
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+
+  // Subtle VANTA R wheel landing spin & trim-swap dip refs (original caliper color preserved)
+  const wheelSpinRef = useRef<HTMLDivElement>(null);
+  const wheelDipRef = useRef<HTMLDivElement>(null);
+  const wheelSpinTriggerRef = useRef<number>(0);
+  const wheelRafRef = useRef<number>(0);
 
   const activeColor = availableColors[selectedColorIdx] ?? availableColors[0];
   const prevColor = availableColors[prevColorIdx] ?? activeColor;
@@ -567,9 +599,152 @@ export function HondaVantaStudio({
     };
   }, []);
 
+  // Measure ticker viewport width so the active paint glides cleanly to exact center
+  useEffect(() => {
+    if (step !== "colours") return;
+    const el = tickerViewportRef.current;
+    if (!el) return;
+    const update = () => setTickerWidth(el.clientWidth || 960);
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [step, availableColors.length]);
+
+  // VANTA R trailing orange-red directional arrow cursor (desktop-only, respects reduced motion)
+  useEffect(() => {
+    if (shouldReduceMotion) return;
+    const el = arrowElRef.current;
+    if (!el) return;
+
+    let rafId = 0;
+    let cx = pointerRef.current.x;
+    let cy = pointerRef.current.y;
+    let rot = 0;
+    let vis = 0;
+
+    const tick = (now: number) => {
+      rafId = requestAnimationFrame(tick);
+      const p = pointerRef.current;
+      const shouldShow = step === "colours" && !orbitMode && p.inside && window.innerWidth >= 640;
+
+      // Smooth follow + rotation flip at midline (180° left, 0° right)
+      const targetX = p.x + 16;
+      const targetY = p.y + 14;
+      cx += (targetX - cx) * 0.22;
+      cy += (targetY - cy) * 0.22;
+
+      const targetRot = p.side < 0 ? 180 : 0;
+      rot += (targetRot - rot) * 0.18;
+
+      vis += ((shouldShow ? 1 : 0) - vis) * 0.12;
+
+      // Brief ghost pulse when clicking to switch paint (1 - 0.75 * sin(πt) over 550ms)
+      let ghost = 1;
+      if (arrowGhostStartRef.current !== null) {
+        const dt = now - arrowGhostStartRef.current;
+        if (dt >= 550) {
+          arrowGhostStartRef.current = null;
+        } else {
+          const t = Math.max(0, dt / 550);
+          ghost = 1 - 0.75 * Math.sin(Math.PI * t);
+        }
+      }
+
+      el.style.transform = `translate3d(${cx.toFixed(1)}px, ${cy.toFixed(1)}px, 0) rotate(${rot.toFixed(1)}deg)`;
+      el.style.opacity = (vis * ghost).toFixed(3);
+    };
+
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [step, orbitMode, shouldReduceMotion]);
+
+  // Subtle VANTA R circular rim-disc landing spin (original caliper color, NO red tint)
+  const runWheelSpin = useCallback(
+    (opts: { delay?: number; duration?: number; turns?: number; dip?: boolean } = {}) => {
+      const { delay = 0, duration = 1450, turns = -152, dip = false } = opts;
+      if (wheelRafRef.current) cancelAnimationFrame(wheelRafRef.current);
+      const wheelEl = wheelSpinRef.current;
+      const dipEl = wheelDipRef.current;
+      if (!wheelEl) return;
+
+      if (shouldReduceMotion) {
+        wheelEl.style.transform = "";
+        wheelEl.style.filter = "";
+        if (dipEl) dipEl.style.opacity = "0";
+        return;
+      }
+
+      const start = performance.now() + delay;
+      const outCubic = (t: number) => 1 - Math.pow(1 - t, 3);
+
+      const tick = (now: number) => {
+        if (now < start) {
+          wheelRafRef.current = requestAnimationFrame(tick);
+          return;
+        }
+        const t = Math.min(1, (now - start) / duration);
+        const e = outCubic(t);
+        const angle = turns * (1 - e); // starts turned, decelerates cleanly to 0° original pose
+        const blur = (1 - e) * 2.4;
+        wheelEl.style.transform = `rotate(${angle.toFixed(2)}deg)`;
+        wheelEl.style.filter = `blur(${blur.toFixed(2)}px)`;
+
+        if (dipEl && dip) {
+          // Brief dark disc pulse mirroring VANTA R's .dip during swap (sin(πt) peak 0.58)
+          const dipOp = t < 0.72 ? Math.sin((t / 0.72) * Math.PI) * 0.58 : 0;
+          dipEl.style.opacity = dipOp.toFixed(3);
+        }
+
+        if (t < 1) {
+          wheelRafRef.current = requestAnimationFrame(tick);
+        } else {
+          wheelEl.style.transform = "";
+          wheelEl.style.filter = "";
+          if (dipEl) dipEl.style.opacity = "0";
+        }
+      };
+
+      wheelRafRef.current = requestAnimationFrame(tick);
+    },
+    [shouldReduceMotion]
+  );
+
+  // Trigger landing spin whenever entering the Trims step (starts as zoom approaches hub)
+  useEffect(() => {
+    if (step === "trims" && !orbitMode) {
+      wheelSpinTriggerRef.current += 1;
+      runWheelSpin({ delay: 460, duration: 1550, turns: -152, dip: false });
+    } else if (wheelRafRef.current) {
+      cancelAnimationFrame(wheelRafRef.current);
+      if (wheelSpinRef.current) {
+        wheelSpinRef.current.style.transform = "";
+        wheelSpinRef.current.style.filter = "";
+      }
+      if (wheelDipRef.current) {
+        wheelDipRef.current.style.opacity = "0";
+      }
+    }
+    return () => {
+      if (wheelRafRef.current) cancelAnimationFrame(wheelRafRef.current);
+    };
+  }, [step, orbitMode, car.id, runWheelSpin]);
+
+  const handleSelectTrim = useCallback(
+    (idx: number) => {
+      if (idx === selectedTrimIdx) return;
+      setSelectedTrimIdx(idx);
+      if (!orbitMode) {
+        runWheelSpin({ delay: 40, duration: 580, turns: -210, dip: true });
+      }
+    },
+    [selectedTrimIdx, orbitMode, runWheelSpin]
+  );
+
   const triggerColorChange = useCallback(
     (nextIdx: number) => {
       if (nextIdx === selectedColorIdx) return;
+      arrowGhostStartRef.current = performance.now();
       setPrevColorIdx(selectedColorIdx);
       onSelectColor(nextIdx);
       setRevealKey((k) => k + 1);
@@ -631,9 +806,9 @@ export function HondaVantaStudio({
         }
       } else if (step === "trims" && meta) {
         if (e.key === "ArrowDown" || e.key === "ArrowRight") {
-          setSelectedTrimIdx((i) => Math.min(meta.trims.length - 1, i + 1));
+          handleSelectTrim(Math.min(meta.trims.length - 1, selectedTrimIdx + 1));
         } else if (e.key === "ArrowUp" || e.key === "ArrowLeft") {
-          setSelectedTrimIdx((i) => Math.max(0, i - 1));
+          handleSelectTrim(Math.max(0, selectedTrimIdx - 1));
         }
       } else if (step === "cabin" && meta) {
         if (e.key === "ArrowRight" || e.key === "ArrowDown") {
@@ -649,11 +824,13 @@ export function HondaVantaStudio({
     step,
     availableColors.length,
     selectedColorIdx,
+    selectedTrimIdx,
     selectedCabinIdx,
     meta,
     onCloseToFloor,
     triggerColorChange,
     triggerCabinChange,
+    handleSelectTrim,
   ]);
 
   const handleDragStart = (clientX: number) => {
@@ -704,7 +881,7 @@ export function HondaVantaStudio({
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: shouldReduceMotion ? 0.01 : 0.28 }}
-      className="fixed inset-0 z-[60] overflow-hidden bg-[#070505] text-white"
+      className="fixed inset-0 z-[60] overflow-hidden bg-[#07090d] text-[#eef2f7]"
     >
       {/* =====================================================================
           DARK SCENE (Colours -> Trims -> Cabin)
@@ -717,12 +894,12 @@ export function HondaVantaStudio({
         className="absolute inset-0 flex flex-col"
       >
         {/* Top VANTA R–style Dark Header */}
-        <header className="relative z-30 h-20 sm:h-24 px-4 sm:px-8 lg:px-12 flex items-center justify-between gap-3 sm:gap-6 border-b border-white/[0.06] bg-gradient-to-b from-[#070505] via-[#070505]/92 to-transparent">
+        <header className="relative z-30 h-20 sm:h-24 px-4 sm:px-8 lg:px-12 flex items-center justify-between gap-3 sm:gap-6 border-b border-white/[0.08] bg-gradient-to-b from-[#07090d] via-[#07090d]/92 to-transparent">
           <div className="flex items-center gap-3 shrink-0">
             <button
               type="button"
               onClick={() => onCloseToFloor("hero")}
-              className="w-9 h-9 rounded-full border border-white/15 bg-white/[0.04] flex items-center justify-center text-white/75 hover:bg-white hover:text-[#070505] transition-colors cursor-pointer"
+              className="w-9 h-9 rounded-full border border-white/15 bg-white/[0.04] flex items-center justify-center text-white/75 hover:bg-white hover:text-[#07090d] transition-colors cursor-pointer"
               aria-label="Back to 5-bay showroom"
             >
               <ArrowLeft className="w-4 h-4" />
@@ -731,16 +908,16 @@ export function HondaVantaStudio({
               <span className="text-base lg:text-lg font-light tracking-[0.2em] uppercase text-white block">
                 {car.name.replace("All New ", "").replace("New ", "")}
               </span>
-              <span className="text-[10px] font-mono text-[#a89c9c] tracking-[0.12em]">
+              <span className="text-[10px] font-mono text-[#94a3b8] tracking-[0.12em]">
                 BAY {currentBay?.bayNumber} · {car.bodyType}
               </span>
             </div>
           </div>
 
-          {/* Sliding Pill 4-Step Tab Bar (#2a2525 + #f0ece9 pill) */}
+          {/* Sliding Pill 4-Step Tab Bar (#141820 + #f0ece9 pill) */}
           <nav
             aria-label="Studio steps"
-            className="relative flex-1 max-w-[520px] h-10 sm:h-11 bg-[#2a2525] p-0 grid grid-cols-4 overflow-hidden"
+            className="relative flex-1 max-w-[520px] h-10 sm:h-11 bg-[#141820] border border-white/[0.06] p-0 grid grid-cols-4 overflow-hidden"
           >
             <motion.div
               aria-hidden="true"
@@ -756,7 +933,7 @@ export function HondaVantaStudio({
                   type="button"
                   onClick={() => goToStep(s.id)}
                   className={`relative z-10 text-[11px] font-medium tracking-wide transition-colors duration-300 cursor-pointer ${
-                    active ? "text-[#1c1717]" : "text-[#e8e2e0]/75 hover:text-white"
+                    active ? "text-[#07090d]" : "text-[#e2e8f0]/75 hover:text-white"
                   }`}
                 >
                   {s.label}
@@ -765,20 +942,20 @@ export function HondaVantaStudio({
             })}
           </nav>
 
-          {/* Price + Next Step Accent Outline Button + Close */}
+          {/* Price + Next Step Gold Outline Button + Close */}
           <div className="flex items-center gap-3 shrink-0">
             <div className="hidden md:block text-right">
               <span className="text-xl lg:text-2xl font-light tracking-[-0.02em] text-white tabular-nums block leading-none">
                 {(activeTrim?.price ?? car.startingPrice).replace("*", "")}
               </span>
-              <span className="text-[10px] font-mono text-[#a89c9c]">ex-showroom*</span>
+              <span className="text-[10px] font-mono text-[#94a3b8]">ex-showroom*</span>
             </div>
 
             {step !== "summary" && (
               <button
                 type="button"
                 onClick={goNextStep}
-                className="h-10 sm:h-11 px-4 sm:px-6 border border-[#c42a2a] text-[#e04848] hover:bg-[#c42a2a] hover:text-white text-[11px] sm:text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                className="h-10 sm:h-11 px-4 sm:px-6 border border-[#e4b04a] text-[#e4b04a] hover:bg-[#e4b04a] hover:text-[#07090d] text-[11px] sm:text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer"
               >
                 <span className="hidden sm:inline">Next step</span>
                 <span className="sm:hidden">Next</span>
@@ -799,20 +976,46 @@ export function HondaVantaStudio({
 
         {/* Main Interactive Viewport (Circle-Reveal Paint Stage -> Trim Zoom -> Cabin Iris) */}
         <div
+          ref={stageRef}
           onPointerDown={(e) => handleDragStart(e.clientX)}
-          onPointerMove={(e) => handleDragMove(e.clientX)}
+          onPointerMove={(e) => {
+            const rect = stageRef.current?.getBoundingClientRect();
+            if (rect) {
+              const localX = e.clientX - rect.left;
+              const localY = e.clientY - rect.top;
+              pointerRef.current.x = localX;
+              pointerRef.current.y = localY;
+              pointerRef.current.inside = true;
+              pointerRef.current.side = localX < rect.width / 2 ? -1 : 1;
+            }
+            handleDragMove(e.clientX);
+          }}
           onPointerUp={handleDragEnd}
-          onPointerLeave={handleDragEnd}
+          onPointerLeave={() => {
+            pointerRef.current.inside = false;
+            handleDragEnd();
+          }}
           className={`relative flex-1 overflow-hidden flex flex-col justify-between ${
             orbitMode ? "cursor-grab active:cursor-grabbing select-none" : ""
           }`}
         >
+          {/* VANTA R Trailing Directional Arrow Cursor (desktop-only, native cursor stays visible) */}
+          {!shouldReduceMotion && (
+            <div
+              ref={arrowElRef}
+              aria-hidden="true"
+              className="hidden sm:flex pointer-events-none absolute top-0 left-0 z-50 -ml-3.5 -mt-3.5 items-center justify-center text-[#e4b04a] drop-shadow-[0_4px_12px_rgba(0,0,0,0.65)]"
+              style={{ opacity: 0, willChange: "transform, opacity" }}
+            >
+              <ArrowRight className="w-7 h-7" strokeWidth={1.6} />
+            </div>
+          )}
           {/* Base Stage Tone (Previous Paint Layer) */}
           <div
             aria-hidden="true"
             className="absolute inset-0"
             style={{
-              background: `radial-gradient(ellipse 75% 65% at 50% 48%, ${prevStageTone} 0%, #070505 88%)`,
+              background: `radial-gradient(ellipse 75% 65% at 50% 48%, ${prevStageTone} 0%, #07090d 88%)`,
             }}
           />
 
@@ -829,7 +1032,7 @@ export function HondaVantaStudio({
             transition={{ duration: shouldReduceMotion ? 0.01 : 0.62, ease: [0.22, 1, 0.36, 1] }}
             className="absolute inset-0"
             style={{
-              background: `radial-gradient(ellipse 75% 65% at 50% 48%, ${stageTone} 0%, #070505 86%)`,
+              background: `radial-gradient(ellipse 75% 65% at 50% 48%, ${stageTone} 0%, #07090d 86%)`,
             }}
           />
 
@@ -839,18 +1042,34 @@ export function HondaVantaStudio({
             className="pointer-events-none absolute inset-x-0 bottom-0 h-[40%]"
             style={{
               background:
-                "linear-gradient(180deg, rgba(7,5,5,0) 0%, rgba(7,5,5,0.58) 55%, #070505 100%)",
+                "linear-gradient(180deg, rgba(7,9,13,0) 0%, rgba(7,9,13,0.58) 55%, #07090d 100%)",
             }}
           />
 
-          {/* Side-Profile / Zoom Camera World */}
+          {/* Side-Profile / Zoom Camera World — VANTA R exact 2.23× front-wheel zoom on desktop (rear sits behind trim cards!) */}
           <motion.div
             animate={{
-              scale: step === "trims" && !orbitMode ? 1.58 : 1,
-              x: step === "trims" && !orbitMode ? "12%" : "0%",
-              y: step === "trims" && !orbitMode ? "-8%" : "0%",
+              scale: step === "trims" && !orbitMode ? (isDesktop ? 2.23 : 1.75) : 1,
+              x:
+                step === "trims" && !orbitMode
+                  ? isDesktop
+                    ? car.id === "new-amaze"
+                      ? "-12%"
+                      : "-4.5%"
+                    : "0%"
+                  : "0%",
+              y:
+                step === "trims" && !orbitMode
+                  ? isDesktop
+                    ? car.id === "new-elevate"
+                      ? "3%"
+                      : car.id === "new-amaze"
+                      ? "2%"
+                      : "6%"
+                    : "-4%"
+                  : "0%",
             }}
-            transition={{ duration: shouldReduceMotion ? 0.01 : 0.85, ease: [0.76, 0, 0.24, 1] }}
+            transition={{ duration: shouldReduceMotion ? 0.01 : 0.95, ease: [0.76, 0, 0.24, 1] }}
             style={{
               transformOrigin: `${meta?.hub.xPct ?? 32}% ${meta?.hub.yPct ?? 70}%`,
             }}
@@ -867,7 +1086,7 @@ export function HondaVantaStudio({
                       (selectedColorIdx - 1 + availableColors.length) % availableColors.length
                     )
                   }
-                  className="hidden sm:block absolute left-0 inset-y-0 w-1/2 z-30 cursor-w-resize focus:outline-none"
+                  className="hidden sm:block absolute left-0 inset-y-0 w-1/2 z-30 cursor-pointer focus:outline-none"
                 />
                 <button
                   type="button"
@@ -875,12 +1094,19 @@ export function HondaVantaStudio({
                   onClick={() =>
                     triggerColorChange((selectedColorIdx + 1) % availableColors.length)
                   }
-                  className="hidden sm:block absolute right-0 inset-y-0 w-1/2 z-30 cursor-e-resize focus:outline-none"
+                  className="hidden sm:block absolute right-0 inset-y-0 w-1/2 z-30 cursor-pointer focus:outline-none"
                 />
               </>
             )}
 
-            <div className="relative w-full max-w-[920px] aspect-[16/6.6] flex items-end justify-center">
+            <div
+              className="relative w-full flex items-end justify-center"
+              style={{
+                aspectRatio: `${meta?.hub.imgW ?? 1080} / ${meta?.hub.imgH ?? 405}`,
+                maxWidth:
+                  meta && meta.hub.imgW / meta.hub.imgH < 2 ? "660px" : "920px",
+              }}
+            >
               {/* Ground Shadow beneath car */}
               <div
                 aria-hidden="true"
@@ -960,6 +1186,48 @@ export function HondaVantaStudio({
                   }
                 />
               )}
+
+              {/* Subtle VANTA R Circular Front Rim-Disc Spin Overlay (original calipers preserved, zero red tint!) */}
+              {!orbitMode && step === "trims" && meta && (
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute z-20 rounded-full overflow-hidden"
+                  style={{
+                    left: `${meta.hub.xPct - meta.hub.rWPct}%`,
+                    top: `${meta.hub.yPct - meta.hub.rHPct}%`,
+                    width: `${meta.hub.rWPct * 2}%`,
+                    height: `${meta.hub.rHPct * 2}%`,
+                    maskImage: "radial-gradient(circle, #000 84%, transparent 100%)",
+                    WebkitMaskImage: "radial-gradient(circle, #000 84%, transparent 100%)",
+                  }}
+                >
+                  {/* Brief dark .dip disc pulse during trim swap */}
+                  <div
+                    ref={wheelDipRef}
+                    className="absolute inset-0 bg-[#050404] rounded-full z-20"
+                    style={{ opacity: 0, willChange: "opacity" }}
+                  />
+                  {/* Rotating circular rim cutout matched 1:1 to exact side-frame pixels */}
+                  <div
+                    ref={wheelSpinRef}
+                    className="absolute inset-0 z-10"
+                    style={{ transformOrigin: "50% 50%", willChange: "transform, filter" }}
+                  >
+                    <img
+                      src={currentSideUrl}
+                      alt=""
+                      draggable={false}
+                      className="absolute max-w-none select-none pointer-events-none"
+                      style={{
+                        width: `${(100 / (meta.hub.rWPct * 2)) * 100}%`,
+                        height: `${(100 / (meta.hub.rHPct * 2)) * 100}%`,
+                        left: `${(-(meta.hub.xPct - meta.hub.rWPct) / (meta.hub.rWPct * 2)) * 100}%`,
+                        top: `${(-(meta.hub.yPct - meta.hub.rHPct) / (meta.hub.rHPct * 2)) * 100}%`,
+                      }}
+                    />
+                  </div>
+                </div>
+              )}
             </div>
           </motion.div>
 
@@ -978,7 +1246,7 @@ export function HondaVantaStudio({
                 }}
                 className="min-h-[34px] px-3 rounded-full bg-white/[0.08] border border-white/15 backdrop-blur-md text-[11px] font-medium text-white/90 hover:bg-white/15 transition-colors cursor-pointer inline-flex items-center gap-1.5"
               >
-                <RotateCw className="w-3 h-3 text-[#e04848]" />
+                <RotateCw className="w-3 h-3 text-[#e4b04a]" />
                 <span>{orbitMode ? "Back to side view" : "Orbit 360°"}</span>
               </button>
 
@@ -1004,7 +1272,7 @@ export function HondaVantaStudio({
               className="bg-transparent text-[11px] font-medium text-white leading-tight focus:outline-none cursor-pointer pr-1"
             >
               {bays.map((b, i) => (
-                <option key={b.catalogId} value={i} className="bg-[#141210] text-white">
+                <option key={b.catalogId} value={i} className="bg-[#0c0f15] text-white">
                   Bay {b.bayNumber} — {b.shortName}
                 </option>
               ))}
@@ -1012,7 +1280,8 @@ export function HondaVantaStudio({
           </div>
 
           {/* =================================================================
-              STEP 1 BOTTOM UI: VANTA R GLIDING COLOUR TICKER
+              STEP 1 BOTTOM UI: VANTA R CENTERED GLIDING COLOUR TICKER
+              Auto-centers active paint with distance falloff (opacity 1->0.38, scale 1->0.86)
              ================================================================= */}
           <AnimatePresence>
             {step === "colours" && (
@@ -1021,67 +1290,89 @@ export function HondaVantaStudio({
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: 16 }}
                 transition={{ duration: shouldReduceMotion ? 0.01 : 0.35 }}
-                className="relative z-30 pb-7 sm:pb-9 pt-2 px-4"
+                className="relative z-30 pb-6 sm:pb-8 pt-2"
               >
                 <div
-                  className="max-w-5xl mx-auto overflow-x-auto no-scrollbar px-4"
+                  ref={tickerViewportRef}
+                  className="relative w-full overflow-hidden"
                   style={{
                     maskImage:
-                      "linear-gradient(to right, transparent 0%, black 5%, black 95%, transparent 100%)",
+                      "linear-gradient(to right, transparent 0%, black 12%, black 88%, transparent 100%)",
                     WebkitMaskImage:
-                      "linear-gradient(to right, transparent 0%, black 5%, black 95%, transparent 100%)",
+                      "linear-gradient(to right, transparent 0%, black 12%, black 88%, transparent 100%)",
                   }}
                 >
-                  <div className="flex items-stretch justify-center min-w-max mx-auto gap-1 sm:gap-0">
-                    {availableColors.map((col, idx) => {
-                      const active = idx === selectedColorIdx;
-                      const shortName = col.name
-                        .replace(" with Crystal Black Pearl Roof", " (DT)")
-                        .replace(" Metallic", "")
-                        .replace(" Pearl", "");
-                      return (
-                        <button
-                          key={col.name}
-                          type="button"
-                          onClick={() => triggerColorChange(idx)}
-                          className={`group relative px-4 sm:px-6 py-2 flex flex-col items-center justify-center transition-all duration-300 cursor-pointer ${
-                            active ? "opacity-100 scale-100" : "opacity-45 hover:opacity-80 scale-95"
-                          }`}
-                        >
-                          <span className="text-[11px] font-light text-[#a89c9c] tabular-nums">
-                            0{idx + 1}
-                          </span>
-                          <span
-                            className={`text-sm sm:text-base font-normal whitespace-nowrap mt-0.5 ${
-                              active ? "text-white" : "text-[#a89c9c]"
-                            }`}
-                          >
-                            {shortName}
-                          </span>
-                          <span
-                            className={`mt-2.5 w-5 h-5 rounded-full border transition-transform ${
-                              active
-                                ? "border-white ring-2 ring-white/35 scale-110"
-                                : "border-white/25 group-hover:scale-105"
-                            }`}
-                            style={{
-                              background: col.roofHex
-                                ? `linear-gradient(135deg, ${col.roofHex} 46%, ${col.hex} 48%)`
-                                : col.hex,
-                            }}
-                          />
-                          {idx < availableColors.length - 1 && (
-                            <span
-                              aria-hidden="true"
-                              className="hidden sm:block absolute right-0 top-1/2 -translate-y-1/2 h-11 w-px bg-[#2a2424]"
-                            />
-                          )}
-                        </button>
-                      );
-                    })}
-                  </div>
+                  {(() => {
+                    const spacing = tickerWidth < 640 ? 128 : 196;
+                    const trackX = tickerWidth / 2 - selectedColorIdx * spacing;
+                    return (
+                      <motion.div
+                        animate={{ x: trackX }}
+                        transition={{
+                          duration: shouldReduceMotion ? 0.01 : 0.62,
+                          ease: [0.6, 0, 0.2, 1],
+                        }}
+                        className="relative h-[88px] w-full"
+                      >
+                        {availableColors.map((col, idx) => {
+                          const dist = Math.min(1, Math.abs(idx - selectedColorIdx));
+                          const itemOpacity = 1 - dist * 0.62; // 1 -> 0.38
+                          const itemScale = 1 - dist * 0.14; // 1 -> 0.86
+                          const active = idx === selectedColorIdx;
+                          const shortName = col.name
+                            .replace(" with Crystal Black Pearl Roof", " (DT)")
+                            .replace(" Metallic", "")
+                            .replace(" Pearl", "");
+                          return (
+                            <button
+                              key={col.name}
+                              type="button"
+                              onClick={() => triggerColorChange(idx)}
+                              style={{
+                                left: idx * spacing,
+                                width: spacing,
+                                marginLeft: -spacing / 2,
+                                opacity: itemOpacity,
+                                transform: `scale(${itemScale})`,
+                              }}
+                              className="group absolute top-0 h-full flex flex-col items-center justify-center transition-[opacity,transform] duration-500 cursor-pointer"
+                            >
+                              <span className="text-[11px] font-light text-[#94a3b8] tabular-nums">
+                                0{idx + 1}
+                              </span>
+                              <span
+                                className={`text-sm sm:text-[17px] font-normal whitespace-nowrap mt-0.5 transition-colors ${
+                                  active ? "text-white" : "text-[#94a3b8]"
+                                }`}
+                              >
+                                {shortName}
+                              </span>
+                              <span
+                                className={`mt-2 w-5 h-5 rounded-full border transition-transform ${
+                                  active
+                                    ? "border-white ring-2 ring-white/35 scale-110"
+                                    : "border-white/25 group-hover:scale-105"
+                                }`}
+                                style={{
+                                  background: col.roofHex
+                                    ? `linear-gradient(135deg, ${col.roofHex} 46%, ${col.hex} 48%)`
+                                    : col.hex,
+                                }}
+                              />
+                              {idx < availableColors.length - 1 && (
+                                <span
+                                  aria-hidden="true"
+                                  className="hidden sm:block absolute right-0 top-1/2 -translate-y-1/2 h-11 w-px bg-[#232a36]"
+                                />
+                              )}
+                            </button>
+                          );
+                        })}
+                      </motion.div>
+                    );
+                  })()}
                 </div>
-                <p className="text-center text-[11px] font-mono text-[#a89c9c]/75 mt-3">
+                <p className="text-center text-[11px] font-mono text-[#94a3b8]/80 mt-2">
                   {activeColor?.name} · Click paint or either half of stage (or ← / → keys)
                 </p>
               </motion.div>
@@ -1089,7 +1380,7 @@ export function HondaVantaStudio({
           </AnimatePresence>
 
           {/* =================================================================
-              STEP 2 RIGHT UI: AUTHENTIC HONDA TRIM CARDS (#342c2c -> #f0ece9!)
+              STEP 2 RIGHT UI: AUTHENTIC HONDA TRIM CARDS (#12161d -> #f0ece9)
              ================================================================= */}
           <AnimatePresence>
             {step === "trims" && meta && (
@@ -1111,18 +1402,18 @@ export function HondaVantaStudio({
                         duration: 0.4,
                         delay: shouldReduceMotion ? 0 : 0.1 + idx * 0.08,
                       }}
-                      onClick={() => setSelectedTrimIdx(idx)}
+                      onClick={() => handleSelectTrim(idx)}
                       className={`shrink-0 w-[265px] lg:w-full text-left px-5 py-4 lg:py-5 transition-colors duration-300 cursor-pointer border ${
                         selected
-                          ? "bg-[#f0ece9] text-[#c42a2a] border-[#f0ece9]"
-                          : "bg-[#342c2c]/95 text-white border-white/10 hover:bg-[#3f3535]"
+                          ? "bg-[#f0ece9] text-[#9a6d14] border-[#f0ece9]"
+                          : "bg-[#12161d]/95 text-[#eef2f7] border-white/10 hover:bg-[#1b212c]"
                       }`}
                     >
                       <div className="flex items-baseline justify-between gap-2">
                         <div className="flex items-baseline gap-2.5 min-w-0">
                           <span
                             className={`text-xs font-light tabular-nums ${
-                              selected ? "text-[#c42a2a]" : "text-[#a89c9c]"
+                              selected ? "text-[#9a6d14]" : "text-[#94a3b8]"
                             }`}
                           >
                             {trim.code}
@@ -1131,7 +1422,7 @@ export function HondaVantaStudio({
                         </div>
                         <span
                           className={`text-xs font-mono shrink-0 ${
-                            selected ? "text-[#342c2c]" : "text-[#e4b04a]"
+                            selected ? "text-[#1e2430]" : "text-[#e4b04a]"
                           }`}
                         >
                           {trim.price}
@@ -1139,14 +1430,14 @@ export function HondaVantaStudio({
                       </div>
                       <p
                         className={`text-xs font-light mt-1 pl-6 ${
-                          selected ? "text-[#6e6461]" : "text-[#a89c9c]"
+                          selected ? "text-[#575049]" : "text-[#94a3b8]"
                         }`}
                       >
                         {trim.subtitle} · {trim.efficiency}
                       </p>
                       <p
                         className={`text-[11px] leading-snug mt-2 pl-6 ${
-                          selected ? "text-[#342c2c]" : "text-white/75"
+                          selected ? "text-[#2c3340]" : "text-white/75"
                         }`}
                       >
                         {trim.highlight}
@@ -1182,7 +1473,7 @@ export function HondaVantaStudio({
                       }
                 }
                 transition={{ duration: shouldReduceMotion ? 0.01 : 0.78, ease: [0.22, 1, 0.36, 1] }}
-                className="absolute inset-0 z-30 bg-[#0b0a0a] flex flex-col justify-between overflow-hidden"
+                className="absolute inset-0 z-30 bg-[#07090d] flex flex-col justify-between overflow-hidden"
               >
                 {/* Cabin Full-Bleed Visual (Real studio photo for Elevate & ALPHA; live 360° turntable for others) */}
                 {hasRealCabinPhotos ? (
@@ -1207,7 +1498,7 @@ export function HondaVantaStudio({
                         shouldReduceMotion
                           ? { opacity: 1 }
                           : cabinRevealKey === 0
-                          ? { scale: 1.5 }
+                          ? { scale: 3 }
                           : { clipPath: "circle(0% at 50% 50%)" }
                       }
                       animate={{
@@ -1215,11 +1506,16 @@ export function HondaVantaStudio({
                         clipPath: "circle(150% at 50% 50%)",
                       }}
                       transition={{
-                        duration: shouldReduceMotion ? 0.01 : cabinRevealKey === 0 ? 1.05 : 0.8,
+                        duration: shouldReduceMotion ? 0.01 : cabinRevealKey === 0 ? 0.95 : 0.85,
                         ease: [0.22, 1, 0.36, 1],
                       }}
                       className="absolute inset-0 w-full h-full object-cover"
-                      style={{ transformOrigin: activeCabin?.focusOrigin ?? "50% 50%" }}
+                      style={{
+                        transformOrigin:
+                          cabinRevealKey === 0
+                            ? `${meta.hub.xPct}% ${meta.hub.yPct}%`
+                            : activeCabin?.focusOrigin ?? "50% 50%",
+                      }}
                     />
                     <div
                       aria-hidden="true"
@@ -1231,8 +1527,8 @@ export function HondaVantaStudio({
                     />
                   </div>
                 ) : (
-                  <div className="relative flex-1 flex flex-col items-center justify-center bg-[radial-gradient(ellipse_70%_60%_at_50%_45%,#1d1a19_0%,#0b0a0a_85%)] px-6">
-                    <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-white/15 bg-white/[0.04] text-[11px] font-mono text-[#a89c9c] mb-3">
+                  <div className="relative flex-1 flex flex-col items-center justify-center bg-[radial-gradient(ellipse_70%_60%_at_50%_45%,#121721_0%,#07090d_85%)] px-6">
+                    <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-white/15 bg-white/[0.04] text-[11px] font-mono text-[#94a3b8] mb-3">
                       <ShieldCheck className="w-3.5 h-3.5 text-[#e4b04a]" />
                       <span>Cabin &amp; SENSING Overview · Drag to orbit 360°</span>
                     </div>
@@ -1256,7 +1552,7 @@ export function HondaVantaStudio({
                       href={car.virtualShowroomUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="mt-2 inline-flex items-center gap-1.5 text-xs text-[#f0ece9] border border-white/20 px-4 py-2 rounded-full hover:bg-white hover:text-[#141210] transition-colors"
+                      className="mt-2 inline-flex items-center gap-1.5 text-xs text-[#f0ece9] border border-white/20 px-4 py-2 rounded-full hover:bg-white hover:text-[#07090d] transition-colors"
                     >
                       <span>Step inside Official Honda VR Interior</span>
                       <ExternalLink className="w-3.5 h-3.5" />
@@ -1265,9 +1561,9 @@ export function HondaVantaStudio({
                 )}
 
                 {/* Bottom Cabin / Feature Card Strip (mirrors VANTA R material cards!) */}
-                <div className="relative z-40 px-4 sm:px-8 lg:px-12 pb-6 pt-3 flex flex-col sm:flex-row items-stretch sm:items-end justify-between gap-4 bg-gradient-to-t from-[#0b0a0a] via-[#0b0a0a]/90 to-transparent">
+                <div className="relative z-40 px-4 sm:px-8 lg:px-12 pb-6 pt-3 flex flex-col sm:flex-row items-stretch sm:items-end justify-between gap-4 bg-gradient-to-t from-[#07090d] via-[#07090d]/90 to-transparent">
                   <div className="max-w-xs hidden lg:block">
-                    <span className="text-[10px] font-mono uppercase tracking-[0.18em] text-[#c42a2a]">
+                    <span className="text-[10px] font-mono uppercase tracking-[0.18em] text-[#e4b04a]">
                       {activeCabin?.code} · {activeCabin?.subtitle}
                     </span>
                     <h3 className="text-xl font-medium text-white mt-0.5">{activeCabin?.title}</h3>
@@ -1286,19 +1582,44 @@ export function HondaVantaStudio({
                           onClick={() => triggerCabinChange(idx)}
                           className={`shrink-0 w-[185px] sm:w-[210px] p-4 text-left transition-colors duration-300 cursor-pointer border ${
                             active
-                              ? "bg-[#f0ece9] text-[#c42a2a] border-[#f0ece9]"
-                              : "bg-[#342c2c]/95 text-white border-white/10 hover:bg-[#413737]"
+                              ? "bg-[#f0ece9] text-[#9a6d14] border-[#f0ece9]"
+                              : "bg-[#12161d]/95 text-[#eef2f7] border-white/10 hover:bg-[#1b212c]"
                           }`}
                         >
                           <div className="text-[11px] font-light opacity-70">{shot.code}</div>
                           <div className="text-sm font-medium mt-0.5">{shot.title}</div>
                           <div
                             className={`text-[11px] mt-1 line-clamp-2 ${
-                              active ? "text-[#342c2c]" : "text-[#a89c9c]"
+                              active ? "text-[#2c3340]" : "text-[#94a3b8]"
                             }`}
                           >
                             {shot.subtitle}
                           </div>
+                          {/* VANTA R Split-Crop Dual Material Swatch Strip (wide + zoomed texture crop) */}
+                          {shot.image && (
+                            <div
+                              aria-hidden="true"
+                              className="mt-3 grid grid-cols-2 h-11 overflow-hidden border border-black/15"
+                            >
+                              <div
+                                className="h-full bg-no-repeat"
+                                style={{
+                                  backgroundImage: `url(${shot.image})`,
+                                  backgroundSize: "200%",
+                                  backgroundPosition: "25% 45%",
+                                }}
+                              />
+                              <div
+                                className="h-full bg-no-repeat"
+                                style={{
+                                  backgroundImage: `url(${shot.image})`,
+                                  backgroundSize: "320%",
+                                  backgroundPosition: "68% 60%",
+                                  filter: "brightness(0.78)",
+                                }}
+                              />
+                            </div>
+                          )}
                         </button>
                       );
                     })}
@@ -1326,20 +1647,20 @@ export function HondaVantaStudio({
               shouldReduceMotion ? { opacity: 0 } : { clipPath: "inset(0 100% 0 0)" }
             }
             transition={{ duration: shouldReduceMotion ? 0.01 : 0.85, ease: [0.22, 1, 0.36, 1] }}
-            className="absolute inset-0 z-50 bg-[#f0ece9] text-[#342c2c] flex flex-col overflow-y-auto"
+            className="absolute inset-0 z-50 bg-[#f0ece9] text-[#1e2430] flex flex-col overflow-y-auto"
           >
-            {/* Light VANTA R Header */}
+            {/* Light Header */}
             <header className="sticky top-0 z-30 h-20 sm:h-24 px-4 sm:px-8 lg:px-12 flex items-center justify-between gap-3 sm:gap-6 bg-[#f0ece9]/94 backdrop-blur-md border-b border-[#dcd5d1]">
               <div className="flex items-center gap-3 shrink-0">
                 <button
                   type="button"
                   onClick={() => onCloseToFloor("hero")}
-                  className="w-9 h-9 rounded-full border border-[#342c2c]/20 flex items-center justify-center text-[#342c2c] hover:bg-[#121010] hover:text-white transition-colors cursor-pointer"
+                  className="w-9 h-9 rounded-full border border-[#07090d]/20 flex items-center justify-center text-[#1e2430] hover:bg-[#07090d] hover:text-white transition-colors cursor-pointer"
                   aria-label="Back to 5-bay showroom"
                 >
                   <ArrowLeft className="w-4 h-4" />
                 </button>
-                <span className="hidden sm:inline text-base lg:text-lg font-light tracking-[0.2em] uppercase text-[#121010]">
+                <span className="hidden sm:inline text-base lg:text-lg font-light tracking-[0.2em] uppercase text-[#07090d]">
                   {car.name.replace("All New ", "").replace("New ", "")}
                 </span>
               </div>
@@ -1350,7 +1671,7 @@ export function HondaVantaStudio({
               >
                 <div
                   aria-hidden="true"
-                  className="absolute top-0 bottom-0 left-[75%] w-1/4 bg-[#121010]"
+                  className="absolute top-0 bottom-0 left-[75%] w-1/4 bg-[#07090d]"
                 />
                 {STUDIO_STEPS.map((s) => {
                   const active = s.id === "summary";
@@ -1360,7 +1681,7 @@ export function HondaVantaStudio({
                       type="button"
                       onClick={() => goToStep(s.id)}
                       className={`relative z-10 text-[11px] font-medium tracking-wide transition-colors cursor-pointer ${
-                        active ? "text-white" : "text-[#6e6461] hover:text-[#121010]"
+                        active ? "text-white" : "text-[#575049] hover:text-[#07090d]"
                       }`}
                     >
                       {s.label}
@@ -1374,7 +1695,7 @@ export function HondaVantaStudio({
                   href={car.virtualShowroomUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="h-10 sm:h-11 px-4 sm:px-6 bg-[#c42a2a] text-white text-[11px] sm:text-xs font-medium inline-flex items-center gap-1.5 hover:bg-[#a62222] transition-colors"
+                  className="h-10 sm:h-11 px-4 sm:px-6 bg-[#e4b04a] text-[#07090d] text-[11px] sm:text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-[#f0be5e] transition-colors"
                 >
                   <span>Official VR</span>
                   <ExternalLink className="w-3.5 h-3.5" />
@@ -1383,7 +1704,7 @@ export function HondaVantaStudio({
                   type="button"
                   onClick={() => onCloseToFloor("bay")}
                   aria-label="Close studio"
-                  className="hidden lg:flex w-10 h-10 border border-[#dcd5d1] items-center justify-center text-[#342c2c] hover:bg-[#121010] hover:text-white transition-colors cursor-pointer"
+                  className="hidden lg:flex w-10 h-10 border border-[#dcd5d1] items-center justify-center text-[#1e2430] hover:bg-[#07090d] hover:text-white transition-colors cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -1426,17 +1747,17 @@ export function HondaVantaStudio({
                 </div>
 
                 <div className="mt-6 text-center">
-                  <h2 className="text-3xl sm:text-4xl font-medium tracking-[-0.03em] text-[#121010]">
+                  <h2 className="text-3xl sm:text-4xl font-medium tracking-[-0.03em] text-[#07090d]">
                     {car.name}
                   </h2>
-                  <p className="text-sm text-[#6e6461] mt-1">{car.tagline}</p>
+                  <p className="text-sm text-[#575049] mt-1">{car.tagline}</p>
                 </div>
 
                 <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
                   <button
                     type="button"
                     onClick={() => onCloseToFloor("hero")}
-                    className="min-h-[40px] px-4 rounded-full border border-[#342c2c]/20 text-xs font-medium text-[#121010] hover:bg-[#121010] hover:text-white transition-colors cursor-pointer"
+                    className="min-h-[40px] px-4 rounded-full border border-[#07090d]/20 text-xs font-medium text-[#07090d] hover:bg-[#07090d] hover:text-white transition-colors cursor-pointer"
                   >
                     Back to all 5 bays
                   </button>
@@ -1447,7 +1768,7 @@ export function HondaVantaStudio({
                         onCloseToFloor("hero");
                         onJumpToElevateJournal();
                       }}
-                      className="min-h-[40px] px-4 rounded-full bg-[#121010] text-white text-xs font-medium hover:bg-[#c42a2a] transition-colors cursor-pointer inline-flex items-center gap-1.5"
+                      className="min-h-[40px] px-4 rounded-full bg-[#07090d] text-white text-xs font-medium hover:bg-[#e4b04a] hover:text-[#07090d] transition-colors cursor-pointer inline-flex items-center gap-1.5"
                     >
                       <span>Open 25,249+ km Journal</span>
                       <ArrowUpRight className="w-3.5 h-3.5" />
@@ -1459,30 +1780,30 @@ export function HondaVantaStudio({
               {/* Right 2-Col Pale Spec Grid (#f6f3f1 cards, #dcd5d1 border — exact VANTA R!) */}
               <div className="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="bg-[#f6f3f1] border border-[#dcd5d1] p-5 min-h-[108px] flex flex-col justify-between">
-                  <span className="text-[9px] uppercase tracking-[0.14em] text-[#8c827f] font-medium">
+                  <span className="text-[9px] uppercase tracking-[0.14em] text-[#64748b] font-medium">
                     Ex-Showroom Price
                   </span>
-                  <div className="text-2xl font-medium text-[#121010] tabular-nums">
+                  <div className="text-2xl font-medium text-[#07090d] tabular-nums">
                     {(activeTrim?.price ?? car.startingPrice).replace("*", "")}
-                    <span className="text-xs font-light text-[#a89e9b] ml-1">(est.*)</span>
+                    <span className="text-xs font-light text-[#8a8078] ml-1">(est.*)</span>
                   </div>
                 </div>
 
                 <div className="bg-[#f6f3f1] border border-[#dcd5d1] p-5 min-h-[108px] flex flex-col justify-between">
-                  <span className="text-[9px] uppercase tracking-[0.14em] text-[#8c827f] font-medium">
+                  <span className="text-[9px] uppercase tracking-[0.14em] text-[#64748b] font-medium">
                     Efficiency / Range
                   </span>
-                  <div className="text-lg font-medium text-[#121010]">
+                  <div className="text-lg font-medium text-[#07090d]">
                     {activeTrim?.efficiency ?? car.mileageOrRange}
                   </div>
                 </div>
 
                 <div className="bg-[#f6f3f1] border border-[#dcd5d1] p-5 min-h-[108px] flex flex-col justify-between">
-                  <span className="text-[9px] uppercase tracking-[0.14em] text-[#8c827f] font-medium">
+                  <span className="text-[9px] uppercase tracking-[0.14em] text-[#64748b] font-medium">
                     Selected Paint
                   </span>
                   <div className="flex items-center justify-between gap-3">
-                    <span className="text-sm font-medium text-[#121010] leading-snug">
+                    <span className="text-sm font-medium text-[#07090d] leading-snug">
                       {activeColor?.name}
                     </span>
                     <span
@@ -1497,14 +1818,14 @@ export function HondaVantaStudio({
                 </div>
 
                 <div className="bg-[#f6f3f1] border border-[#dcd5d1] p-5 min-h-[108px] flex flex-col justify-between">
-                  <span className="text-[9px] uppercase tracking-[0.14em] text-[#8c827f] font-medium">
+                  <span className="text-[9px] uppercase tracking-[0.14em] text-[#64748b] font-medium">
                     Selected Trim
                   </span>
                   <div>
-                    <div className="text-base font-medium text-[#121010]">
+                    <div className="text-base font-medium text-[#07090d]">
                       {activeTrim?.name}
                     </div>
-                    <div className="text-[11px] text-[#6e6461] mt-0.5">
+                    <div className="text-[11px] text-[#575049] mt-0.5">
                       {activeTrim?.powertrain}
                     </div>
                   </div>
@@ -1512,13 +1833,13 @@ export function HondaVantaStudio({
 
                 <div className="sm:col-span-2 bg-[#f6f3f1] border border-[#dcd5d1] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div className="space-y-1">
-                    <span className="text-[9px] uppercase tracking-[0.14em] text-[#8c827f] font-medium block">
+                    <span className="text-[9px] uppercase tracking-[0.14em] text-[#64748b] font-medium block">
                       Cabin &amp; Key Highlights
                     </span>
-                    <div className="text-sm font-medium text-[#121010]">
+                    <div className="text-sm font-medium text-[#07090d]">
                       {activeCabin?.title ?? "Honda SENSING & Studio Cabin"}
                     </div>
-                    <p className="text-xs text-[#6e6461] leading-relaxed max-w-md">
+                    <p className="text-xs text-[#575049] leading-relaxed max-w-md">
                       {activeTrim?.highlight ?? car.highlights[0]}
                     </p>
                   </div>

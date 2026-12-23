@@ -423,7 +423,7 @@ function getHotspotCoordinates(frameIndex: number): Record<HotspotId, { x: numbe
 export function AlphaThreeShowcase() {
   const shouldReduceMotion = Boolean(useReducedMotion());
   const alphaModel = HONDA_INDIA_LINEUP[0];
-  const [selectedColorIdx, setSelectedColorIdx] = useState(0);
+  const [selectedColorIdx, setSelectedColorIdx] = useState(4); // Radiant Red Metallic
   const [selectedGradeIdx, setSelectedGradeIdx] = useState(2);
   const [baasMode, setBaasMode] = useState(false);
   const [studioTheme, setStudioTheme] = useState<"parcmoor" | "midnight">("parcmoor");
@@ -433,7 +433,7 @@ export function AlphaThreeShowcase() {
   const [isAutoSpinning, setIsAutoSpinning] = useState(true);
   const [activePresetId, setActivePresetId] = useState<AlphaPresetId>("hero-34");
   const [displayedFrameSrc, setDisplayedFrameSrc] = useState(
-    "media/alpha360/moonlit-white-black-roof/00.webp"
+    "media/alpha360/radiant-red-metallic/00.webp"
   );
   const [activeHotspotId, setActiveHotspotId] = useState<HotspotId | null>(null);
   const [stageTilt, setStageTilt] = useState({ x: 0, y: 0 });
