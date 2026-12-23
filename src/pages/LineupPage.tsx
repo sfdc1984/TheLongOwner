@@ -440,7 +440,7 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
               <button
                 type="button"
                 onClick={() => exitStudioToFloor("hero")}
-                className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 rounded-full border border-white/22 bg-black/60 backdrop-blur-md text-xs font-medium text-white/95 hover:bg-white hover:text-[#090a0c] transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 rounded-full border border-white/22 bg-black/60 backdrop-blur-md text-xs font-medium text-white/95 hover:bg-white hover:text-[#07090d] transition-colors cursor-pointer"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>All 5 cars</span>
@@ -545,7 +545,7 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
                       </span>
                       <span className="text-sm font-semibold text-white">{bay.shortName}</span>
                     </div>
-                    <span className="px-2.5 py-1 rounded-full bg-white/10 border border-white/20 text-[11px] font-medium text-[#f5b654]">
+                    <span className="px-2.5 py-1 rounded-full bg-white/10 border border-white/20 text-[11px] font-medium text-[#e4b04a]">
                       View in 3D
                     </span>
                   </div>
@@ -766,11 +766,11 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
                                 e.stopPropagation();
                                 enterStudioWithIsolation(idx, "threeQuarter");
                               }}
-                              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#0d0f12]/90 border border-white/18 backdrop-blur-md text-[11px] font-medium whitespace-nowrap shadow-[0_10px_28px_rgba(0,0,0,0.72)] hover:border-[#f0a342]/70 transition-colors cursor-pointer"
+                              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#11161f]/90 border border-white/18 backdrop-blur-md text-[11px] font-medium whitespace-nowrap shadow-[0_10px_28px_rgba(0,0,0,0.72)] hover:border-[#e4b04a]/70 transition-colors cursor-pointer"
                             >
                               <span className="text-white">{bay.shortName}</span>
                               <span className="text-white/40" aria-hidden="true">·</span>
-                              <span className="text-[#f0a342]">View in 3D</span>
+                              <span className="text-[#e4b04a]">View in 3D</span>
                             </button>
                           </motion.div>
                         )}
@@ -885,7 +885,7 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
                 animate={{ opacity: 1, x: 0 }}
                 exit={{ opacity: 0, x: -12 }}
                 onClick={() => stepBay(-1)}
-                className="hidden md:flex absolute left-5 top-[48%] -translate-y-1/2 z-40 w-11 h-11 rounded-full bg-black/55 border border-white/18 backdrop-blur-md text-white/85 hover:bg-white hover:text-[#090a0c] items-center justify-center transition-colors cursor-pointer"
+                className="hidden md:flex absolute left-5 top-[48%] -translate-y-1/2 z-40 w-11 h-11 rounded-full bg-black/55 border border-white/18 backdrop-blur-md text-white/85 hover:bg-white hover:text-[#07090d] items-center justify-center transition-colors cursor-pointer"
               >
                 <ChevronLeft className="w-5 h-5" />
               </motion.button>
@@ -896,7 +896,7 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
                 animate={{ opacity: 1, x: 0 }}
                 exit={{ opacity: 0, x: 12 }}
                 onClick={() => stepBay(1)}
-                className="hidden md:flex absolute right-5 top-[48%] -translate-y-1/2 z-40 w-11 h-11 rounded-full bg-black/55 border border-white/18 backdrop-blur-md text-white/85 hover:bg-white hover:text-[#090a0c] items-center justify-center transition-colors cursor-pointer"
+                className="hidden md:flex absolute right-5 top-[48%] -translate-y-1/2 z-40 w-11 h-11 rounded-full bg-black/55 border border-white/18 backdrop-blur-md text-white/85 hover:bg-white hover:text-[#07090d] items-center justify-center transition-colors cursor-pointer"
               >
                 <ChevronRight className="w-5 h-5" />
               </motion.button>
@@ -936,7 +936,7 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 12 }}
               transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-              className="hidden md:block absolute left-5 lg:left-8 bottom-4 z-40 w-[min(92vw,420px)] rounded-2xl border border-white/14 bg-[#080a0d]/88 backdrop-blur-xl px-4 py-3.5 shadow-[0_24px_64px_rgba(0,0,0,0.8)]"
+              className="hidden md:block absolute left-5 lg:left-8 bottom-4 z-40 w-[min(92vw,420px)] rounded-2xl border border-white/14 bg-[#07090d]/88 backdrop-blur-xl px-4 py-3.5 shadow-[0_24px_64px_rgba(0,0,0,0.8)]"
             >
               <div className="flex items-center justify-between gap-3">
                 <div className="min-w-0">
@@ -953,7 +953,7 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
                 <button
                   type="button"
                   onClick={() => enterStudioWithIsolation(activeBayIdx, "threeQuarter")}
-                  className="shrink-0 min-h-[36px] px-4 rounded-full bg-white text-[#090a0c] text-xs font-semibold hover:bg-[#f5b654] transition-colors cursor-pointer inline-flex items-center gap-1.5"
+                  className="shrink-0 min-h-[36px] px-4 rounded-full bg-white text-[#07090d] text-xs font-semibold hover:bg-[#e4b04a] transition-colors cursor-pointer inline-flex items-center gap-1.5"
                 >
                   <span>View in 3D</span>
                   <ArrowUpRight className="w-3.5 h-3.5" />
@@ -1101,7 +1101,7 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
                   return (
                     <div
                       key={car.id}
-                      className="rounded-2xl border border-white/10 bg-[#0d1015] p-5 flex flex-col justify-between"
+                      className="rounded-2xl border border-white/10 bg-[#11161f] p-5 flex flex-col justify-between"
                     >
                       <div>
                         <div className="flex items-center justify-between gap-2 mb-3">
@@ -1135,7 +1135,7 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
                           <button
                             type="button"
                             onClick={() => enterStudioWithIsolation(bayIndex, "threeQuarter")}
-                            className="inline-flex items-center gap-1.5 text-xs font-semibold text-white hover:text-[#f5b654] transition-colors cursor-pointer"
+                            className="inline-flex items-center gap-1.5 text-xs font-semibold text-white hover:text-[#e4b04a] transition-colors cursor-pointer"
                           >
                             <RotateCw className="w-3.5 h-3.5" />
                             <span>Open 360° Studio</span>
@@ -1145,7 +1145,7 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
                             href={car.virtualShowroomUrl}
                             target="_blank"
                             rel="noreferrer"
-                            className="inline-flex items-center gap-1.5 text-xs font-semibold text-white/80 hover:text-[#f5b654] transition-colors"
+                            className="inline-flex items-center gap-1.5 text-xs font-semibold text-white/80 hover:text-[#e4b04a] transition-colors"
                           >
                             <span>Official VR</span>
                             <ExternalLink className="w-3.5 h-3.5" />

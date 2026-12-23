@@ -103,7 +103,7 @@ export function DriveLabDiagrams() {
                 animate={{ opacity: 1 }}
               >
                 <line x1="109" y1="95" x2="128" y2="95" stroke="#34A853" strokeWidth="2.5" />
-                <text x="118" y="108" fill="#34A853" fontSize="9" textAnchor="middle" fontFamily="monospace">
+                <text x="118" y="108" fill="#34A853" fontSize="9" textAnchor="middle" fontFamily="JetBrains Mono, ui-monospace, monospace">
                   SAFE MARGIN
                 </text>
               </motion.g>
@@ -224,7 +224,7 @@ export function DriveLabDiagrams() {
               }}
               fill="#ffd100"
               fontSize="10"
-              fontFamily="monospace"
+              fontFamily="JetBrains Mono, ui-monospace, monospace"
               textAnchor="middle"
             >
               H-POINT
@@ -247,7 +247,7 @@ export function DriveLabDiagrams() {
               y="18"
               fill={postureMode === "elevate" ? "#34A853" : "#EA4335"}
               fontSize="9.5"
-              fontFamily="monospace"
+              fontFamily="JetBrains Mono, ui-monospace, monospace"
               fontWeight="bold"
               textAnchor="middle"
             >
@@ -319,13 +319,13 @@ export function DriveLabDiagrams() {
               transform="rotate(140 82 96)"
               opacity="0.7"
             />
-            <text x="82" y="84" fill="#94a3b8" fontSize="9" textAnchor="middle" fontFamily="monospace">
+            <text x="82" y="84" fill="#94a3b8" fontSize="9" textAnchor="middle" fontFamily="JetBrains Mono, ui-monospace, monospace">
               AVG FUEL
             </text>
-            <text x="82" y="102" fill="#ffffff" fontSize="15" fontWeight="bold" textAnchor="middle" fontFamily="monospace">
+            <text x="82" y="102" fill="#ffffff" fontSize="15" fontWeight="bold" textAnchor="middle" fontFamily="JetBrains Mono, ui-monospace, monospace">
               {avgMileage}
             </text>
-            <text x="82" y="114" fill="#34A853" fontSize="8.5" textAnchor="middle" fontFamily="monospace">
+            <text x="82" y="114" fill="#34A853" fontSize="8.5" textAnchor="middle" fontFamily="JetBrains Mono, ui-monospace, monospace">
               km/l
             </text>
 
@@ -341,10 +341,10 @@ export function DriveLabDiagrams() {
             <circle cx="82" cy="96" r="4" fill="#cbd5e1" opacity="0.25" />
 
             {/* Center Digital Speed Readout */}
-            <text x="160" y="76" fill="#ffffff" fontSize="30" fontWeight="bold" textAnchor="middle" fontFamily="Inter, sans-serif">
+            <text x="160" y="76" fill="#ffffff" fontSize="30" fontWeight="bold" textAnchor="middle" fontFamily="Inter, system-ui, sans-serif">
               {speed}
             </text>
-            <text x="160" y="92" fill="#94a3b8" fontSize="10" textAnchor="middle" fontFamily="monospace">
+            <text x="160" y="92" fill="#94a3b8" fontSize="10" textAnchor="middle" fontFamily="JetBrains Mono, ui-monospace, monospace">
               km/h
             </text>
             <rect
@@ -362,11 +362,11 @@ export function DriveLabDiagrams() {
               fontSize="12"
               fontWeight="bold"
               textAnchor="middle"
-              fontFamily="monospace"
+              fontFamily="JetBrains Mono, ui-monospace, monospace"
             >
               {clusterMode === "eco" ? "D" : "S"}
             </text>
-            <text x="160" y="148" fill="#94a3b8" fontSize="9" textAnchor="middle" fontFamily="monospace">
+            <text x="160" y="148" fill="#94a3b8" fontSize="9" textAnchor="middle" fontFamily="JetBrains Mono, ui-monospace, monospace">
               023949 km
             </text>
 
@@ -393,7 +393,7 @@ export function DriveLabDiagrams() {
               </motion.g>
             </g>
             <circle cx="238" cy="96" r="5" fill="#58a6ff" />
-            <text x="238" y="138" fill="#64748b" fontSize="8" textAnchor="middle" fontFamily="monospace">
+            <text x="238" y="138" fill="#64748b" fontSize="8" textAnchor="middle" fontFamily="JetBrains Mono, ui-monospace, monospace">
               0 — 180 km/h
             </text>
           </svg>

@@ -393,7 +393,7 @@ export function SriharikotaTripPage({ onNavigateHome }: SriharikotaTripPageProps
                         textAnchor="middle"
                         fill={isCurrent ? "#fbbf24" : "#64748b"}
                         fontSize="9.5"
-                        fontFamily="monospace"
+                        fontFamily="JetBrains Mono, ui-monospace, monospace"
                       >
                         {pt.metric}
                       </text>

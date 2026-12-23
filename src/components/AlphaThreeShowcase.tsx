@@ -1347,7 +1347,7 @@ export function AlphaThreeShowcase() {
                         fill="#ffffff"
                         fontSize="15"
                         fontWeight="700"
-                        fontFamily="monospace"
+                        fontFamily="JetBrains Mono, ui-monospace, monospace"
                         initial={{ opacity: shouldReduceMotion ? 1 : 0 }}
                         animate={{ opacity: 1 }}
                       >
