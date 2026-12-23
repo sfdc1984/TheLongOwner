@@ -366,10 +366,10 @@ const STAGE_HOTSPOTS: StageHotspotDef[] = [
   {
     id: "doors",
     num: "03",
-    label: "Flush Handles & Ambient Cabin",
+    label: "Flush Door & Cockpit",
     metric: "70° Access • Flat Floor",
-    detail: "Motorized flush door handles opening into the dual-screen cockpit with wrap-around ambient lighting.",
-    cta: "Toggle Doors & Cabin",
+    detail: "Opens the flush door handle and zooms straight into the dual-screen cockpit with ambient lighting.",
+    cta: "Enter Cockpit →",
   },
   {
     id: "boot",
@@ -523,6 +523,8 @@ export function AlphaThreeShowcase() {
   const [shellOpacity, setShellOpacity] = useState(36);
   const pendingTailgateOpenRef = useRef(false);
   const tailgateTimerRef = useRef<number | null>(null);
+  const pendingCabinOpenRef = useRef(false);
+  const cabinTimerRef = useRef<number | null>(null);
 
   // Full Spec Drawer (kept neatly tucked behind 1 click to prevent page clutter)
   const [specsExpanded, setSpecsExpanded] = useState(false);
@@ -615,13 +617,39 @@ export function AlphaThreeShowcase() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [specsExpanded, stageCutaway, activeHotspotId]);
 
-  const selectPreset = (preset: ViewPreset, opts?: { openTailgateOnArrive?: boolean }) => {
+  const clearPendingDoorAndBoot = () => {
+    pendingTailgateOpenRef.current = false;
+    pendingCabinOpenRef.current = false;
+    if (tailgateTimerRef.current) {
+      window.clearTimeout(tailgateTimerRef.current);
+      tailgateTimerRef.current = null;
+    }
+    if (cabinTimerRef.current) {
+      window.clearTimeout(cabinTimerRef.current);
+      cabinTimerRef.current = null;
+    }
+  };
+
+  const selectPreset = (
+    preset: ViewPreset,
+    opts?: { openTailgateOnArrive?: boolean; openCabinOnArrive?: boolean }
+  ) => {
     setStageCutaway("none");
     setActivePresetId(preset.id);
     if (!opts?.openTailgateOnArrive) {
       pendingTailgateOpenRef.current = false;
-      if (tailgateTimerRef.current) window.clearTimeout(tailgateTimerRef.current);
+      if (tailgateTimerRef.current) {
+        window.clearTimeout(tailgateTimerRef.current);
+        tailgateTimerRef.current = null;
+      }
       setTailgateOpen(false);
+    }
+    if (!opts?.openCabinOnArrive) {
+      pendingCabinOpenRef.current = false;
+      if (cabinTimerRef.current) {
+        window.clearTimeout(cabinTimerRef.current);
+        cabinTimerRef.current = null;
+      }
     }
     if (tweenTimerRef.current) {
       window.clearInterval(tweenTimerRef.current);
@@ -635,9 +663,22 @@ export function AlphaThreeShowcase() {
         pendingTailgateOpenRef.current = false;
         setTailgateOpen(true);
       }
+      if (opts?.openCabinOnArrive) {
+        pendingCabinOpenRef.current = false;
+        if (shouldReduceMotion) {
+          setActiveMotionFeature("none");
+          setStageCutaway("interior");
+        } else {
+          cabinTimerRef.current = window.setTimeout(() => {
+            setActiveMotionFeature("none");
+            setStageCutaway("interior");
+          }, 420);
+        }
+      }
       return;
     }
     pendingTailgateOpenRef.current = Boolean(opts?.openTailgateOnArrive);
+    pendingCabinOpenRef.current = Boolean(opts?.openCabinOnArrive);
     tweenTimerRef.current = window.setInterval(() => {
       setFrameIndex((curr) => {
         if (curr === target) {
@@ -649,19 +690,36 @@ export function AlphaThreeShowcase() {
             pendingTailgateOpenRef.current = false;
             setTailgateOpen(true);
           }
+          if (pendingCabinOpenRef.current) {
+            pendingCabinOpenRef.current = false;
+            cabinTimerRef.current = window.setTimeout(() => {
+              setActiveMotionFeature("none");
+              setStageCutaway("interior");
+            }, 420);
+          }
           return curr;
         }
         const diffCW = (target - curr + 36) % 36;
         const diffCCW = (curr - target + 36) % 36;
         const next = diffCW <= diffCCW ? (curr + 1) % 36 : (curr - 1 + 36) % 36;
-        if (next === target && pendingTailgateOpenRef.current) {
+        if (next === target && (pendingTailgateOpenRef.current || pendingCabinOpenRef.current)) {
           if (tweenTimerRef.current) {
             window.clearInterval(tweenTimerRef.current);
             tweenTimerRef.current = null;
           }
-          pendingTailgateOpenRef.current = false;
-          if (tailgateTimerRef.current) window.clearTimeout(tailgateTimerRef.current);
-          tailgateTimerRef.current = window.setTimeout(() => setTailgateOpen(true), 120);
+          if (pendingTailgateOpenRef.current) {
+            pendingTailgateOpenRef.current = false;
+            if (tailgateTimerRef.current) window.clearTimeout(tailgateTimerRef.current);
+            tailgateTimerRef.current = window.setTimeout(() => setTailgateOpen(true), 120);
+          }
+          if (pendingCabinOpenRef.current) {
+            pendingCabinOpenRef.current = false;
+            if (cabinTimerRef.current) window.clearTimeout(cabinTimerRef.current);
+            cabinTimerRef.current = window.setTimeout(() => {
+              setActiveMotionFeature("none");
+              setStageCutaway("interior");
+            }, 420);
+          }
         }
         return next;
       });
@@ -671,16 +729,16 @@ export function AlphaThreeShowcase() {
   useEffect(() => {
     return () => {
       if (tweenTimerRef.current) window.clearInterval(tweenTimerRef.current);
-      if (tailgateTimerRef.current) window.clearTimeout(tailgateTimerRef.current);
+      clearPendingDoorAndBoot();
     };
   }, []);
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     window.getSelection()?.removeAllRanges();
     setIsAutoSpinning(false);
-    pendingTailgateOpenRef.current = false;
-    if (tailgateTimerRef.current) window.clearTimeout(tailgateTimerRef.current);
+    clearPendingDoorAndBoot();
     setTailgateOpen(false);
+    if (activeMotionFeature === "doors") setActiveMotionFeature("none");
     if (tweenTimerRef.current) {
       window.clearInterval(tweenTimerRef.current);
       tweenTimerRef.current = null;
@@ -724,22 +782,28 @@ export function AlphaThreeShowcase() {
     });
   };
 
-  const toggleDoorsMotion = () => {
-    setStageCutaway("none");
-    pendingTailgateOpenRef.current = false;
+  const enterCabinSequence = () => {
+    if (stageCutaway === "interior") {
+      clearPendingDoorAndBoot();
+      setStageCutaway("none");
+      setActiveMotionFeature("none");
+      return;
+    }
+    clearPendingDoorAndBoot();
     setTailgateOpen(false);
-    setActiveMotionFeature((prev) => {
-      const next = prev === "doors" ? "none" : "doors";
-      if (next === "doors") {
-        setLfpXrayOpen(false);
-        selectPreset(VIEW_PRESETS[2]); // Glide smoothly to Side 4,359 mm stance for flush handle + cabin arcs
-      }
-      return next;
-    });
+    setLfpXrayOpen(false);
+    setActiveHotspotId(null);
+    setActiveMotionFeature("doors");
+    selectPreset(VIEW_PRESETS[2], { openCabinOnArrive: true });
   };
 
   const toggleBootMotion = () => {
     setStageCutaway("none");
+    pendingCabinOpenRef.current = false;
+    if (cabinTimerRef.current) {
+      window.clearTimeout(cabinTimerRef.current);
+      cabinTimerRef.current = null;
+    }
     setActiveMotionFeature((prev) => {
       const next = prev === "boot" ? "none" : "boot";
       if (next === "boot") {
@@ -755,6 +819,11 @@ export function AlphaThreeShowcase() {
 
   const triggerAnimatedTailgateToggle = () => {
     setStageCutaway("none");
+    pendingCabinOpenRef.current = false;
+    if (cabinTimerRef.current) {
+      window.clearTimeout(cabinTimerRef.current);
+      cabinTimerRef.current = null;
+    }
     setLfpXrayOpen(false);
     setActiveMotionFeature("boot");
     if (tailgateOpen) {
@@ -769,7 +838,7 @@ export function AlphaThreeShowcase() {
 
   const toggleLfpXray = () => {
     setStageCutaway("none");
-    pendingTailgateOpenRef.current = false;
+    clearPendingDoorAndBoot();
     setTailgateOpen(false);
     setLfpXrayOpen((prev) => {
       const next = !prev;
@@ -805,7 +874,7 @@ export function AlphaThreeShowcase() {
     setActiveHotspotId(id);
     if (id === "optics") toggleLights();
     else if (id === "battery") toggleLfpXray();
-    else if (id === "doors") toggleDoorsMotion();
+    else if (id === "doors") enterCabinSequence();
     else if (id === "boot") toggleBootMotion();
   };
 
@@ -814,20 +883,23 @@ export function AlphaThreeShowcase() {
     if (e.key === "ArrowLeft") {
       e.preventDefault();
       setIsAutoSpinning(false);
-      pendingTailgateOpenRef.current = false;
+      clearPendingDoorAndBoot();
       setTailgateOpen(false);
+      if (activeMotionFeature === "doors") setActiveMotionFeature("none");
       setFrameIndex((prev) => (prev + 1) % 36);
     } else if (e.key === "ArrowRight") {
       e.preventDefault();
       setIsAutoSpinning(false);
-      pendingTailgateOpenRef.current = false;
+      clearPendingDoorAndBoot();
       setTailgateOpen(false);
+      if (activeMotionFeature === "doors") setActiveMotionFeature("none");
       setFrameIndex((prev) => (prev - 1 + 36) % 36);
     } else if (e.key === "Home") {
       e.preventDefault();
       setIsAutoSpinning(false);
-      pendingTailgateOpenRef.current = false;
+      clearPendingDoorAndBoot();
       setTailgateOpen(false);
+      if (activeMotionFeature === "doors") setActiveMotionFeature("none");
       setFrameIndex(0);
     } else if (e.key === " " || e.key === "Spacebar") {
       e.preventDefault();
@@ -1161,10 +1233,10 @@ export function AlphaThreeShowcase() {
                 <motion.button
                   type="button"
                   whileTap={shouldReduceMotion ? undefined : { scale: 0.96 }}
-                  onClick={toggleDoorsMotion}
-                  aria-pressed={activeMotionFeature === "doors"}
+                  onClick={enterCabinSequence}
+                  aria-pressed={stageCutaway === "interior" || activeMotionFeature === "doors"}
                   className={`min-h-[44px] inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-semibold border transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
-                    activeMotionFeature === "doors"
+                    stageCutaway === "interior" || activeMotionFeature === "doors"
                       ? "bg-purple-500 text-white border-purple-400 shadow-[0_6px_16px_rgba(168,85,247,0.3)]"
                       : isLightStage
                       ? "bg-white border-black/15 text-[#14161b] hover:border-purple-500/50"
@@ -1172,7 +1244,7 @@ export function AlphaThreeShowcase() {
                   }`}
                 >
                   <DoorOpen className="w-3.5 h-3.5" />
-                  <span>Doors & Cabin</span>
+                  <span>{stageCutaway === "interior" ? "Exit Cabin" : "Enter Cabin"}</span>
                 </motion.button>
 
                 <motion.button
@@ -1757,14 +1829,51 @@ export function AlphaThreeShowcase() {
                   {stageCutaway !== "none" && (
                     <motion.div
                       key={stageCutaway}
-                      initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, scale: 0.985 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.985 }}
-                      transition={{ duration: shouldReduceMotion ? 0.01 : 0.28, ease: [0.22, 1, 0.36, 1] }}
+                      initial={
+                        shouldReduceMotion
+                          ? { opacity: 1 }
+                          : stageCutaway === "interior"
+                          ? { clipPath: "circle(0% at 51% 44%)", opacity: 1 }
+                          : { opacity: 0, scale: 0.985 }
+                      }
+                      animate={
+                        stageCutaway === "interior"
+                          ? { clipPath: "circle(155% at 51% 44%)", opacity: 1 }
+                          : { opacity: 1, scale: 1 }
+                      }
+                      exit={
+                        shouldReduceMotion
+                          ? { opacity: 0 }
+                          : stageCutaway === "interior"
+                          ? { clipPath: "circle(0% at 51% 44%)", opacity: 0.85 }
+                          : { opacity: 0, scale: 0.985 }
+                      }
+                      transition={{
+                        duration: shouldReduceMotion
+                          ? 0.01
+                          : stageCutaway === "interior"
+                          ? 0.72
+                          : 0.28,
+                        ease: [0.22, 1, 0.36, 1],
+                      }}
                       onPointerDown={(e) => e.stopPropagation()}
                       className="absolute inset-0 z-40 rounded-2xl overflow-hidden border border-white/15 shadow-2xl bg-[#070b14]"
                     >
-                      <img
+                      <motion.img
+                        initial={
+                          shouldReduceMotion || stageCutaway !== "interior"
+                            ? { scale: 1 }
+                            : { scale: 1.85 }
+                        }
+                        animate={{ scale: 1 }}
+                        transition={{
+                          duration: shouldReduceMotion ? 0.01 : 0.85,
+                          ease: [0.22, 1, 0.36, 1],
+                        }}
+                        style={{
+                          transformOrigin:
+                            stageCutaway === "interior" ? "51% 44%" : "50% 50%",
+                        }}
                         src={
                           stageCutaway === "interior"
                             ? "media/alpha/feature-interior.webp"
@@ -1800,7 +1909,11 @@ export function AlphaThreeShowcase() {
                         </div>
                         <button
                           type="button"
-                          onClick={() => setStageCutaway("none")}
+                          onClick={() => {
+                            clearPendingDoorAndBoot();
+                            setStageCutaway("none");
+                            setActiveMotionFeature("none");
+                          }}
                           className="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white text-[#14161b] text-xs font-bold hover:bg-sky-300 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
                         >
                           <ArrowLeft className="w-3.5 h-3.5" />
@@ -1850,14 +1963,14 @@ export function AlphaThreeShowcase() {
                       type="button"
                       onClick={() => triggerHotspotFeature(activeHotspot.id)}
                       className={`min-h-[44px] px-3 py-1.5 rounded-full text-[11px] font-semibold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
-                        isLightStage
+                        activeHotspot.id === "doors"
+                          ? "bg-purple-600 text-white hover:bg-purple-500"
+                          : isLightStage
                           ? "bg-[#14161b] text-white hover:bg-[#b91c1c]"
                           : "bg-sky-400 text-[#080c15] hover:bg-sky-300"
                       }`}
                     >
-                      {activeHotspot.id === "doors" && activeMotionFeature === "doors"
-                        ? "Hide Door Guides"
-                        : activeHotspot.id === "boot" && (tailgateOpen || activeMotionFeature === "boot")
+                      {activeHotspot.id === "boot" && (tailgateOpen || activeMotionFeature === "boot")
                         ? "Close 548L Boot"
                         : activeHotspot.id === "battery" && lfpXrayOpen
                         ? "Hide LFP X-Ray"
@@ -1867,15 +1980,6 @@ export function AlphaThreeShowcase() {
                           : "Turn Off Headlights"
                         : activeHotspot.cta}
                     </button>
-                    {activeHotspot.id === "doors" && (
-                      <button
-                        type="button"
-                        onClick={() => setStageCutaway("interior")}
-                        className="min-h-[44px] px-3 py-1.5 rounded-full bg-purple-600 text-white text-[11px] font-semibold hover:bg-purple-500 transition-colors cursor-pointer"
-                      >
-                        Step Inside →
-                      </button>
-                    )}
                       <button
                         type="button"
                         onClick={() => setActiveHotspotId(null)}
@@ -1931,22 +2035,13 @@ export function AlphaThreeShowcase() {
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: 4 }}
                     onPointerDown={(e) => e.stopPropagation()}
-                    className={`relative z-30 mt-2 rounded-full border px-4 py-1.5 flex flex-wrap items-center justify-center gap-3 text-xs ${
+                    className={`relative z-30 mt-2 rounded-full border px-4 py-2 text-[11px] font-mono ${
                       isLightStage
                         ? "bg-white/95 border-purple-500/30 text-[#14161b] shadow-xs"
                         : "bg-[#191029]/90 border-purple-400/40 text-white"
                     }`}
                   >
-                    <span className="font-mono text-[11px]">
-                      Flush Handles + Wrap-Around Ambient Cabin
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setStageCutaway("interior")}
-                      className="min-h-[44px] px-3.5 py-1.5 rounded-full bg-purple-600 text-white font-semibold hover:bg-purple-500 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
-                    >
-                      Step Inside Cockpit →
-                    </button>
+                    Unlocking flush door handle — stepping inside cockpit…
                   </motion.div>
                 )}
 
