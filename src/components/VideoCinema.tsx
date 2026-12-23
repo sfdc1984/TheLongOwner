@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Film, MapPin, Clock, Camera, Maximize2, X, Rocket, ArrowRight } from "lucide-react";
 import { VIDEO_HIGHLIGHTS } from "../data/elevateData";
@@ -49,10 +49,33 @@ const GALLERY_PHOTOS = [
 export function VideoCinema({ onOpenSriharikota }: { onOpenSriharikota?: () => void }) {
   const [activeVidIdx, setActiveVidIdx] = useState(0);
   const [lightboxPhoto, setLightboxPhoto] = useState<string | null>(null);
+  const [inView, setInView] = useState(false);
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
   const activeVid = VIDEO_HIGHLIGHTS[activeVidIdx];
 
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") {
+      setInView(true);
+      return;
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        const visible = entries.some((entry) => entry.isIntersecting);
+        setInView(visible);
+        if (!visible && videoRef.current) {
+          videoRef.current.pause();
+        }
+      },
+      { rootMargin: "150px 0px" }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
   return (
-    <section id="cinema" className="py-20 sm:py-28 bg-[#0b1016] border-t border-white/10">
+    <section ref={sectionRef} id="cinema" className="py-20 sm:py-28 bg-[#0b1016] border-t border-white/10">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-14">
         {/* Header */}
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
@@ -79,11 +102,13 @@ export function VideoCinema({ onOpenSriharikota }: { onOpenSriharikota?: () => v
           <div className="lg:col-span-8 rounded-3xl overflow-hidden bg-[#121822] border border-white/12 shadow-2xl">
             <div className="relative aspect-video bg-black">
               <video
+                ref={videoRef}
                 key={activeVid.src}
-                src={activeVid.src}
+                src={inView ? activeVid.src : undefined}
                 poster={activeVid.poster}
+                preload="metadata"
                 controls
-                autoPlay
+                autoPlay={inView}
                 muted
                 loop
                 playsInline
@@ -120,7 +145,7 @@ export function VideoCinema({ onOpenSriharikota }: { onOpenSriharikota?: () => v
                   key={v.id}
                   type="button"
                   onClick={() => setActiveVidIdx(i)}
-                  className={`w-full text-left p-3 rounded-2xl border transition-all cursor-pointer flex items-center gap-3.5 ${
+                  className={`w-full text-left p-3 rounded-2xl border transition-colors cursor-pointer flex items-center gap-3.5 ${
                     active
                       ? "bg-[#e4b04a]/12 border-[#e4b04a] shadow-md"
                       : "bg-[#121822] border-white/10 hover:bg-white/[0.06]"

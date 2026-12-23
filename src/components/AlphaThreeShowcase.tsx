@@ -919,6 +919,28 @@ export function AlphaThreeShowcase() {
         }
       : activeHotspotRaw;
 
+  useEffect(() => {
+    // Preload open-door cavities and virtual showroom cabin photos once idle for zero-flash transitions
+    const imgs: HTMLImageElement[] = [];
+    const urls = [
+      "media/alpha/open-door-cavity.webp",
+      "media/alpha/open-door-cavity-neutral.webp",
+      "media/alpha/cabin-doors-right.webp",
+      "media/alpha/cabin-doors-left.webp",
+      "media/alpha/cabin-all-open.webp",
+      "media/cabins/honda-alpha/seats.webp",
+    ];
+    for (const u of urls) {
+      const img = new Image();
+      img.decoding = "async";
+      img.src = u;
+      imgs.push(img);
+    }
+    return () => {
+      imgs.length = 0;
+    };
+  }, []);
+
   const triggerHotspotFeature = (id: HotspotId) => {
     setActiveHotspotId(id);
     if (id === "optics") toggleLights();
@@ -928,7 +950,33 @@ export function AlphaThreeShowcase() {
   };
 
   const handleViewerKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    if (stageCutaway !== "none") return;
+    if (stageCutaway === "interior") {
+      if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+        e.preventDefault();
+        const ids = ALPHA_CABIN_VIEWS.map((v) => v.id);
+        const currIdx = Math.max(0, ids.indexOf(cabinView));
+        const delta = e.key === "ArrowRight" ? 1 : -1;
+        const nextIdx = (currIdx + delta + ids.length) % ids.length;
+        setCabinView(ids[nextIdx]);
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        clearPendingDoorAndBoot();
+        setStageCutaway("none");
+        setDoorsOpen(false);
+        setCabinView("cockpit");
+        setActiveMotionFeature("none");
+      }
+      return;
+    }
+    if (stageCutaway !== "none") {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        clearPendingDoorAndBoot();
+        setStageCutaway("none");
+        setActiveMotionFeature("none");
+      }
+      return;
+    }
     if (e.key === "ArrowLeft") {
       e.preventDefault();
       setIsAutoSpinning(false);
@@ -991,7 +1039,7 @@ export function AlphaThreeShowcase() {
             className={`px-2.5 py-1 rounded-full text-[10px] font-mono uppercase tracking-[0.2em] font-semibold ${
               isLightStage
                 ? "bg-[#14161b] text-[#f5f2eb]"
-                : "bg-sky-500/15 border border-sky-400/40 text-sky-300"
+                : "bg-[#e4b04a]/15 border border-[#e4b04a]/40 text-[#e4b04a]"
             }`}
           >
             360° Original Honda ALPHA Studio
@@ -1003,10 +1051,10 @@ export function AlphaThreeShowcase() {
               onClick={() =>
                 setStudioTheme((t) => (t === "parcmoor" ? "midnight" : "parcmoor"))
               }
-              className={`min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
+              className={`min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e4b04a] ${
                 isLightStage
                   ? "bg-white border-black/15 text-[#14161b] hover:bg-black/5"
-                  : "bg-white/5 border-white/15 text-white hover:border-sky-400/50"
+                  : "bg-white/5 border-white/15 text-white hover:border-[#e4b04a]/50"
               }`}
             >
               {isLightStage ? (
@@ -1026,10 +1074,10 @@ export function AlphaThreeShowcase() {
               href={alphaModel.virtualShowroomUrl}
               target="_blank"
               rel="noreferrer"
-              className={`min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
+              className={`min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e4b04a] ${
                 isLightStage
                   ? "bg-[#14161b] text-white hover:bg-[#b91c1c]"
-                  : "bg-white text-[#080c15] hover:bg-sky-300"
+                  : "bg-white text-[#07090d] hover:bg-[#e4b04a]"
               }`}
             >
               <span>Official VR</span>
@@ -1089,11 +1137,11 @@ export function AlphaThreeShowcase() {
                     whileTap={shouldReduceMotion ? undefined : { scale: 0.98 }}
                     onClick={() => setSelectedGradeIdx(idx)}
                     aria-pressed={selectedGradeIdx === idx}
-                    className={`min-h-[44px] py-2 px-2.5 sm:px-3 rounded-xl text-xs font-semibold border transition-all cursor-pointer text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
+                    className={`min-h-[44px] py-2 px-2.5 sm:px-3 rounded-xl text-xs font-semibold border transition-colors cursor-pointer text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e4b04a] ${
                       selectedGradeIdx === idx
                         ? isLightStage
                           ? "bg-[#14161b] text-white border-[#14161b]"
-                          : "bg-sky-400 text-[#080c15] border-sky-400"
+                          : "bg-[#e4b04a] text-[#07090d] border-[#e4b04a]"
                         : isLightStage
                         ? "bg-white/80 border-black/12 text-[#14161b] hover:border-black/35"
                         : "bg-white/[0.03] border-white/12 text-white/75 hover:border-white/30"
@@ -1111,11 +1159,11 @@ export function AlphaThreeShowcase() {
                   type="button"
                   onClick={() => setBaasMode(false)}
                   aria-pressed={!baasMode}
-                  className={`min-h-[44px] p-4 rounded-2xl border text-left transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
+                  className={`min-h-[44px] p-4 rounded-2xl border text-left transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e4b04a] ${
                     !baasMode
                       ? isLightStage
                         ? "bg-white border-[#14161b] ring-2 ring-[#14161b]/15 shadow-xs"
-                        : "bg-white/[0.08] border-sky-400"
+                        : "bg-white/[0.08] border-[#e4b04a]"
                       : isLightStage
                       ? "bg-white/60 border-black/10 hover:bg-white"
                       : "bg-white/[0.02] border-white/10"
@@ -1142,7 +1190,7 @@ export function AlphaThreeShowcase() {
                   type="button"
                   onClick={() => setBaasMode(true)}
                   aria-pressed={baasMode}
-                  className={`min-h-[44px] p-4 rounded-2xl border text-left transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
+                  className={`min-h-[44px] p-4 rounded-2xl border text-left transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e4b04a] ${
                     baasMode
                       ? isLightStage
                         ? "bg-white border-[#c26e12] ring-2 ring-[#c26e12]/20 shadow-xs"
@@ -1184,7 +1232,7 @@ export function AlphaThreeShowcase() {
                   >
                     <Check
                       className={`w-3.5 h-3.5 shrink-0 mt-0.5 ${
-                        isLightStage ? "text-[#b91c1c]" : "text-sky-400"
+                        isLightStage ? "text-[#b91c1c]" : "text-[#e4b04a]"
                       }`}
                     />
                     <span>{item}</span>
@@ -1195,10 +1243,10 @@ export function AlphaThreeShowcase() {
               <button
                 type="button"
                 onClick={() => setSpecsExpanded(true)}
-                className={`min-h-[44px] px-3 -mx-3 rounded-full inline-flex items-center gap-1.5 text-xs font-semibold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
+                className={`min-h-[44px] px-3 -mx-3 rounded-full inline-flex items-center gap-1.5 text-xs font-semibold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e4b04a] ${
                   isLightStage
                     ? "text-[#14161b] hover:text-[#b91c1c]"
-                    : "text-sky-400 hover:text-sky-300"
+                    : "text-[#e4b04a] hover:text-[#f2c464]"
                 }`}
               >
                 <span>Open Full Engineering Spec Sheet</span>
@@ -1222,11 +1270,11 @@ export function AlphaThreeShowcase() {
                       return !v;
                     })
                   }
-                  className={`min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
+                  className={`min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e4b04a] ${
                     isAutoSpinning
                       ? isLightStage
                         ? "bg-[#14161b] text-white border-[#14161b]"
-                        : "bg-sky-400 text-[#080c15] border-sky-400"
+                        : "bg-[#e4b04a] text-[#07090d] border-[#e4b04a]"
                       : isLightStage
                       ? "bg-white border-black/15 text-[#14161b]"
                       : "bg-white/5 border-white/15 text-white"
@@ -1262,7 +1310,7 @@ export function AlphaThreeShowcase() {
                   whileTap={shouldReduceMotion ? undefined : { scale: 0.96 }}
                   onClick={toggleLights}
                   aria-pressed={lightsOn}
-                  className={`min-h-[44px] inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-semibold border transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
+                  className={`min-h-[44px] inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-semibold border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e4b04a] ${
                     lightsOn
                       ? "bg-amber-400 text-[#14161b] border-amber-300 shadow-[0_6px_16px_rgba(251,191,36,0.3)]"
                       : isLightStage
@@ -1287,7 +1335,7 @@ export function AlphaThreeShowcase() {
                   whileTap={shouldReduceMotion ? undefined : { scale: 0.96 }}
                   onClick={enterCabinSequence}
                   aria-pressed={stageCutaway === "interior" || activeMotionFeature === "doors"}
-                  className={`min-h-[44px] inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-semibold border transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
+                  className={`min-h-[44px] inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-semibold border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e4b04a] ${
                     stageCutaway === "interior" || activeMotionFeature === "doors"
                       ? "bg-purple-500 text-white border-purple-400 shadow-[0_6px_16px_rgba(168,85,247,0.3)]"
                       : isLightStage
@@ -1304,7 +1352,7 @@ export function AlphaThreeShowcase() {
                   whileTap={shouldReduceMotion ? undefined : { scale: 0.96 }}
                   onClick={toggleBootMotion}
                   aria-pressed={activeMotionFeature === "boot"}
-                  className={`min-h-[44px] inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-semibold border transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
+                  className={`min-h-[44px] inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-semibold border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e4b04a] ${
                     activeMotionFeature === "boot"
                       ? "bg-[#b91c1c] text-white border-red-400 shadow-[0_6px_16px_rgba(220,38,38,0.32)]"
                       : isLightStage
@@ -1321,7 +1369,7 @@ export function AlphaThreeShowcase() {
                   whileTap={shouldReduceMotion ? undefined : { scale: 0.96 }}
                   onClick={toggleLfpXray}
                   aria-pressed={lfpXrayOpen}
-                  className={`min-h-[44px] inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-semibold border transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
+                  className={`min-h-[44px] inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-semibold border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e4b04a] ${
                     lfpXrayOpen
                       ? "bg-sky-500 text-white border-sky-400 shadow-[0_6px_16px_rgba(14,165,233,0.35)]"
                       : isLightStage
@@ -1353,7 +1401,7 @@ export function AlphaThreeShowcase() {
               onPointerLeave={() => setStageTilt({ x: 0, y: 0 })}
               onPointerUp={stageCutaway === "none" ? handlePointerUp : undefined}
               onPointerCancel={stageCutaway === "none" ? handlePointerUp : undefined}
-              className={`relative flex-1 min-h-[260px] sm:min-h-[340px] flex flex-col items-center justify-center select-none py-2 rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
+              className={`relative flex-1 min-h-[260px] sm:min-h-[340px] flex flex-col items-center justify-center select-none py-2 rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e4b04a] ${
                 stageCutaway === "none" ? "cursor-grab active:cursor-grabbing" : ""
               }`}
             >
@@ -1423,7 +1471,7 @@ export function AlphaThreeShowcase() {
                         className={`px-2 py-0.5 rounded border ${
                           isLightStage
                             ? "bg-white/85 border-sky-600/30 text-sky-800"
-                            : "bg-[#07111f]/85 border-sky-400/35 text-sky-300"
+                            : "bg-[#07111f]/85 border-[#e4b04a]/35 text-[#e4b04a]"
                         }`}
                       >
                         2,660 mm Wheelbase • Flat CTP
@@ -1951,14 +1999,14 @@ export function AlphaThreeShowcase() {
                             left: `${pos.x}%`,
                             top: `${pos.y}%`,
                           }}
-                          className="pointer-events-auto absolute -translate-x-1/2 -translate-y-1/2 w-11 h-11 rounded-full flex items-center justify-center cursor-pointer transition-[left,top] duration-300 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+                          className="pointer-events-auto absolute -translate-x-1/2 -translate-y-1/2 w-11 h-11 rounded-full flex items-center justify-center cursor-pointer transition-[left,top] duration-300 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e4b04a]"
                         >
                           {!shouldReduceMotion && !isSelected && (
                             <motion.span
                               aria-hidden="true"
                               animate={{ scale: [1, 1.85], opacity: [0.55, 0] }}
                               transition={{ duration: 2.2, repeat: Infinity, ease: "easeOut" }}
-                              className="absolute w-4 h-4 rounded-full border border-sky-400"
+                              className="absolute w-4 h-4 rounded-full border border-[#e4b04a]"
                             />
                           )}
                           <span
@@ -1968,7 +2016,7 @@ export function AlphaThreeShowcase() {
                                 ? "bg-[#b91c1c] border-white scale-125 shadow-[0_0_0_3px_rgba(185,28,28,0.28)]"
                                 : isLightStage
                                 ? "bg-white/95 border-[#14161b] hover:scale-115 shadow-xs"
-                                : "bg-[#0c1628]/90 border-sky-300 hover:scale-115 shadow-xs"
+                                : "bg-[#0c121d]/90 border-[#e4b04a] hover:scale-115 shadow-xs"
                             }`}
                           />
                         </button>
@@ -2010,6 +2058,9 @@ export function AlphaThreeShowcase() {
                         ease: [0.22, 1, 0.36, 1],
                       }}
                       onPointerDown={(e) => e.stopPropagation()}
+                      role="dialog"
+                      aria-modal="true"
+                      aria-label={stageCutaway === "interior" ? activeCabinView.alt : "Honda ALPHA Detail Cutaway"}
                       className="absolute inset-0 z-40 rounded-2xl overflow-hidden border border-white/15 shadow-2xl bg-[#070b14]"
                     >
                       <motion.img
@@ -2118,6 +2169,19 @@ export function AlphaThreeShowcase() {
                 </AnimatePresence>
               </div>
 
+              {/* Screen-reader live region for dynamic showroom state announcements */}
+              <div className="sr-only" aria-live="polite" aria-atomic="true">
+                {stageCutaway === "interior"
+                  ? `Showing ${activeCabinView.label}: ${activeCabinView.caption}`
+                  : doorsOpen
+                  ? `Opening front and rear doors on ${activeColor.name}`
+                  : tailgateOpen
+                  ? `Power tailgate open on ${activeColor.name}`
+                  : activeHotspot
+                  ? `${activeHotspot.label}: ${activeHotspot.metric}`
+                  : ""}
+              </div>
+
               {/* Active Hotspot Accessible Readout Popover Bar (Non-hover-only; works on tap & keyboard focus) */}
               <AnimatePresence mode="wait">
                 {stageCutaway === "none" && activeHotspot && (
@@ -2132,7 +2196,7 @@ export function AlphaThreeShowcase() {
                     className={`relative z-30 mt-2 w-full max-w-xl rounded-2xl border p-3 flex flex-wrap items-center justify-between gap-3 text-xs ${
                       isLightStage
                         ? "bg-white/95 border-black/15 text-[#14161b] shadow-sm"
-                        : "bg-[#0d1422]/95 border-sky-400/35 text-white"
+                        : "bg-[#0d1422]/95 border-[#e4b04a]/40 text-white"
                     }`}
                   >
                     <div className="min-w-0 flex-1">
@@ -2155,12 +2219,12 @@ export function AlphaThreeShowcase() {
                     <button
                       type="button"
                       onClick={() => triggerHotspotFeature(activeHotspot.id)}
-                      className={`min-h-[44px] px-3 py-1.5 rounded-full text-[11px] font-semibold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
+                      className={`min-h-[44px] px-3 py-1.5 rounded-full text-[11px] font-semibold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e4b04a] ${
                         activeHotspot.id === "doors"
                           ? "bg-purple-600 text-white hover:bg-purple-500"
                           : isLightStage
                           ? "bg-[#14161b] text-white hover:bg-[#b91c1c]"
-                          : "bg-sky-400 text-[#080c15] hover:bg-sky-300"
+                          : "bg-[#e4b04a] text-[#07090d] hover:bg-[#f2c464]"
                       }`}
                     >
                       {activeHotspot.id === "boot" && (tailgateOpen || activeMotionFeature === "boot")
@@ -2177,7 +2241,7 @@ export function AlphaThreeShowcase() {
                         type="button"
                         onClick={() => setActiveHotspotId(null)}
                         aria-label="Dismiss hotspot detail"
-                        className={`min-w-[44px] min-h-[44px] rounded-full border flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
+                        className={`min-w-[44px] min-h-[44px] rounded-full border flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e4b04a] ${
                           isLightStage
                             ? "border-black/15 text-[#14161b] hover:bg-black/5"
                             : "border-white/15 text-white hover:bg-white/10"
@@ -2202,7 +2266,7 @@ export function AlphaThreeShowcase() {
                     className={`relative z-30 mt-2 w-full max-w-md min-h-[44px] rounded-full border px-4 py-1.5 flex items-center gap-3 ${
                       isLightStage
                         ? "bg-white/90 border-sky-600/25 shadow-xs"
-                        : "bg-[#0c1628]/90 border-sky-400/35"
+                        : "bg-[#0c1628]/90 border-[#e4b04a]/35"
                     }`}
                   >
                     <span className="text-[11px] font-mono font-semibold text-sky-600 whitespace-nowrap">
@@ -2283,7 +2347,7 @@ export function AlphaThreeShowcase() {
                       <button
                         type="button"
                         onClick={() => setStageCutaway("optics")}
-                        className="min-h-[44px] px-3.5 py-1.5 rounded-full bg-amber-400 text-[#14161b] font-bold hover:bg-amber-300 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+                        className="min-h-[44px] px-3.5 py-1.5 rounded-full bg-amber-400 text-[#14161b] font-bold hover:bg-amber-300 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e4b04a]"
                       >
                         {isRearQuarterAngle
                           ? "Close-Up Tail Lamps →"
@@ -2327,11 +2391,11 @@ export function AlphaThreeShowcase() {
                     type="button"
                     onClick={() => selectPreset(preset)}
                     aria-pressed={activePresetId === preset.id}
-                    className={`min-h-[44px] px-3.5 py-2 rounded-full text-xs font-semibold transition-all cursor-pointer border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
+                    className={`min-h-[44px] px-3.5 py-2 rounded-full text-xs font-semibold transition-colors cursor-pointer border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e4b04a] ${
                       activePresetId === preset.id
                         ? isLightStage
                           ? "bg-[#14161b] text-white border-[#14161b]"
-                          : "bg-sky-400 text-[#080c15] border-sky-400"
+                          : "bg-[#e4b04a] text-[#07090d] border-[#e4b04a]"
                         : isLightStage
                         ? "bg-white/85 border-black/12 text-[#14161b]/75 hover:text-[#14161b]"
                         : "bg-white/5 border-white/10 text-white/75 hover:text-white"
@@ -2369,7 +2433,7 @@ export function AlphaThreeShowcase() {
                       title={col.name}
                       aria-label={col.name}
                       aria-pressed={selectedColorIdx === idx}
-                      className="w-11 h-11 rounded-full flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+                      className="w-11 h-11 rounded-full flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e4b04a]"
                     >
                       <span
                         className={`w-7 h-7 rounded-full border-2 transition-transform block ${
@@ -2435,7 +2499,7 @@ export function AlphaThreeShowcase() {
                     whileHover={shouldReduceMotion ? undefined : { y: -3, borderColor: "rgba(255,255,255,0.28)" }}
                     className="rounded-2xl bg-white/[0.045] backdrop-blur-md border border-white/10 p-5 transition-colors"
                   >
-                    <div className="w-8 h-8 rounded-lg bg-white/10 border border-white/15 flex items-center justify-center mb-3 text-sky-300">
+                    <div className="w-8 h-8 rounded-lg bg-white/10 border border-white/15 flex items-center justify-center mb-3 text-[#e4b04a]">
                       <Icon className="w-4 h-4" />
                     </div>
                     <h3 className="text-sm sm:text-base font-bold text-white">{card.title}</h3>
@@ -2467,7 +2531,7 @@ export function AlphaThreeShowcase() {
                 }
                 className="relative z-10 w-full max-w-[380px] lg:max-w-full object-contain drop-shadow-[0_28px_48px_rgba(0,0,0,0.85)]"
               />
-              <span className="relative z-10 mt-3 px-3 py-1 rounded-full bg-white/[0.06] border border-white/12 text-[10px] font-mono uppercase tracking-[0.18em] text-sky-300">
+              <span className="relative z-10 mt-3 px-3 py-1 rounded-full bg-white/[0.06] border border-white/12 text-[10px] font-mono uppercase tracking-[0.18em] text-[#e4b04a]">
                 Actual HCIL ALPHA Skateboard Cutaway
               </span>
             </motion.div>
@@ -2530,7 +2594,7 @@ export function AlphaThreeShowcase() {
                   type="button"
                   onClick={() => setSpecsExpanded(false)}
                   aria-label="Close specifications sheet"
-                  className="min-w-[44px] min-h-[44px] rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+                  className="min-w-[44px] min-h-[44px] rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e4b04a]"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -2543,9 +2607,9 @@ export function AlphaThreeShowcase() {
                     type="button"
                     onClick={() => setActiveSpecTab(tab.key)}
                     aria-pressed={activeSpecTab === tab.key}
-                    className={`min-h-[44px] px-3.5 py-2 rounded-full text-xs font-semibold cursor-pointer border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
+                    className={`min-h-[44px] px-3.5 py-2 rounded-full text-xs font-semibold cursor-pointer border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e4b04a] ${
                       activeSpecTab === tab.key
-                        ? "bg-sky-400 text-[#080c15] border-sky-400"
+                        ? "bg-[#e4b04a] text-[#07090d] border-[#e4b04a]"
                         : "bg-white/5 border-white/10 text-white/75 hover:text-white"
                     }`}
                   >

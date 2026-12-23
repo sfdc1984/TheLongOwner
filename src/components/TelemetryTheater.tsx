@@ -235,7 +235,7 @@ export function TelemetryTheater() {
                   key={snap.label}
                   type="button"
                   onClick={() => setSelectedCluster(idx)}
-                  className={`p-2 rounded-xl border text-left transition-all cursor-pointer ${
+                  className={`p-2 rounded-xl border text-left transition-colors cursor-pointer ${
                     idx === selectedCluster
                       ? "bg-[#e4b04a]/15 border-[#e4b04a] text-white"
                       : "bg-white/[0.03] border-white/10 text-[#9eaab6] hover:bg-white/10"
@@ -277,7 +277,7 @@ export function TelemetryTheater() {
                     key={log.label}
                     type="button"
                     onClick={() => setSelectedAppLog(i)}
-                    className={`w-full text-left px-3 py-2.5 rounded-xl border text-xs transition-all cursor-pointer ${
+                    className={`w-full text-left px-3 py-2.5 rounded-xl border text-xs transition-colors cursor-pointer ${
                       i === selectedAppLog
                         ? "bg-[#58a6ff]/15 border-[#58a6ff] text-white font-semibold"
                         : "bg-white/[0.03] border-white/10 text-[#9eaab6] hover:bg-white/10"

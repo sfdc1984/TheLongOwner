@@ -261,7 +261,7 @@ export function ShowroomHero({
                           type="button"
                           onClick={() => setActiveBayIdx(i)}
                           aria-label={`Select ${b.title}`}
-                          className={`h-1.5 rounded-full transition-all cursor-pointer ${
+                          className={`h-1.5 rounded-full transition-colors cursor-pointer ${
                             i === activeBayIdx
                               ? "w-8 bg-[#e4b04a]"
                               : "w-3 bg-white/25 hover:bg-white/45"
@@ -293,7 +293,7 @@ export function ShowroomHero({
                         key={b.id}
                         type="button"
                         onClick={() => setActiveBayIdx(i)}
-                        className={`text-left p-3.5 rounded-2xl border transition-all cursor-pointer relative overflow-hidden ${
+                        className={`text-left p-3.5 rounded-2xl border transition-colors cursor-pointer relative overflow-hidden ${
                           active
                             ? "bg-white/10 border-[#e4b04a]/70 shadow-[0_0_24px_rgba(228,176,74,0.14)]"
                             : "bg-white/[0.03] border-white/10 hover:bg-white/[0.06] hover:border-white/20"
@@ -389,9 +389,9 @@ export function ShowroomHero({
                     <div className="text-xs font-mono uppercase tracking-[0.18em] text-[#9b6a12] mb-2">
                       Studio Inspection • {OWNERSHIP_PASSPORT.registration}
                     </div>
-                    <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-[#111318]">
+                    <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-[#111318]">
                       2024 Honda Elevate ZX CVT
-                    </h1>
+                    </h2>
                     <p className="text-sm text-black/65 mt-1.5">
                       Platinum White Pearl, tan leatherette cabin, 1.5L i-VTEC + CVT, Honda Sensing.
                     </p>
@@ -588,7 +588,7 @@ export function ShowroomHero({
                         key={a.id}
                         type="button"
                         onClick={() => selectStudioAngle(idx)}
-                        className={`px-3.5 py-2 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+                        className={`px-3.5 py-2 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
                           idx === activeAngleIdx
                             ? "bg-[#111318] text-white shadow-md"
                             : "bg-white text-black/70 border border-black/10 hover:border-black/30"

@@ -119,7 +119,7 @@ export function Navbar({
               e.preventDefault();
               onNavigate("sriharikota");
             }}
-            className={`inline-flex items-center gap-1.5 px-2.5 xl:px-3 py-1.5 rounded-full text-xs font-semibold transition-all whitespace-nowrap border ${
+            className={`inline-flex items-center gap-1.5 px-2.5 xl:px-3 py-1.5 rounded-full text-xs font-semibold transition-colors whitespace-nowrap border ${
               route === "sriharikota"
                 ? "bg-[#e4b04a] text-[#07090d] border-[#e4b04a] shadow-sm"
                 : isLightHeader
@@ -137,7 +137,7 @@ export function Navbar({
               e.preventDefault();
               onNavigate("lineup");
             }}
-            className={`inline-flex items-center gap-1.5 px-2.5 xl:px-3 py-1.5 rounded-full text-xs font-semibold transition-all whitespace-nowrap border ${
+            className={`inline-flex items-center gap-1.5 px-2.5 xl:px-3 py-1.5 rounded-full text-xs font-semibold transition-colors whitespace-nowrap border ${
               route === "lineup"
                 ? "bg-[#e4b04a] text-[#07090d] border-[#e4b04a] shadow-sm"
                 : isLightHeader
@@ -156,7 +156,7 @@ export function Navbar({
               e.preventDefault();
               onNavigate("merchandise");
             }}
-            className={`inline-flex items-center gap-1.5 px-2.5 xl:px-3 py-1.5 rounded-full text-xs font-semibold transition-all whitespace-nowrap border ${
+            className={`inline-flex items-center gap-1.5 px-2.5 xl:px-3 py-1.5 rounded-full text-xs font-semibold transition-colors whitespace-nowrap border ${
               route === "merchandise"
                 ? "bg-[#e4b04a] text-[#07090d] border-[#e4b04a] shadow-sm"
                 : isLightHeader
@@ -174,7 +174,7 @@ export function Navbar({
             <button
               type="button"
               onClick={onToggleStudio}
-              className={`inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all cursor-pointer shadow-sm whitespace-nowrap ${
+              className={`inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition-colors cursor-pointer shadow-sm whitespace-nowrap ${
                 studioMode
                   ? "bg-[#111318] text-white hover:bg-black"
                   : "bg-[#e4b04a] text-[#07090d] hover:bg-[#f0be5e]"

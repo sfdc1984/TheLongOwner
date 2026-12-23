@@ -665,6 +665,7 @@ export function SriharikotaTripPage({ onNavigateHome }: SriharikotaTripPageProps
                             key={activeChapter.video.src}
                             src={activeChapter.video.src}
                             poster={activeChapter.video.poster}
+                            preload="metadata"
                             controls
                             autoPlay
                             muted
@@ -878,6 +879,11 @@ export function SriharikotaTripPage({ onNavigateHome }: SriharikotaTripPageProps
                         ? "media/isro/videos/vikram1-launch-liftoff.mp4#t=1.2"
                         : "media/isro/videos/vikram1-mission-control.mp4#t=0.5"
                     }
+                    poster={
+                      activeTheaterClip === "liftoff"
+                        ? "media/isro/photos/28-vikram1-exhaust-plume.jpg"
+                        : "media/isro/photos/30-mission-control-tplus.jpg"
+                    }
                     preload="metadata"
                     controls
                     playsInline
@@ -966,7 +972,7 @@ export function SriharikotaTripPage({ onNavigateHome }: SriharikotaTripPageProps
                             step.status === "ignition"
                               ? "bg-orange-500 text-white"
                               : step.status === "ascent"
-                              ? "bg-sky-500/25 text-sky-300"
+                              ? "bg-[#e4b04a]/20 text-[#e4b04a]"
                               : "bg-emerald-500/20 text-emerald-300"
                           }`}
                         >
@@ -1131,7 +1137,7 @@ export function SriharikotaTripPage({ onNavigateHome }: SriharikotaTripPageProps
                     subtitle: `Odometer ${snap.odo} • ${snap.avg}`,
                   })
                 }
-                className="rounded-2xl overflow-hidden bg-[#0e141e] border border-white/12 flex flex-col sm:flex-row cursor-zoom-in group hover:border-sky-400/40 transition-colors"
+                className="rounded-2xl overflow-hidden bg-[#0e141e] border border-white/12 flex flex-col sm:flex-row cursor-zoom-in group hover:border-[#e4b04a]/45 transition-colors"
               >
                 <div className="sm:w-52 aspect-video sm:aspect-auto bg-black shrink-0 overflow-hidden">
                   <img
@@ -1145,7 +1151,7 @@ export function SriharikotaTripPage({ onNavigateHome }: SriharikotaTripPageProps
                 <div className="p-4 flex flex-col justify-center space-y-1.5">
                   <div className="text-[11px] font-mono text-[#e4b04a]">{snap.label}</div>
                   <div className="text-xl font-serif font-semibold text-white flex items-center gap-2">
-                    <Gauge className="w-4 h-4 text-sky-400" />
+                    <Gauge className="w-4 h-4 text-[#e4b04a]" />
                     <span>{snap.odo}</span>
                     <span className="text-sm font-mono text-emerald-400">({snap.avg})</span>
                   </div>

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, lazy, Suspense } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Play,
@@ -21,7 +21,9 @@ import {
   X,
 } from "lucide-react";
 import { ROUTE_LEGS, RouteLeg } from "../data/elevateData";
-import { NH44ThreeScene } from "./NH44ThreeScene";
+const NH44ThreeScene = lazy(() =>
+  import("./NH44ThreeScene").then((m) => ({ default: m.NH44ThreeScene }))
+);
 import {
   playIvtecIgnition,
   playIvtecCruisePull,
@@ -129,7 +131,7 @@ export function RouteDiorama() {
             <button
               type="button"
               onClick={() => setAutoPlay((v) => !v)}
-              className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
+              className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-full text-xs font-bold transition-colors cursor-pointer ${
                 autoPlay
                   ? "bg-[#d93829] text-white shadow-lg shadow-red-900/30"
                   : "bg-[#e4b04a] text-[#07090d] hover:bg-[#f2c365]"
@@ -291,15 +293,26 @@ export function RouteDiorama() {
                 </div>
               </div>
 
-              <NH44ThreeScene
-                activeIdx={activeIdx}
-                is3D={is3D}
-                overviewMode={overviewMode}
-                onSelectLeg={(idx) => {
-                  setOverviewMode(false);
-                  selectLeg(idx);
-                }}
-              />
+              <Suspense
+                fallback={
+                  <div className="w-full h-full min-h-[380px] flex flex-col items-center justify-center gap-2 bg-[#07090d] text-[#94a3b8]">
+                    <div className="w-6 h-6 rounded-full border-2 border-[#e4b04a]/25 border-t-[#e4b04a] animate-spin" />
+                    <span className="text-[11px] font-mono uppercase tracking-[0.18em]">
+                      Loading 3D Route…
+                    </span>
+                  </div>
+                }
+              >
+                <NH44ThreeScene
+                  activeIdx={activeIdx}
+                  is3D={is3D}
+                  overviewMode={overviewMode}
+                  onSelectLeg={(idx) => {
+                    setOverviewMode(false);
+                    selectLeg(idx);
+                  }}
+                />
+              </Suspense>
 
               {/* Bottom-left Sound Toggle (Route 66 homage) */}
               <button
@@ -359,6 +372,7 @@ export function RouteDiorama() {
                           key={activeLeg.video}
                           src={activeLeg.video}
                           poster={activeLeg.photo}
+                          preload="metadata"
                           controls
                           autoPlay
                           muted
@@ -480,7 +494,7 @@ export function RouteDiorama() {
                         key={l.id}
                         type="button"
                         onClick={() => selectLeg(idx)}
-                        className={`py-2 px-1 rounded-lg text-[11px] font-mono font-bold transition-all cursor-pointer flex flex-col items-center gap-0.5 ${
+                        className={`py-2 px-1 rounded-lg text-[11px] font-mono font-bold transition-colors cursor-pointer flex flex-col items-center gap-0.5 ${
                           active
                             ? "bg-[#ffd100] text-[#1f1c14] shadow-md"
                             : done
@@ -540,6 +554,8 @@ export function RouteDiorama() {
                 <figure className="rounded-2xl overflow-hidden border border-white/10 bg-black">
                   <img
                     src="media/photos/route-google-line.jpg"
+                    loading="lazy"
+                    decoding="async"
                     alt="Jalandhar to Bengaluru full route map"
                     className="w-full max-h-[60vh] object-contain mx-auto"
                   />

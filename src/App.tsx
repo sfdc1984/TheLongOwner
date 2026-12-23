@@ -111,6 +111,12 @@ export function App() {
   return (
     <MotionConfig reducedMotion="user">
       <div className="min-h-screen bg-[#07090d] text-[#eef2f7]">
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:px-4 focus:py-2 focus:rounded-full focus:bg-[#e4b04a] focus:text-[#07090d] focus:text-xs focus:font-bold"
+        >
+          Skip to main content
+        </a>
         {route === "journal" && <ScrollTelemetryHUD />}
         <Navbar
           route={route}
@@ -120,7 +126,7 @@ export function App() {
         />
 
         {route === "journal" && (
-          <main>
+          <main id="main-content">
             <ShowroomHero
               studioMode={studioMode}
               onToggleStudio={() => setStudioMode((v) => !v)}
@@ -141,7 +147,7 @@ export function App() {
         )}
 
         {route === "sriharikota" && (
-          <main>
+          <main id="main-content">
             <Suspense fallback={<RouteFallback />}>
               <SriharikotaTripPage onNavigateHome={() => navigate("journal", "showroom")} />
             </Suspense>
@@ -149,7 +155,7 @@ export function App() {
         )}
 
         {route === "lineup" && (
-          <main>
+          <main id="main-content">
             <Suspense fallback={<RouteFallback />}>
               <LineupPage
                 onNavigateHome={() => navigate("journal", "showroom")}
@@ -160,7 +166,7 @@ export function App() {
         )}
 
         {route === "merchandise" && (
-          <main>
+          <main id="main-content">
             <Suspense fallback={<RouteFallback />}>
               <MerchandisePage onNavigateHome={() => navigate("journal", "showroom")} />
             </Suspense>
