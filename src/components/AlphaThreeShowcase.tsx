@@ -706,7 +706,18 @@ export function AlphaThreeShowcase() {
   const isFrontLightingAngle = frameIndex <= 6 || frameIndex >= 26;
 
   const hotspotPositions = getHotspotCoordinates(frameIndex);
-  const activeHotspot = STAGE_HOTSPOTS.find((h) => h.id === activeHotspotId) ?? null;
+  const activeHotspotRaw = STAGE_HOTSPOTS.find((h) => h.id === activeHotspotId) ?? null;
+  const activeHotspot =
+    activeHotspotRaw?.id === "optics" && isRearQuarterAngle
+      ? {
+          ...activeHotspotRaw,
+          label: "Crimson LED Tail Halo",
+          metric: "Full-Width Wrap-Around",
+          detail:
+            "Continuous wrap-around crimson LED tail halo framing the rear hatch glass and visor.",
+          cta: "Toggle Tail Lights",
+        }
+      : activeHotspotRaw;
 
   const triggerHotspotFeature = (id: HotspotId) => {
     setActiveHotspotId(id);
@@ -1054,7 +1065,15 @@ export function AlphaThreeShowcase() {
                   }`}
                 >
                   <Lightbulb className="w-3.5 h-3.5" />
-                  <span>{lightsOn ? "Lights: ON" : "Headlights"}</span>
+                  <span>
+                    {isRearQuarterAngle
+                      ? lightsOn
+                        ? "Tail Lights: ON"
+                        : "Tail Lights"
+                      : lightsOn
+                      ? "Headlights: ON"
+                      : "Headlights"}
+                  </span>
                 </motion.button>
 
                 <motion.button
@@ -1578,6 +1597,14 @@ export function AlphaThreeShowcase() {
                     {STAGE_HOTSPOTS.map((hs) => {
                       const pos = hotspotPositions[hs.id];
                       const isSelected = activeHotspotId === hs.id;
+                      const hsLabel =
+                        hs.id === "optics" && isRearQuarterAngle
+                          ? "Crimson LED Tail Halo"
+                          : hs.label;
+                      const hsMetric =
+                        hs.id === "optics" && isRearQuarterAngle
+                          ? "Full-Width Wrap-Around"
+                          : hs.metric;
                       return (
                         <button
                           key={hs.id}
@@ -1586,7 +1613,7 @@ export function AlphaThreeShowcase() {
                             e.stopPropagation();
                             setActiveHotspotId((curr) => (curr === hs.id ? null : hs.id));
                           }}
-                          aria-label={`${hs.num} ${hs.label} — ${hs.metric}`}
+                          aria-label={`${hs.num} ${hsLabel} — ${hsMetric}`}
                           aria-expanded={isSelected}
                           style={{
                             left: `${pos.x}%`,
@@ -1853,14 +1880,18 @@ export function AlphaThreeShowcase() {
                       }`}
                     >
                       <span className="font-mono text-[11px]">
-                        U-Pixel DRLs + Illuminated H Emblem Active
+                        {isRearQuarterAngle
+                          ? "Crimson LED Tail Halo Active"
+                          : "U-Pixel DRLs + Illuminated H Emblem Active"}
                       </span>
                       <button
                         type="button"
                         onClick={() => setStageCutaway("optics")}
                         className="min-h-[44px] px-3.5 py-1.5 rounded-full bg-amber-400 text-[#14161b] font-bold hover:bg-amber-300 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
                       >
-                        Close-Up LED Optics →
+                        {isRearQuarterAngle
+                          ? "Close-Up Tail Lamps →"
+                          : "Close-Up LED Optics →"}
                       </button>
                     </motion.div>
                   )}
