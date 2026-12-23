@@ -121,10 +121,10 @@ export function Navbar({
             }}
             className={`inline-flex items-center gap-1.5 px-2.5 xl:px-3 py-1.5 rounded-full text-xs font-semibold transition-all whitespace-nowrap border ${
               route === "sriharikota"
-                ? "bg-orange-500 text-white border-orange-500 shadow-sm"
+                ? "bg-[#e4b04a] text-[#07090d] border-[#e4b04a] shadow-sm"
                 : isLightHeader
                 ? "border-black/15 text-[#111318] hover:bg-black/5"
-                : "border-white/15 bg-white/5 text-white hover:border-orange-400/60 hover:text-orange-300"
+                : "border-white/15 bg-white/5 text-white hover:border-[#e4b04a]/60 hover:text-[#e4b04a]"
             }`}
           >
             <Rocket className="w-3.5 h-3.5" />
@@ -139,10 +139,10 @@ export function Navbar({
             }}
             className={`inline-flex items-center gap-1.5 px-2.5 xl:px-3 py-1.5 rounded-full text-xs font-semibold transition-all whitespace-nowrap border ${
               route === "lineup"
-                ? "bg-sky-400 text-[#07090d] border-sky-400 shadow-sm"
+                ? "bg-[#e4b04a] text-[#07090d] border-[#e4b04a] shadow-sm"
                 : isLightHeader
                 ? "border-black/15 text-[#111318] hover:bg-black/5"
-                : "border-white/15 bg-white/5 text-white hover:border-sky-400/60 hover:text-sky-300"
+                : "border-white/15 bg-white/5 text-white hover:border-[#e4b04a]/60 hover:text-[#e4b04a]"
             }`}
           >
             <Car className="w-3.5 h-3.5" />
@@ -158,10 +158,10 @@ export function Navbar({
             }}
             className={`inline-flex items-center gap-1.5 px-2.5 xl:px-3 py-1.5 rounded-full text-xs font-semibold transition-all whitespace-nowrap border ${
               route === "merchandise"
-                ? "bg-[#b91c1c] text-white border-[#b91c1c] shadow-sm"
+                ? "bg-[#e4b04a] text-[#07090d] border-[#e4b04a] shadow-sm"
                 : isLightHeader
                 ? "border-black/15 text-[#111318] hover:bg-black/5"
-                : "border-white/15 bg-white/5 text-white hover:border-red-400/60 hover:text-red-300"
+                : "border-white/15 bg-white/5 text-white hover:border-[#e4b04a]/60 hover:text-[#e4b04a]"
             }`}
           >
             <ShoppingBag className="w-3.5 h-3.5" />
@@ -177,7 +177,7 @@ export function Navbar({
               className={`inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all cursor-pointer shadow-sm whitespace-nowrap ${
                 studioMode
                   ? "bg-[#111318] text-white hover:bg-black"
-                  : "bg-[#e4b04a] text-[#090b10] hover:bg-[#f0be5e]"
+                  : "bg-[#e4b04a] text-[#07090d] hover:bg-[#f0be5e]"
               }`}
             >
               {studioMode ? (
@@ -229,7 +229,7 @@ export function Navbar({
                   }}
                   className={`px-2.5 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer ${
                     route === "sriharikota"
-                      ? "bg-orange-500 text-white"
+                      ? "bg-[#e4b04a] text-[#07090d]"
                       : "bg-white/5 border border-current/15"
                   }`}
                 >
@@ -244,7 +244,7 @@ export function Navbar({
                   }}
                   className={`px-3 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer ${
                     route === "lineup"
-                      ? "bg-sky-400 text-[#07090d]"
+                      ? "bg-[#e4b04a] text-[#07090d]"
                       : "bg-white/5 border border-current/15"
                   }`}
                 >
@@ -259,7 +259,7 @@ export function Navbar({
                   }}
                   className={`px-3 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer ${
                     route === "merchandise"
-                      ? "bg-[#b91c1c] text-white"
+                      ? "bg-[#e4b04a] text-[#07090d]"
                       : "bg-white/5 border border-current/15"
                   }`}
                 >

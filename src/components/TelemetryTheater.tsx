@@ -214,6 +214,8 @@ export function TelemetryTheater() {
               <img
                 src={CLUSTER_SNAPS[selectedCluster].image}
                 alt={CLUSTER_SNAPS[selectedCluster].label}
+                loading="lazy"
+                decoding="async"
                 className="w-full h-full object-cover"
               />
               <div className="absolute bottom-3 left-3 right-3 px-4 py-2.5 rounded-xl bg-black/75 backdrop-blur-md border border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -263,6 +265,8 @@ export function TelemetryTheater() {
                 <img
                   src={APP_LOGS[selectedAppLog].img}
                   alt={APP_LOGS[selectedAppLog].label}
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-full object-cover object-top"
                 />
               </div>

@@ -1117,6 +1117,8 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
                           <img
                             src={activeCol?.image ?? car.image}
                             alt={car.name}
+                            loading="lazy"
+                            decoding="async"
                             className="max-h-full max-w-full object-contain"
                           />
                         </div>

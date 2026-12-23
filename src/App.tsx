@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, lazy, Suspense } from "react";
 import { MotionConfig } from "framer-motion";
 import { Navbar, type AppRoute } from "./components/Navbar";
 import { ShowroomHero } from "./components/ShowroomHero";
@@ -8,9 +8,34 @@ import { TelemetryTheater } from "./components/TelemetryTheater";
 import { VideoCinema } from "./components/VideoCinema";
 import { AboutFooter } from "./components/AboutFooter";
 import { ScrollTelemetryHUD } from "./components/ScrollTelemetryHUD";
-import { MerchandisePage } from "./pages/MerchandisePage";
-import { LineupPage } from "./pages/LineupPage";
-import { SriharikotaTripPage } from "./pages/SriharikotaTripPage";
+
+const MerchandisePage = lazy(() =>
+  import("./pages/MerchandisePage").then((m) => ({ default: m.MerchandisePage }))
+);
+const LineupPage = lazy(() =>
+  import("./pages/LineupPage").then((m) => ({ default: m.LineupPage }))
+);
+const SriharikotaTripPage = lazy(() =>
+  import("./pages/SriharikotaTripPage").then((m) => ({ default: m.SriharikotaTripPage }))
+);
+
+const ROUTE_TITLES: Record<AppRoute, string> = {
+  journal: "TheLongOwner — Honda Elevate ZX CVT | 25,249+ km Ownership Journal",
+  sriharikota: "Vikram-1 Launch Run · Sriharikota — TheLongOwner",
+  lineup: "Honda Showroom & ALPHA 360° — TheLongOwner",
+  merchandise: "Honda Collection Merchandise — TheLongOwner",
+};
+
+function RouteFallback() {
+  return (
+    <div className="min-h-screen bg-[#07090d] text-[#eef2f7] pt-24 flex flex-col items-center justify-center gap-3">
+      <div className="w-7 h-7 rounded-full border-2 border-[#e4b04a]/25 border-t-[#e4b04a] animate-spin" />
+      <span className="text-[11px] font-mono uppercase tracking-[0.2em] text-[#94a3b8]">
+        Loading…
+      </span>
+    </div>
+  );
+}
 
 function getRouteFromHash(): AppRoute {
   const h = window.location.hash.toLowerCase();
@@ -24,6 +49,7 @@ export function App() {
   const [route, setRoute] = useState<AppRoute>(() => getRouteFromHash());
   const [studioMode, setStudioMode] = useState(false);
   const [selectedDiscoveryId, setSelectedDiscoveryId] = useState<string | null>(null);
+  const [pendingSectionId, setPendingSectionId] = useState<string | null>(null);
 
   useEffect(() => {
     const onHashChange = () => {
@@ -32,6 +58,19 @@ export function App() {
     window.addEventListener("hashchange", onHashChange);
     return () => window.removeEventListener("hashchange", onHashChange);
   }, []);
+
+  useEffect(() => {
+    document.title = ROUTE_TITLES[route];
+  }, [route]);
+
+  useEffect(() => {
+    if (route !== "journal" || !pendingSectionId) return;
+    const raf = requestAnimationFrame(() => {
+      document.getElementById(pendingSectionId)?.scrollIntoView({ behavior: "smooth" });
+      setPendingSectionId(null);
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [route, pendingSectionId]);
 
   const navigate = useCallback((nextRoute: AppRoute, sectionId?: string) => {
     if (nextRoute === "sriharikota") {
@@ -57,13 +96,11 @@ export function App() {
     if (!wasJournal) {
       window.location.hash = sectionId ? `#${sectionId}` : "#/";
       setRoute("journal");
-      setTimeout(() => {
-        if (sectionId) {
-          document.getElementById(sectionId)?.scrollIntoView({ behavior: "smooth" });
-        } else {
-          window.scrollTo({ top: 0, behavior: "smooth" });
-        }
-      }, 60);
+      if (sectionId) {
+        setPendingSectionId(sectionId);
+      } else {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
     } else if (sectionId) {
       document.getElementById(sectionId)?.scrollIntoView({ behavior: "smooth" });
     } else {
@@ -105,22 +142,28 @@ export function App() {
 
         {route === "sriharikota" && (
           <main>
-            <SriharikotaTripPage onNavigateHome={() => navigate("journal", "showroom")} />
+            <Suspense fallback={<RouteFallback />}>
+              <SriharikotaTripPage onNavigateHome={() => navigate("journal", "showroom")} />
+            </Suspense>
           </main>
         )}
 
         {route === "lineup" && (
           <main>
-            <LineupPage
-              onNavigateHome={() => navigate("journal", "showroom")}
-              onJumpToElevateJournal={() => navigate("journal", "drivelab")}
-            />
+            <Suspense fallback={<RouteFallback />}>
+              <LineupPage
+                onNavigateHome={() => navigate("journal", "showroom")}
+                onJumpToElevateJournal={() => navigate("journal", "drivelab")}
+              />
+            </Suspense>
           </main>
         )}
 
         {route === "merchandise" && (
           <main>
-            <MerchandisePage onNavigateHome={() => navigate("journal", "showroom")} />
+            <Suspense fallback={<RouteFallback />}>
+              <MerchandisePage onNavigateHome={() => navigate("journal", "showroom")} />
+            </Suspense>
           </main>
         )}
       </div>

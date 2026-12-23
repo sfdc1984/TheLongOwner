@@ -130,6 +130,8 @@ export function VideoCinema({ onOpenSriharikota }: { onOpenSriharikota?: () => v
                     <img
                       src={v.poster}
                       alt={v.title}
+                      loading="lazy"
+                      decoding="async"
                       className="w-full h-full object-cover"
                     />
                   </div>
@@ -174,6 +176,8 @@ export function VideoCinema({ onOpenSriharikota }: { onOpenSriharikota?: () => v
                 <img
                   src={p.src}
                   alt={p.title}
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-transparent" />
@@ -200,6 +204,8 @@ export function VideoCinema({ onOpenSriharikota }: { onOpenSriharikota?: () => v
               <img
                 src="media/isro/photos/29-selfie-vikram1-plume.jpg"
                 alt="Vikram-1 launch trail at ISRO Sriharikota"
+                loading="lazy"
+                decoding="async"
                 className="w-20 h-20 rounded-2xl object-cover border border-white/15 shrink-0"
               />
               <div className="space-y-1">

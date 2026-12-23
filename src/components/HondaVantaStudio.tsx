@@ -790,31 +790,91 @@ export function HondaVantaStudio({
     if (idx < order.length - 1) goToStep(order[idx + 1]);
   }, [step, goToStep]);
 
-  // Keyboard navigation strictly inside the current step (VANTA R UX!)
+  // Keyboard navigation: Left/Right step through options and flow into the next/previous tab at boundaries
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
+      if (
+        e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLSelectElement ||
+        e.target instanceof HTMLTextAreaElement ||
+        e.metaKey ||
+        e.ctrlKey ||
+        e.altKey
+      ) {
+        return;
+      }
       if (e.key === "Escape") {
         onCloseToFloor("bay");
         return;
       }
       if (step === "colours") {
         if (e.key === "ArrowRight") {
-          triggerColorChange(Math.min(availableColors.length - 1, selectedColorIdx + 1));
+          e.preventDefault();
+          if (selectedColorIdx < availableColors.length - 1) {
+            triggerColorChange(selectedColorIdx + 1);
+          } else if (!e.repeat) {
+            setSelectedTrimIdx(0);
+            goToStep("trims");
+          }
         } else if (e.key === "ArrowLeft") {
-          triggerColorChange(Math.max(0, selectedColorIdx - 1));
+          e.preventDefault();
+          if (selectedColorIdx > 0) {
+            triggerColorChange(selectedColorIdx - 1);
+          }
         }
       } else if (step === "trims" && meta) {
-        if (e.key === "ArrowDown" || e.key === "ArrowRight") {
+        if (e.key === "ArrowRight") {
+          e.preventDefault();
+          if (selectedTrimIdx < meta.trims.length - 1) {
+            handleSelectTrim(selectedTrimIdx + 1);
+          } else if (!e.repeat) {
+            setPrevCabinIdx(0);
+            setSelectedCabinIdx(0);
+            goToStep("cabin");
+          }
+        } else if (e.key === "ArrowLeft") {
+          e.preventDefault();
+          if (selectedTrimIdx > 0) {
+            handleSelectTrim(selectedTrimIdx - 1);
+          } else if (!e.repeat) {
+            const lastColorIdx = Math.max(0, availableColors.length - 1);
+            setPrevColorIdx(lastColorIdx);
+            onSelectColor(lastColorIdx);
+            goToStep("colours");
+          }
+        } else if (e.key === "ArrowDown") {
           handleSelectTrim(Math.min(meta.trims.length - 1, selectedTrimIdx + 1));
-        } else if (e.key === "ArrowUp" || e.key === "ArrowLeft") {
+        } else if (e.key === "ArrowUp") {
           handleSelectTrim(Math.max(0, selectedTrimIdx - 1));
         }
       } else if (step === "cabin" && meta) {
-        if (e.key === "ArrowRight" || e.key === "ArrowDown") {
+        if (e.key === "ArrowRight") {
+          e.preventDefault();
+          if (selectedCabinIdx < meta.cabinShots.length - 1) {
+            triggerCabinChange(selectedCabinIdx + 1);
+          } else if (!e.repeat) {
+            goToStep("summary");
+          }
+        } else if (e.key === "ArrowLeft") {
+          e.preventDefault();
+          if (selectedCabinIdx > 0) {
+            triggerCabinChange(selectedCabinIdx - 1);
+          } else if (!e.repeat) {
+            setSelectedTrimIdx(Math.max(0, meta.trims.length - 1));
+            goToStep("trims");
+          }
+        } else if (e.key === "ArrowDown") {
           triggerCabinChange(Math.min(meta.cabinShots.length - 1, selectedCabinIdx + 1));
-        } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
+        } else if (e.key === "ArrowUp") {
           triggerCabinChange(Math.max(0, selectedCabinIdx - 1));
+        }
+      } else if (step === "summary") {
+        if (e.key === "ArrowLeft" && !e.repeat) {
+          e.preventDefault();
+          const lastCabinIdx = Math.max(0, (meta?.cabinShots.length ?? 1) - 1);
+          setPrevCabinIdx(lastCabinIdx);
+          setSelectedCabinIdx(lastCabinIdx);
+          goToStep("cabin");
         }
       }
     };
@@ -828,6 +888,8 @@ export function HondaVantaStudio({
     selectedCabinIdx,
     meta,
     onCloseToFloor,
+    onSelectColor,
+    goToStep,
     triggerColorChange,
     triggerCabinChange,
     handleSelectTrim,
@@ -1445,6 +1507,9 @@ export function HondaVantaStudio({
                     </motion.button>
                   );
                 })}
+                <p className="hidden lg:block text-right text-[10px] font-mono text-[#94a3b8]/75 pt-1">
+                  ← / → step trims &amp; next tab · ↑ / ↓ browse
+                </p>
               </motion.div>
             )}
           </AnimatePresence>
@@ -1569,6 +1634,9 @@ export function HondaVantaStudio({
                     <h3 className="text-xl font-medium text-white mt-0.5">{activeCabin?.title}</h3>
                     <p className="text-xs text-white/70 mt-1 leading-relaxed">
                       {activeCabin?.detailNote}
+                    </p>
+                    <p className="text-[10px] font-mono text-[#94a3b8]/75 mt-2">
+                      ← / → step views &amp; next tab
                     </p>
                   </div>
 
@@ -1847,10 +1915,16 @@ export function HondaVantaStudio({
                     <img
                       src={activeCabin.image}
                       alt={activeCabin.title}
+                      loading="lazy"
+                      decoding="async"
                       className="w-full sm:w-28 h-20 object-cover border border-[#dcd5d1] shrink-0"
                     />
                   )}
                 </div>
+
+                <p className="sm:col-span-2 text-right text-[10px] font-mono text-[#64748b] pt-1">
+                  ← Back to Cabin · Esc to showroom floor
+                </p>
               </div>
             </div>
           </motion.div>

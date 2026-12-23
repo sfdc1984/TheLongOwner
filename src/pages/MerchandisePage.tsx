@@ -881,6 +881,8 @@ export function MerchandisePage({ onNavigateHome }: MerchandisePageProps) {
                       <img
                         src={shownImg}
                         alt={selectedShelfItem.name}
+                        loading="lazy"
+                        decoding="async"
                         className="w-full max-h-72 object-contain"
                       />
                       {activeColor.backImage && (
@@ -1052,6 +1054,8 @@ export function MerchandisePage({ onNavigateHome }: MerchandisePageProps) {
                         <img
                           src={entry.image}
                           alt={entry.name}
+                          loading="lazy"
+                          decoding="async"
                           className="w-16 h-16 rounded-xl bg-[#f3f4f6] object-contain p-1 shrink-0"
                         />
                         <div className="flex-1 min-w-0">

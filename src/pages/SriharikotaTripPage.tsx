@@ -911,6 +911,8 @@ export function SriharikotaTripPage({ onNavigateHome }: SriharikotaTripPageProps
                     <img
                       src="media/isro/photos/32-revvthemetal-yt-milestone.jpg"
                       alt="@revvthemetal YouTube milestone"
+                      loading="lazy"
+                      decoding="async"
                       className="w-full h-full object-contain"
                     />
                   </button>
@@ -1135,6 +1137,8 @@ export function SriharikotaTripPage({ onNavigateHome }: SriharikotaTripPageProps
                   <img
                     src={snap.photo}
                     alt={snap.label}
+                    loading="lazy"
+                    decoding="async"
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                   />
                 </div>

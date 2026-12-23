@@ -86,6 +86,8 @@ export function DriveLabSection({ selectedId, onSelectId }: DriveLabSectionProps
                 <img
                   src={item.photo}
                   alt={item.title}
+                  loading="lazy"
+                  decoding="async"
                   className={`w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ${
                     item.id === "bonnet-flanks" ? "object-bottom" : "object-center"
                   }`}
@@ -212,6 +214,8 @@ export function DriveLabSection({ selectedId, onSelectId }: DriveLabSectionProps
                   <img
                     src={activeArticle.photo}
                     alt={activeArticle.title}
+                    loading="lazy"
+                    decoding="async"
                     className={`w-full max-h-[460px] object-cover ${
                       activeArticle.id === "bonnet-flanks" ? "object-bottom" : "object-center"
                     }`}
