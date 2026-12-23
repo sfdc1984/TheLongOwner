@@ -381,42 +381,118 @@ const STAGE_HOTSPOTS: StageHotspotDef[] = [
   },
 ];
 
-function getHotspotCoordinates(frameIndex: number): Record<HotspotId, { x: number; y: number }> {
-  // Front-facing angles (31..35)
-  if (frameIndex >= 31 && frameIndex <= 35) {
-    return {
-      optics: { x: 42, y: 48 },
-      battery: { x: 51, y: 69 },
-      doors: { x: 64, y: 45 },
-      boot: { x: 71, y: 37 },
-    };
+type HotspotAnchor = { x: number; y: number };
+
+const HOTSPOT_KEYFRAMES: Record<HotspotId, Array<{ f: number; x: number; y: number }>> = {
+  optics: [
+    { f: 0, x: 25, y: 48 },
+    { f: 2, x: 17, y: 47 },
+    { f: 5, x: 12, y: 45 },
+    { f: 8, x: 85, y: 35 },
+    { f: 12, x: 72, y: 39 },
+    { f: 15, x: 48.3, y: 39 },
+    { f: 18, x: 28, y: 39 },
+    { f: 21, x: 14, y: 34 },
+    { f: 25, x: 87, y: 45 },
+    { f: 28, x: 82, y: 47 },
+    { f: 30, x: 69, y: 48 },
+    { f: 33, x: 48, y: 48 },
+  ],
+  battery: [
+    { f: 0, x: 64, y: 71 },
+    { f: 2, x: 61, y: 70 },
+    { f: 5, x: 52, y: 70 },
+    { f: 8, x: 40, y: 71 },
+    { f: 12, x: 40, y: 69 },
+    { f: 15, x: 48.3, y: 73 },
+    { f: 18, x: 60, y: 68 },
+    { f: 21, x: 62, y: 70 },
+    { f: 25, x: 47, y: 70 },
+    { f: 28, x: 40, y: 71 },
+    { f: 30, x: 36, y: 70 },
+    { f: 33, x: 48, y: 76 },
+  ],
+  doors: [
+    { f: 0, x: 64, y: 44 },
+    { f: 2, x: 62, y: 44 },
+    { f: 5, x: 51, y: 44 },
+    { f: 8, x: 47, y: 45 },
+    { f: 12, x: 36, y: 45 },
+    { f: 18, x: 60, y: 41 },
+    { f: 21, x: 54, y: 44 },
+    { f: 25, x: 49, y: 41 },
+    { f: 28, x: 38, y: 44 },
+    { f: 30, x: 33, y: 47 },
+  ],
+  boot: [
+    { f: 5, x: 88, y: 33 },
+    { f: 8, x: 87, y: 42 },
+    { f: 12, x: 71, y: 49 },
+    { f: 15, x: 48.3, y: 49 },
+    { f: 18, x: 29, y: 49 },
+    { f: 21, x: 14, y: 46 },
+    { f: 25, x: 12, y: 33 },
+  ],
+};
+
+function interpolateHotspot(
+  keys: Array<{ f: number; x: number; y: number }>,
+  frameIndex: number,
+  wrapCircle = true
+): HotspotAnchor {
+  const f = ((frameIndex % 36) + 36) % 36;
+  // Exact hit
+  const exact = keys.find((k) => k.f === f);
+  if (exact) return { x: exact.x, y: exact.y };
+
+  // Find bounding keyframes
+  let prev = keys[keys.length - 1];
+  let next = keys[0];
+  for (let i = 0; i < keys.length; i++) {
+    if (keys[i].f > f) {
+      next = keys[i];
+      prev = keys[(i - 1 + keys.length) % keys.length];
+      break;
+    }
   }
-  // Left-facing front 3/4 & side profile (0..10)
-  if (frameIndex >= 0 && frameIndex <= 10) {
-    const isSide = frameIndex >= 5;
-    return {
-      optics: { x: isSide ? 19 : 30, y: 47 },
-      battery: { x: 51, y: 67 },
-      doors: { x: isSide ? 51 : 55, y: 47 },
-      boot: { x: isSide ? 80 : 75, y: 41 },
-    };
+  if (!wrapCircle) {
+    if (f < keys[0].f) return { x: keys[0].x, y: keys[0].y };
+    if (f > keys[keys.length - 1].f) {
+      const last = keys[keys.length - 1];
+      return { x: last.x, y: last.y };
+    }
   }
-  // Rear angles (11..22)
-  if (frameIndex >= 11 && frameIndex <= 22) {
-    return {
-      optics: { x: 52, y: 41 },
-      battery: { x: 50, y: 70 },
-      doors: { x: frameIndex <= 16 ? 32 : 68, y: 46 },
-      boot: { x: 50, y: 52 },
-    };
+  const span = (next.f - prev.f + 36) % 36 || 1;
+  const dist = (f - prev.f + 36) % 36;
+  // Avoid sliding across the car between opposite front/rear optics swaps (f=5->8, f=21->25)
+  if (Math.abs(next.x - prev.x) > 45) {
+    return dist <= span / 2 ? { x: prev.x, y: prev.y } : { x: next.x, y: next.y };
   }
-  // Right-facing front 3/4 & side profile (23..30)
-  const isSideRight = frameIndex <= 26;
+  const t = Math.max(0, Math.min(1, dist / span));
   return {
-    optics: { x: isSideRight ? 80 : 69, y: 47 },
-    battery: { x: 49, y: 67 },
-    doors: { x: isSideRight ? 49 : 45, y: 47 },
-    boot: { x: isSideRight ? 20 : 25, y: 41 },
+    x: prev.x + (next.x - prev.x) * t,
+    y: prev.y + (next.y - prev.y) * t,
+  };
+}
+
+function isHotspotVisible(id: HotspotId, frameIndex: number): boolean {
+  const f = ((frameIndex % 36) + 36) % 36;
+  if (id === "optics") return true;
+  if (id === "battery") return true;
+  if (id === "doors") {
+    // Hide when straight-on rear (14..16) or straight-on front (32..35)
+    return !(f >= 14 && f <= 16) && !(f >= 32 && f <= 35);
+  }
+  // Rear tailgate only visible from side through rear views (5..25)
+  return f >= 5 && f <= 25;
+}
+
+function getHotspotCoordinates(frameIndex: number): Record<HotspotId, HotspotAnchor> {
+  return {
+    optics: interpolateHotspot(HOTSPOT_KEYFRAMES.optics, frameIndex, true),
+    battery: interpolateHotspot(HOTSPOT_KEYFRAMES.battery, frameIndex, true),
+    doors: interpolateHotspot(HOTSPOT_KEYFRAMES.doors, frameIndex, true),
+    boot: interpolateHotspot(HOTSPOT_KEYFRAMES.boot, frameIndex, false),
   };
 }
 
@@ -656,7 +732,7 @@ export function AlphaThreeShowcase() {
       const next = prev === "doors" ? "none" : "doors";
       if (next === "doors") {
         setLfpXrayOpen(false);
-        selectPreset(VIEW_PRESETS[2]); // Glide smoothly to Side 4,359 mm stance for door arcs
+        selectPreset(VIEW_PRESETS[2]); // Glide smoothly to Side 4,359 mm stance for flush handle + cabin arcs
       }
       return next;
     });
@@ -702,11 +778,17 @@ export function AlphaThreeShowcase() {
     });
   };
 
-  const isRearQuarterAngle = frameIndex >= 10 && frameIndex <= 22;
-  const isFrontLightingAngle = frameIndex <= 6 || frameIndex >= 26;
+  const isRearQuarterAngle = frameIndex >= 8 && frameIndex <= 21;
+  const isFrontLightingAngle = frameIndex <= 6 || frameIndex >= 24;
+  const isSideDoorAngle =
+    (frameIndex >= 2 && frameIndex <= 8) || (frameIndex >= 22 && frameIndex <= 28);
+  const isRightSideFacing = frameIndex >= 22;
 
   const hotspotPositions = getHotspotCoordinates(frameIndex);
-  const activeHotspotRaw = STAGE_HOTSPOTS.find((h) => h.id === activeHotspotId) ?? null;
+  const activeHotspotRaw =
+    activeHotspotId && isHotspotVisible(activeHotspotId, frameIndex)
+      ? STAGE_HOTSPOTS.find((h) => h.id === activeHotspotId) ?? null
+      : null;
   const activeHotspot =
     activeHotspotRaw?.id === "optics" && isRearQuarterAngle
       ? {
@@ -1433,113 +1515,138 @@ export function AlphaThreeShowcase() {
                         </radialGradient>
                       </defs>
 
-                      {isFrontLightingAngle && (
-                        <motion.g
-                          animate={shouldReduceMotion ? { opacity: 0.9 } : { opacity: [0.72, 1, 0.78] }}
-                          transition={shouldReduceMotion ? undefined : { duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
-                        >
-                          <ellipse
-                            cx={frameIndex >= 29 && frameIndex <= 35 ? 405 : frameIndex <= 4 ? 265 : 535}
-                            cy={138}
-                            rx={frameIndex >= 31 && frameIndex <= 35 ? 115 : 85}
-                            ry={22}
-                            fill="url(#headBeamGlow)"
-                          />
-                          <polygon
-                            points={
-                              frameIndex >= 31 && frameIndex <= 35
-                                ? "295,152 515,152 630,295 180,295"
-                                : frameIndex <= 6
-                                ? "170,152 330,152 240,295 30,295"
-                                : "470,152 630,152 770,295 560,295"
-                            }
-                            fill="#e0f2fe"
-                            fillOpacity={isLightStage ? 0.16 : 0.22}
-                          />
-                        </motion.g>
-                      )}
+                      {isFrontLightingAngle && (() => {
+                        const lx = (hotspotPositions.optics.x / 100) * 800;
+                        const ly = (hotspotPositions.optics.y / 100) * 300;
+                        const isDeadFront = frameIndex >= 31 && frameIndex <= 35;
+                        const rx = isDeadFront ? 105 : frameIndex <= 4 || frameIndex >= 27 ? 78 : 34;
+                        return (
+                          <motion.g
+                            animate={shouldReduceMotion ? { opacity: 0.9 } : { opacity: [0.72, 1, 0.78] }}
+                            transition={shouldReduceMotion ? undefined : { duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
+                          >
+                            <ellipse
+                              cx={lx}
+                              cy={ly}
+                              rx={rx}
+                              ry={22}
+                              fill="url(#headBeamGlow)"
+                            />
+                            <polygon
+                              points={
+                                isDeadFront
+                                  ? `${lx - 105},${ly + 10} ${lx + 105},${ly + 10} ${lx + 215},295 ${lx - 215},295`
+                                  : frameIndex <= 6
+                                  ? `${lx - 48},${ly + 10} ${lx + 42},${ly + 10} ${lx - 10},295 10,295`
+                                  : `${lx - 42},${ly + 10} ${lx + 48},${ly + 10} 790,295 ${lx + 10},295`
+                              }
+                              fill="#e0f2fe"
+                              fillOpacity={isLightStage ? 0.16 : 0.22}
+                            />
+                          </motion.g>
+                        );
+                      })()}
 
-                      {isRearQuarterAngle && (
-                        <motion.g
-                          animate={shouldReduceMotion ? { opacity: 0.9 } : { opacity: [0.65, 1, 0.7] }}
-                          transition={shouldReduceMotion ? undefined : { duration: 2.0, repeat: Infinity }}
-                        >
-                          <ellipse cx={412} cy={125} rx={125} ry={42} fill="url(#tailHaloGlow)" />
-                        </motion.g>
-                      )}
+                      {isRearQuarterAngle && (() => {
+                        const tx = (hotspotPositions.optics.x / 100) * 800;
+                        const ty = (hotspotPositions.optics.y / 100) * 300;
+                        const isDeadRear = frameIndex >= 14 && frameIndex <= 16;
+                        const rx = isDeadRear ? 112 : frameIndex <= 10 || frameIndex >= 20 ? 44 : 88;
+                        return (
+                          <motion.g
+                            animate={shouldReduceMotion ? { opacity: 0.9 } : { opacity: [0.65, 1, 0.7] }}
+                            transition={shouldReduceMotion ? undefined : { duration: 2.0, repeat: Infinity }}
+                          >
+                            <ellipse cx={tx} cy={ty - 4} rx={rx} ry={34} fill="url(#tailHaloGlow)" />
+                          </motion.g>
+                        );
+                      })()}
                     </motion.svg>
                   )}
                 </AnimatePresence>
 
-                {/* MOTION GRAPHICS LAYER 2: DOORS SWING ARCS + AMBIENT CABIN GLOW */}
+                {/* MOTION GRAPHICS LAYER 2: CALIBRATED FLUSH HANDLE PULSES + AMBIENT CABIN GLOW */}
                 <AnimatePresence>
-                  {activeMotionFeature === "doors" && (
-                    <motion.svg
-                      initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      exit={{ opacity: 0 }}
-                      transition={{ duration: shouldReduceMotion ? 0.01 : 0.32 }}
-                      viewBox="0 0 800 300"
-                      className="absolute inset-0 z-25 w-full h-full pointer-events-none"
-                    >
-                      <motion.ellipse
-                        cx={410}
-                        cy={102}
-                        rx={185}
-                        ry={38}
-                        fill="#a855f7"
-                        animate={shouldReduceMotion ? { fillOpacity: 0.24 } : { fillOpacity: [0.16, 0.34, 0.16] }}
-                        transition={shouldReduceMotion ? undefined : { duration: 2.4, repeat: Infinity }}
-                      />
-                      <motion.path
-                        d="M 320 155 Q 290 218 375 215"
-                        fill="none"
-                        stroke="#c084fc"
-                        strokeWidth="2.5"
-                        strokeDasharray="6 5"
-                        initial={{ pathLength: shouldReduceMotion ? 1 : 0 }}
-                        animate={{ pathLength: 1 }}
-                        transition={{ duration: shouldReduceMotion ? 0.01 : 0.9, ease: "easeOut" }}
-                      />
-                      <motion.path
-                        d="M 455 155 Q 430 218 515 215"
-                        fill="none"
-                        stroke="#c084fc"
-                        strokeWidth="2.5"
-                        strokeDasharray="6 5"
-                        initial={{ pathLength: shouldReduceMotion ? 1 : 0 }}
-                        animate={{ pathLength: 1 }}
-                        transition={{ duration: shouldReduceMotion ? 0.01 : 0.9, delay: shouldReduceMotion ? 0 : 0.15, ease: "easeOut" }}
-                      />
-                      {[
-                        { cx: 368, cy: 150 },
-                        { cx: 492, cy: 148 },
-                      ].map((pt, idx) => (
-                        <g key={idx}>
-                          {!shouldReduceMotion && (
-                            <motion.circle
-                              cx={pt.cx}
-                              cy={pt.cy}
-                              r={12}
-                              fill="none"
-                              stroke="#e9d5ff"
-                              strokeWidth="2"
-                              initial={{ scale: 0.6, opacity: 0.9 }}
-                              animate={{ scale: 1.65, opacity: 0 }}
-                              transition={{ duration: 1.5, repeat: Infinity, delay: idx * 0.3 }}
-                              style={{ transformOrigin: `${pt.cx}px ${pt.cy}px` }}
-                            />
-                          )}
-                          <circle cx={pt.cx} cy={pt.cy} r={4.5} fill="#c084fc" />
-                        </g>
-                      ))}
-                    </motion.svg>
-                  )}
+                  {activeMotionFeature === "doors" && isSideDoorAngle && (() => {
+                    const frontHandle = isRightSideFacing
+                      ? { cx: 392, cy: 123 }
+                      : { cx: 408, cy: 132 };
+                    const rearLatch = isRightSideFacing
+                      ? { cx: 216, cy: 69 }
+                      : { cx: 584, cy: 69 };
+                    const cabinCx = isRightSideFacing ? 370 : 430;
+                    const frontArc = isRightSideFacing
+                      ? "M 488 126 Q 515 198 424 196"
+                      : "M 314 134 Q 285 204 376 202";
+                    const rearArc = isRightSideFacing
+                      ? "M 358 126 Q 382 198 294 196"
+                      : "M 446 134 Q 422 204 510 202";
+                    return (
+                      <motion.svg
+                        key={`doors-${isRightSideFacing ? "right" : "left"}`}
+                        initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        transition={{ duration: shouldReduceMotion ? 0.01 : 0.32 }}
+                        viewBox="0 0 800 300"
+                        className="absolute inset-0 z-25 w-full h-full pointer-events-none"
+                      >
+                        <motion.ellipse
+                          cx={cabinCx}
+                          cy={82}
+                          rx={162}
+                          ry={24}
+                          fill="#a855f7"
+                          animate={shouldReduceMotion ? { fillOpacity: 0.24 } : { fillOpacity: [0.16, 0.34, 0.16] }}
+                          transition={shouldReduceMotion ? undefined : { duration: 2.4, repeat: Infinity }}
+                        />
+                        <motion.path
+                          d={frontArc}
+                          fill="none"
+                          stroke="#c084fc"
+                          strokeWidth="2.5"
+                          strokeDasharray="6 5"
+                          initial={{ pathLength: shouldReduceMotion ? 1 : 0 }}
+                          animate={{ pathLength: 1 }}
+                          transition={{ duration: shouldReduceMotion ? 0.01 : 0.85, ease: "easeOut" }}
+                        />
+                        <motion.path
+                          d={rearArc}
+                          fill="none"
+                          stroke="#c084fc"
+                          strokeWidth="2.5"
+                          strokeDasharray="6 5"
+                          initial={{ pathLength: shouldReduceMotion ? 1 : 0 }}
+                          animate={{ pathLength: 1 }}
+                          transition={{ duration: shouldReduceMotion ? 0.01 : 0.85, delay: shouldReduceMotion ? 0 : 0.15, ease: "easeOut" }}
+                        />
+                        {[frontHandle, rearLatch].map((pt, idx) => (
+                          <g key={idx}>
+                            {!shouldReduceMotion && (
+                              <motion.circle
+                                cx={pt.cx}
+                                cy={pt.cy}
+                                r={11}
+                                fill="none"
+                                stroke="#e9d5ff"
+                                strokeWidth="2"
+                                initial={{ scale: 0.65, opacity: 0.9 }}
+                                animate={{ scale: 1.7, opacity: 0 }}
+                                transition={{ duration: 1.5, repeat: Infinity, delay: idx * 0.3 }}
+                                style={{ transformOrigin: `${pt.cx}px ${pt.cy}px` }}
+                              />
+                            )}
+                            <circle cx={pt.cx} cy={pt.cy} r={4.5} fill="#c084fc" stroke="#ffffff" strokeWidth="1" />
+                          </g>
+                        ))}
+                      </motion.svg>
+                    );
+                  })()}
                 </AnimatePresence>
 
                 {/* MOTION GRAPHICS LAYER 3: 548L POWER TAILGATE LIFT ARC (hidden once hatch is physically raised) */}
                 <AnimatePresence>
-                  {activeMotionFeature === "boot" && !tailgateOpen && (
+                  {activeMotionFeature === "boot" && !tailgateOpen && isRearQuarterAngle && (
                     <motion.svg
                       initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0 }}
                       animate={{ opacity: 1 }}
@@ -1594,7 +1701,7 @@ export function AlphaThreeShowcase() {
                     className="absolute inset-0 z-30 pointer-events-none"
                     onPointerDown={(e) => e.stopPropagation()}
                   >
-                    {STAGE_HOTSPOTS.map((hs) => {
+                    {STAGE_HOTSPOTS.filter((hs) => isHotspotVisible(hs.id, frameIndex)).map((hs) => {
                       const pos = hotspotPositions[hs.id];
                       const isSelected = activeHotspotId === hs.id;
                       const hsLabel =
@@ -1739,17 +1846,36 @@ export function AlphaThreeShowcase() {
                       </p>
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => triggerHotspotFeature(activeHotspot.id)}
+                      className={`min-h-[44px] px-3 py-1.5 rounded-full text-[11px] font-semibold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
+                        isLightStage
+                          ? "bg-[#14161b] text-white hover:bg-[#b91c1c]"
+                          : "bg-sky-400 text-[#080c15] hover:bg-sky-300"
+                      }`}
+                    >
+                      {activeHotspot.id === "doors" && activeMotionFeature === "doors"
+                        ? "Hide Door Guides"
+                        : activeHotspot.id === "boot" && (tailgateOpen || activeMotionFeature === "boot")
+                        ? "Close 548L Boot"
+                        : activeHotspot.id === "battery" && lfpXrayOpen
+                        ? "Hide LFP X-Ray"
+                        : activeHotspot.id === "optics" && lightsOn
+                        ? isRearQuarterAngle
+                          ? "Turn Off Tail Lights"
+                          : "Turn Off Headlights"
+                        : activeHotspot.cta}
+                    </button>
+                    {activeHotspot.id === "doors" && (
                       <button
                         type="button"
-                        onClick={() => triggerHotspotFeature(activeHotspot.id)}
-                        className={`min-h-[44px] px-3 py-1.5 rounded-full text-[11px] font-semibold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
-                          isLightStage
-                            ? "bg-[#14161b] text-white hover:bg-[#b91c1c]"
-                            : "bg-sky-400 text-[#080c15] hover:bg-sky-300"
-                        }`}
+                        onClick={() => setStageCutaway("interior")}
+                        className="min-h-[44px] px-3 py-1.5 rounded-full bg-purple-600 text-white text-[11px] font-semibold hover:bg-purple-500 transition-colors cursor-pointer"
                       >
-                        {activeHotspot.cta}
+                        Step Inside →
                       </button>
+                    )}
                       <button
                         type="button"
                         onClick={() => setActiveHotspotId(null)}
