@@ -520,7 +520,64 @@ export function AlphaThreeShowcase() {
   const [stageCutaway, setStageCutaway] = useState<"none" | "interior" | "boot" | "optics">("none");
   const [tailgateOpen, setTailgateOpen] = useState(false);
   const [doorsOpen, setDoorsOpen] = useState(false);
+  const [cabinView, setCabinView] = useState<"cockpit" | "driver" | "passenger" | "seats" | "all-open">("cockpit");
   const [lfpXrayOpen, setLfpXrayOpen] = useState(false);
+
+  const ALPHA_CABIN_VIEWS: Array<{
+    id: "cockpit" | "driver" | "passenger" | "seats" | "all-open";
+    label: string;
+    src: string;
+    source: string;
+    caption: string;
+    alt: string;
+    isVirtualShowroomRed?: boolean;
+  }> = [
+    {
+      id: "cockpit",
+      label: "Cockpit",
+      src: "media/alpha/feature-interior.webp",
+      source: "Official Honda ALPHA Interior",
+      caption: "Dual-Screen Cockpit • Multi-Color Ambient Illumination • Flat Floor",
+      alt: "Honda ALPHA Interior Cockpit & Purple Ambient Lighting",
+    },
+    {
+      id: "driver",
+      label: "Driver Side",
+      src: "media/alpha/cabin-doors-right.webp",
+      source: "Honda ALPHA Virtual Showroom • Radiant Red",
+      caption: "RHD Open Doors • Digital Cluster • Ambient Violet Footwell & Pedals",
+      alt: "Honda ALPHA Driver-Side Open Doors Showing Steering Wheel, Cluster & Lit Pedals",
+      isVirtualShowroomRed: true,
+    },
+    {
+      id: "passenger",
+      label: "Passenger Side",
+      src: "media/alpha/cabin-doors-left.webp",
+      source: "Honda ALPHA Virtual Showroom • Radiant Red",
+      caption: "Two-Tone Ivory Dash • Floating Touchscreen • Rear AC Vents",
+      alt: "Honda ALPHA Passenger-Side Open Doors Showing Two-Tone Dash & Ivory Seats",
+      isVirtualShowroomRed: true,
+    },
+    {
+      id: "seats",
+      label: "Seats",
+      src: "media/cabins/honda-alpha/seats.webp",
+      source: "Official Honda ALPHA Cabin",
+      caption: "Perforated Ivory Leather • Sculpted Headrests • Rear Center Armrest",
+      alt: "Honda ALPHA Perforated Ivory Leather Front & Rear Lounge Seats",
+    },
+    {
+      id: "all-open",
+      label: "All Open",
+      src: "media/alpha/cabin-all-open.webp",
+      source: "Honda ALPHA Virtual Showroom • Radiant Red",
+      caption: "All 4 Doors & Power Tailgate Open • Rear-3/4 Studio View",
+      alt: "Honda ALPHA With All Doors and Power Tailgate Open",
+      isVirtualShowroomRed: true,
+    },
+  ];
+  const activeCabinView =
+    ALPHA_CABIN_VIEWS.find((v) => v.id === cabinView) ?? ALPHA_CABIN_VIEWS[0];
   const [shellOpacity, setShellOpacity] = useState(36);
   const pendingTailgateOpenRef = useRef(false);
   const tailgateTimerRef = useRef<number | null>(null);
@@ -676,7 +733,7 @@ export function AlphaThreeShowcase() {
           cabinTimerRef.current = window.setTimeout(() => {
             setActiveMotionFeature("none");
             setStageCutaway("interior");
-          }, 980);
+          }, 1350);
         }
       }
       return;
@@ -700,7 +757,7 @@ export function AlphaThreeShowcase() {
             cabinTimerRef.current = window.setTimeout(() => {
               setActiveMotionFeature("none");
               setStageCutaway("interior");
-            }, 980);
+            }, 1350);
           }
           return curr;
         }
@@ -724,7 +781,7 @@ export function AlphaThreeShowcase() {
             cabinTimerRef.current = window.setTimeout(() => {
               setActiveMotionFeature("none");
               setStageCutaway("interior");
-            }, 980);
+            }, 1350);
           }
         }
         return next;
@@ -801,6 +858,7 @@ export function AlphaThreeShowcase() {
     setTailgateOpen(false);
     setLfpXrayOpen(false);
     setActiveHotspotId(null);
+    setCabinView("cockpit");
     setActiveMotionFeature("doors");
     selectPreset(VIEW_PRESETS[2], { openCabinOnArrive: true });
   };
@@ -1534,7 +1592,7 @@ export function AlphaThreeShowcase() {
                   )}
                 </AnimatePresence>
 
-                {/* COLOR-MATCHED 3D ANIMATED FRONT & REAR DOORS (exact frame 05 shutlines!) */}
+                {/* COLOR-MATCHED 3D ANIMATED FRONT & REAR DOORS (exact virtual-showroom geometry & real aligned seats on frame 05!) */}
                 <AnimatePresence>
                   {frameIndex === 5 && (doorsOpen || activeMotionFeature === "doors") && !lfpXrayOpen && stageCutaway === "none" && (
                     <div
@@ -1545,80 +1603,36 @@ export function AlphaThreeShowcase() {
                         perspectiveOrigin: "48% 46%",
                       }}
                     >
-                      {/* Recessed EV Cabin Doorway Cavity (revealed behind both swinging painted doors) */}
-                      <motion.div
+                      {/* Real Aligned Honda Alpha Open-Door Interior Cavity (seats, headrests, armrest, jambs & ambient glow) */}
+                      <motion.img
+                        src={
+                          activeSlug === "radiant-red-metallic"
+                            ? "media/alpha/open-door-cavity.webp"
+                            : "media/alpha/open-door-cavity-neutral.webp"
+                        }
+                        alt=""
+                        draggable={false}
                         initial={{ opacity: 0 }}
                         animate={{ opacity: doorsOpen ? 1 : 0 }}
                         exit={{ opacity: 0 }}
-                        transition={{ duration: shouldReduceMotion ? 0.01 : 0.35 }}
-                        className="absolute inset-0"
-                        style={{
-                          clipPath:
-                            "polygon(35.2% 75.6%, 35.2% 33.5%, 43.2% 14.0%, 48.0% 12.0%, 71.5% 11.8%, 73.2% 24.0%, 72.4% 34.0%, 68.0% 52.0%, 66.8% 75.6%)",
-                        }}
-                      >
-                        <div
-                          className="w-full h-full relative"
-                          style={{
-                            background:
-                              "radial-gradient(ellipse 30% 34% at 48% 34%, rgba(168,85,247,0.34) 0%, rgba(18,22,30,0.94) 55%, #07090d 100%)",
-                          }}
-                        >
-                          {/* Subtle ambient violet light strip across dashboard edge */}
-                          <div
-                            className="absolute left-[36.5%] right-[52%] top-[33.5%] h-[2px] rounded-full"
-                            style={{
-                              background:
-                                "linear-gradient(90deg, rgba(192,132,252,0.95), rgba(56,189,248,0.8), transparent)",
-                              boxShadow: "0 0 12px rgba(192,132,252,0.9)",
-                            }}
-                          />
-                          {/* Dashboard cowl & steering wheel silhouette */}
-                          <div className="absolute left-[35.5%] w-[8.5%] top-[28%] h-[24%] rounded-r-xl bg-gradient-to-r from-[#232934] to-[#11151d] border-r border-white/10" />
-                          <div className="absolute left-[40.5%] top-[29.5%] w-[3.2%] h-[13%] rounded-full border-2 border-[#475569]/80" />
+                        transition={{ duration: shouldReduceMotion ? 0.01 : 0.28 }}
+                        className="absolute inset-0 w-full h-full object-contain"
+                      />
 
-                          {/* Front white perforated EV seat silhouette */}
-                          <div className="absolute left-[47.2%] top-[22%] w-[6.6%] h-[36%]">
-                            <div className="w-[62%] h-[22%] mx-auto rounded-t-md bg-gradient-to-b from-[#e2e8f0] to-[#94a3b8] opacity-90" />
-                            <div className="w-full h-[68%] -mt-0.5 rounded-t-lg bg-gradient-to-br from-[#f1f5f9] via-[#cbd5e1] to-[#64748b] shadow-lg opacity-90" />
-                            <div className="w-[140%] -ml-[40%] h-[18%] -mt-1 rounded-l-md bg-gradient-to-r from-[#cbd5e1] to-[#64748b] opacity-85" />
-                          </div>
-
-                          {/* Rear white perforated bench seat silhouette */}
-                          <div className="absolute left-[61.5%] top-[24%] w-[6.4%] h-[34%]">
-                            <div className="w-[60%] h-[21%] mx-auto rounded-t-md bg-gradient-to-b from-[#dbe3ee] to-[#8a96a8] opacity-85" />
-                            <div className="w-full h-[66%] -mt-0.5 rounded-t-lg bg-gradient-to-br from-[#e2e8f0] via-[#b8c4d4] to-[#475569] shadow-lg opacity-85" />
-                          </div>
-
-                          {/* B-pillar structural divider */}
-                          <div className="absolute left-[55.6%] w-[1%] top-[12%] bottom-[24%] bg-[#0b0e14] border-x border-white/10" />
-
-                          {/* Illuminated door-sill plate */}
-                          <div
-                            className="absolute left-[36%] right-[34%] bottom-[25.5%] h-[2.4%] rounded-full"
-                            style={{
-                              background:
-                                "linear-gradient(90deg, rgba(192,132,252,0.5), rgba(228,176,74,0.85), rgba(192,132,252,0.45))",
-                              boxShadow: "0 0 10px rgba(228,176,74,0.55)",
-                            }}
-                          />
-                        </div>
-                      </motion.div>
-
-                      {/* Hinged 3D Painted Rear Door — swings outward on B-pillar hinge */}
+                      {/* Hinged 3D Painted Rear Door — exact swept shark-fin curve, C-pillar handle & wheel-arch flare */}
                       <motion.div
                         initial={{ rotateY: 0 }}
                         animate={{
-                          rotateY: doorsOpen ? -48 : 0,
+                          rotateY: doorsOpen ? -46 : 0,
                         }}
                         transition={{
-                          duration: shouldReduceMotion ? 0.01 : 0.76,
+                          duration: shouldReduceMotion ? 0.01 : 0.78,
                           delay: shouldReduceMotion ? 0 : doorsOpen ? 0.1 : 0,
                           ease: [0.22, 1, 0.36, 1],
                         }}
                         className="absolute inset-0"
                         style={{
-                          transformOrigin: "56.4% 45%",
+                          transformOrigin: "55.6% 45%",
                           transformStyle: "preserve-3d",
                         }}
                       >
@@ -1626,8 +1640,10 @@ export function AlphaThreeShowcase() {
                           className="absolute inset-0"
                           style={{
                             clipPath:
-                              "polygon(56.4% 75.6%, 56.4% 11.5%, 71.5% 11.8%, 73.2% 24.0%, 72.4% 34.0%, 68.0% 52.0%, 66.8% 75.6%)",
-                            filter: doorsOpen ? "brightness(0.86) drop-shadow(-10px 6px 14px rgba(0,0,0,0.45))" : "none",
+                              "polygon(55.6% 76.5%, 55.6% 10.5%, 61.0% 10.9%, 66.5% 11.8%, 71.5% 12.8%, 74.8% 13.5%, 75.3% 18.0%, 75.8% 22.5%, 76.0% 27.0%, 75.8% 34.0%, 74.6% 42.0%, 73.1% 49.5%, 71.1% 57.5%, 69.5% 65.5%, 68.0% 76.5%)",
+                            filter: doorsOpen
+                              ? "brightness(0.88) drop-shadow(-10px 6px 14px rgba(0,0,0,0.48))"
+                              : "none",
                           }}
                         >
                           <img
@@ -1639,19 +1655,19 @@ export function AlphaThreeShowcase() {
                         </div>
                       </motion.div>
 
-                      {/* Hinged 3D Painted Front Door — swings wide on A-pillar hinge in exact selected color! */}
+                      {/* Hinged 3D Painted Front Door — exact fender seam, side mirror & black rocker cladding */}
                       <motion.div
                         initial={{ rotateY: 0 }}
                         animate={{
-                          rotateY: doorsOpen ? -66 : 0,
+                          rotateY: doorsOpen ? -54 : 0,
                         }}
                         transition={{
-                          duration: shouldReduceMotion ? 0.01 : 0.72,
+                          duration: shouldReduceMotion ? 0.01 : 0.74,
                           ease: [0.22, 1, 0.36, 1],
                         }}
                         className="absolute inset-0"
                         style={{
-                          transformOrigin: "35.2% 45%",
+                          transformOrigin: "35.3% 45%",
                           transformStyle: "preserve-3d",
                         }}
                       >
@@ -1659,8 +1675,10 @@ export function AlphaThreeShowcase() {
                           className="absolute inset-0"
                           style={{
                             clipPath:
-                              "polygon(35.2% 75.6%, 35.2% 33.5%, 43.2% 14.0%, 48.0% 12.0%, 55.6% 11.5%, 55.6% 75.6%)",
-                            filter: doorsOpen ? "brightness(0.9) drop-shadow(-12px 8px 18px rgba(0,0,0,0.52))" : "none",
+                              "polygon(35.3% 76.5%, 35.3% 31.0%, 38.5% 24.5%, 42.0% 17.5%, 45.0% 13.0%, 48.5% 11.2%, 51.5% 10.6%, 55.0% 10.3%, 54.7% 31.0%, 54.5% 60.0%, 54.5% 76.5%)",
+                            filter: doorsOpen
+                              ? "brightness(0.92) drop-shadow(-12px 8px 18px rgba(0,0,0,0.52))"
+                              : "none",
                           }}
                         >
                           <img
@@ -1995,23 +2013,32 @@ export function AlphaThreeShowcase() {
                       className="absolute inset-0 z-40 rounded-2xl overflow-hidden border border-white/15 shadow-2xl bg-[#070b14]"
                     >
                       <motion.img
+                        key={stageCutaway === "interior" ? activeCabinView.id : stageCutaway}
                         initial={
                           shouldReduceMotion || stageCutaway !== "interior"
-                            ? { scale: 1 }
-                            : { scale: 1.85 }
+                            ? { opacity: 0.7, scale: 1 }
+                            : activeCabinView.id === "cockpit"
+                            ? { opacity: 1, scale: 1.85 }
+                            : { opacity: 0.25, scale: 1.03 }
                         }
-                        animate={{ scale: 1 }}
+                        animate={{ opacity: 1, scale: 1 }}
                         transition={{
-                          duration: shouldReduceMotion ? 0.01 : 0.85,
+                          duration: shouldReduceMotion
+                            ? 0.01
+                            : stageCutaway === "interior" && activeCabinView.id === "cockpit"
+                            ? 0.85
+                            : 0.32,
                           ease: [0.22, 1, 0.36, 1],
                         }}
                         style={{
                           transformOrigin:
-                            stageCutaway === "interior" ? "46% 42%" : "50% 50%",
+                            stageCutaway === "interior" && activeCabinView.id === "cockpit"
+                              ? "46% 42%"
+                              : "50% 50%",
                         }}
                         src={
                           stageCutaway === "interior"
-                            ? "media/alpha/feature-interior.webp"
+                            ? activeCabinView.src
                             : stageCutaway === "boot"
                             ? "media/alpha/feature-boot.webp"
                             : isRearQuarterAngle
@@ -2020,21 +2047,50 @@ export function AlphaThreeShowcase() {
                         }
                         alt={
                           stageCutaway === "interior"
-                            ? "Honda ALPHA Interior Cockpit & Purple Ambient Lighting"
+                            ? activeCabinView.alt
                             : stageCutaway === "boot"
                             ? "Honda ALPHA Power Tailgate & 548 L Luggage Volume"
                             : "Honda ALPHA Signature LED Optics"
                         }
                         className="w-full h-full object-cover"
                       />
-                      <div className="absolute inset-x-0 bottom-0 p-3 sm:p-4 bg-gradient-to-t from-black/90 via-black/45 to-transparent flex flex-wrap items-center justify-between gap-2 text-white">
+
+                      {/* Multi-angle Virtual Showroom Cabin Switcher */}
+                      {stageCutaway === "interior" && (
+                        <div className="absolute top-3 left-3 right-3 flex flex-wrap items-center gap-1.5 z-10">
+                          {ALPHA_CABIN_VIEWS.map((view) => {
+                            const selected = view.id === activeCabinView.id;
+                            return (
+                              <button
+                                key={view.id}
+                                type="button"
+                                onClick={() => setCabinView(view.id)}
+                                className={`min-h-[34px] px-3 py-1.5 rounded-full text-[11px] font-semibold backdrop-blur-md border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e4b04a] ${
+                                  selected
+                                    ? "bg-[#e4b04a] border-[#e4b04a] text-[#07090d]"
+                                    : "bg-black/55 border-white/20 text-white/90 hover:bg-black/75"
+                                }`}
+                              >
+                                {view.label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+
+                      <div className="absolute inset-x-0 bottom-0 p-3 sm:p-4 bg-gradient-to-t from-black/92 via-black/55 to-transparent flex flex-wrap items-center justify-between gap-2 text-white">
                         <div className="min-w-0">
-                          <span className="text-[10px] font-mono uppercase tracking-[0.18em] text-sky-300 block">
-                            Official Honda ALPHA Stage Cut
+                          <span className="text-[10px] font-mono uppercase tracking-[0.18em] text-[#e4b04a] block">
+                            {stageCutaway === "interior"
+                              ? activeCabinView.isVirtualShowroomRed &&
+                                activeSlug !== "radiant-red-metallic"
+                                ? "Virtual Showroom Reference • Radiant Red"
+                                : activeCabinView.source
+                              : "Official Honda ALPHA Stage Cut"}
                           </span>
                           <span className="text-xs sm:text-sm font-semibold block truncate">
                             {stageCutaway === "interior"
-                              ? "Dual-Screen Cockpit • Multi-Color Ambient Illumination • Flat Floor"
+                              ? activeCabinView.caption
                               : stageCutaway === "boot"
                               ? "Power Tailgate • 548 L Boot (Expandable to 1,220 L Folded)"
                               : isRearQuarterAngle
@@ -2048,9 +2104,10 @@ export function AlphaThreeShowcase() {
                             clearPendingDoorAndBoot();
                             setStageCutaway("none");
                             setDoorsOpen(false);
+                            setCabinView("cockpit");
                             setActiveMotionFeature("none");
                           }}
-                          className="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white text-[#14161b] text-xs font-bold hover:bg-sky-300 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+                          className="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white text-[#14161b] text-xs font-bold hover:bg-[#e4b04a] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e4b04a]"
                         >
                           <ArrowLeft className="w-3.5 h-3.5" />
                           <span>Return to 360°</span>
