@@ -519,6 +519,7 @@ export function AlphaThreeShowcase() {
   const [activeMotionFeature, setActiveMotionFeature] = useState<"none" | "doors" | "boot">("none");
   const [stageCutaway, setStageCutaway] = useState<"none" | "interior" | "boot" | "optics">("none");
   const [tailgateOpen, setTailgateOpen] = useState(false);
+  const [doorsOpen, setDoorsOpen] = useState(false);
   const [lfpXrayOpen, setLfpXrayOpen] = useState(false);
   const [shellOpacity, setShellOpacity] = useState(36);
   const pendingTailgateOpenRef = useRef(false);
@@ -650,6 +651,7 @@ export function AlphaThreeShowcase() {
         window.clearTimeout(cabinTimerRef.current);
         cabinTimerRef.current = null;
       }
+      setDoorsOpen(false);
     }
     if (tweenTimerRef.current) {
       window.clearInterval(tweenTimerRef.current);
@@ -666,13 +668,15 @@ export function AlphaThreeShowcase() {
       if (opts?.openCabinOnArrive) {
         pendingCabinOpenRef.current = false;
         if (shouldReduceMotion) {
+          setDoorsOpen(false);
           setActiveMotionFeature("none");
           setStageCutaway("interior");
         } else {
+          setDoorsOpen(true);
           cabinTimerRef.current = window.setTimeout(() => {
             setActiveMotionFeature("none");
             setStageCutaway("interior");
-          }, 420);
+          }, 980);
         }
       }
       return;
@@ -692,10 +696,11 @@ export function AlphaThreeShowcase() {
           }
           if (pendingCabinOpenRef.current) {
             pendingCabinOpenRef.current = false;
+            setDoorsOpen(true);
             cabinTimerRef.current = window.setTimeout(() => {
               setActiveMotionFeature("none");
               setStageCutaway("interior");
-            }, 420);
+            }, 980);
           }
           return curr;
         }
@@ -714,11 +719,12 @@ export function AlphaThreeShowcase() {
           }
           if (pendingCabinOpenRef.current) {
             pendingCabinOpenRef.current = false;
+            setDoorsOpen(true);
             if (cabinTimerRef.current) window.clearTimeout(cabinTimerRef.current);
             cabinTimerRef.current = window.setTimeout(() => {
               setActiveMotionFeature("none");
               setStageCutaway("interior");
-            }, 420);
+            }, 980);
           }
         }
         return next;
@@ -738,6 +744,7 @@ export function AlphaThreeShowcase() {
     setIsAutoSpinning(false);
     clearPendingDoorAndBoot();
     setTailgateOpen(false);
+    setDoorsOpen(false);
     if (activeMotionFeature === "doors") setActiveMotionFeature("none");
     if (tweenTimerRef.current) {
       window.clearInterval(tweenTimerRef.current);
@@ -786,6 +793,7 @@ export function AlphaThreeShowcase() {
     if (stageCutaway === "interior") {
       clearPendingDoorAndBoot();
       setStageCutaway("none");
+      setDoorsOpen(false);
       setActiveMotionFeature("none");
       return;
     }
@@ -804,6 +812,7 @@ export function AlphaThreeShowcase() {
       window.clearTimeout(cabinTimerRef.current);
       cabinTimerRef.current = null;
     }
+    setDoorsOpen(false);
     setActiveMotionFeature((prev) => {
       const next = prev === "boot" ? "none" : "boot";
       if (next === "boot") {
@@ -817,29 +826,11 @@ export function AlphaThreeShowcase() {
     });
   };
 
-  const triggerAnimatedTailgateToggle = () => {
-    setStageCutaway("none");
-    pendingCabinOpenRef.current = false;
-    if (cabinTimerRef.current) {
-      window.clearTimeout(cabinTimerRef.current);
-      cabinTimerRef.current = null;
-    }
-    setLfpXrayOpen(false);
-    setActiveMotionFeature("boot");
-    if (tailgateOpen) {
-      pendingTailgateOpenRef.current = false;
-      setTailgateOpen(false);
-    } else if (frameIndex === 15) {
-      setTailgateOpen(true);
-    } else {
-      selectPreset(VIEW_PRESETS[3], { openTailgateOnArrive: true });
-    }
-  };
-
   const toggleLfpXray = () => {
     setStageCutaway("none");
     clearPendingDoorAndBoot();
     setTailgateOpen(false);
+    setDoorsOpen(false);
     setLfpXrayOpen((prev) => {
       const next = !prev;
       if (next) setActiveMotionFeature("none");
@@ -885,6 +876,7 @@ export function AlphaThreeShowcase() {
       setIsAutoSpinning(false);
       clearPendingDoorAndBoot();
       setTailgateOpen(false);
+      setDoorsOpen(false);
       if (activeMotionFeature === "doors") setActiveMotionFeature("none");
       setFrameIndex((prev) => (prev + 1) % 36);
     } else if (e.key === "ArrowRight") {
@@ -892,6 +884,7 @@ export function AlphaThreeShowcase() {
       setIsAutoSpinning(false);
       clearPendingDoorAndBoot();
       setTailgateOpen(false);
+      setDoorsOpen(false);
       if (activeMotionFeature === "doors") setActiveMotionFeature("none");
       setFrameIndex((prev) => (prev - 1 + 36) % 36);
     } else if (e.key === "Home") {
@@ -899,6 +892,7 @@ export function AlphaThreeShowcase() {
       setIsAutoSpinning(false);
       clearPendingDoorAndBoot();
       setTailgateOpen(false);
+      setDoorsOpen(false);
       if (activeMotionFeature === "doors") setActiveMotionFeature("none");
       setFrameIndex(0);
     } else if (e.key === " " || e.key === "Spacebar") {
@@ -1261,7 +1255,7 @@ export function AlphaThreeShowcase() {
                   }`}
                 >
                   <PackageOpen className="w-3.5 h-3.5" />
-                  <span>548L Boot</span>
+                  <span>{activeMotionFeature === "boot" ? "Close Boot" : "548L Boot"}</span>
                 </motion.button>
 
                 <motion.button
@@ -1540,6 +1534,147 @@ export function AlphaThreeShowcase() {
                   )}
                 </AnimatePresence>
 
+                {/* COLOR-MATCHED 3D ANIMATED FRONT & REAR DOORS (exact frame 05 shutlines!) */}
+                <AnimatePresence>
+                  {frameIndex === 5 && (doorsOpen || activeMotionFeature === "doors") && !lfpXrayOpen && stageCutaway === "none" && (
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 z-[24]"
+                      style={{
+                        perspective: "960px",
+                        perspectiveOrigin: "48% 46%",
+                      }}
+                    >
+                      {/* Recessed EV Cabin Doorway Cavity (revealed behind both swinging painted doors) */}
+                      <motion.div
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: doorsOpen ? 1 : 0 }}
+                        exit={{ opacity: 0 }}
+                        transition={{ duration: shouldReduceMotion ? 0.01 : 0.35 }}
+                        className="absolute inset-0"
+                        style={{
+                          clipPath:
+                            "polygon(35.2% 75.6%, 35.2% 33.5%, 43.2% 14.0%, 48.0% 12.0%, 71.5% 11.8%, 73.2% 24.0%, 72.4% 34.0%, 68.0% 52.0%, 66.8% 75.6%)",
+                        }}
+                      >
+                        <div
+                          className="w-full h-full relative"
+                          style={{
+                            background:
+                              "radial-gradient(ellipse 30% 34% at 48% 34%, rgba(168,85,247,0.34) 0%, rgba(18,22,30,0.94) 55%, #07090d 100%)",
+                          }}
+                        >
+                          {/* Subtle ambient violet light strip across dashboard edge */}
+                          <div
+                            className="absolute left-[36.5%] right-[52%] top-[33.5%] h-[2px] rounded-full"
+                            style={{
+                              background:
+                                "linear-gradient(90deg, rgba(192,132,252,0.95), rgba(56,189,248,0.8), transparent)",
+                              boxShadow: "0 0 12px rgba(192,132,252,0.9)",
+                            }}
+                          />
+                          {/* Dashboard cowl & steering wheel silhouette */}
+                          <div className="absolute left-[35.5%] w-[8.5%] top-[28%] h-[24%] rounded-r-xl bg-gradient-to-r from-[#232934] to-[#11151d] border-r border-white/10" />
+                          <div className="absolute left-[40.5%] top-[29.5%] w-[3.2%] h-[13%] rounded-full border-2 border-[#475569]/80" />
+
+                          {/* Front white perforated EV seat silhouette */}
+                          <div className="absolute left-[47.2%] top-[22%] w-[6.6%] h-[36%]">
+                            <div className="w-[62%] h-[22%] mx-auto rounded-t-md bg-gradient-to-b from-[#e2e8f0] to-[#94a3b8] opacity-90" />
+                            <div className="w-full h-[68%] -mt-0.5 rounded-t-lg bg-gradient-to-br from-[#f1f5f9] via-[#cbd5e1] to-[#64748b] shadow-lg opacity-90" />
+                            <div className="w-[140%] -ml-[40%] h-[18%] -mt-1 rounded-l-md bg-gradient-to-r from-[#cbd5e1] to-[#64748b] opacity-85" />
+                          </div>
+
+                          {/* Rear white perforated bench seat silhouette */}
+                          <div className="absolute left-[61.5%] top-[24%] w-[6.4%] h-[34%]">
+                            <div className="w-[60%] h-[21%] mx-auto rounded-t-md bg-gradient-to-b from-[#dbe3ee] to-[#8a96a8] opacity-85" />
+                            <div className="w-full h-[66%] -mt-0.5 rounded-t-lg bg-gradient-to-br from-[#e2e8f0] via-[#b8c4d4] to-[#475569] shadow-lg opacity-85" />
+                          </div>
+
+                          {/* B-pillar structural divider */}
+                          <div className="absolute left-[55.6%] w-[1%] top-[12%] bottom-[24%] bg-[#0b0e14] border-x border-white/10" />
+
+                          {/* Illuminated door-sill plate */}
+                          <div
+                            className="absolute left-[36%] right-[34%] bottom-[25.5%] h-[2.4%] rounded-full"
+                            style={{
+                              background:
+                                "linear-gradient(90deg, rgba(192,132,252,0.5), rgba(228,176,74,0.85), rgba(192,132,252,0.45))",
+                              boxShadow: "0 0 10px rgba(228,176,74,0.55)",
+                            }}
+                          />
+                        </div>
+                      </motion.div>
+
+                      {/* Hinged 3D Painted Rear Door — swings outward on B-pillar hinge */}
+                      <motion.div
+                        initial={{ rotateY: 0 }}
+                        animate={{
+                          rotateY: doorsOpen ? -48 : 0,
+                        }}
+                        transition={{
+                          duration: shouldReduceMotion ? 0.01 : 0.76,
+                          delay: shouldReduceMotion ? 0 : doorsOpen ? 0.1 : 0,
+                          ease: [0.22, 1, 0.36, 1],
+                        }}
+                        className="absolute inset-0"
+                        style={{
+                          transformOrigin: "56.4% 45%",
+                          transformStyle: "preserve-3d",
+                        }}
+                      >
+                        <div
+                          className="absolute inset-0"
+                          style={{
+                            clipPath:
+                              "polygon(56.4% 75.6%, 56.4% 11.5%, 71.5% 11.8%, 73.2% 24.0%, 72.4% 34.0%, 68.0% 52.0%, 66.8% 75.6%)",
+                            filter: doorsOpen ? "brightness(0.86) drop-shadow(-10px 6px 14px rgba(0,0,0,0.45))" : "none",
+                          }}
+                        >
+                          <img
+                            src={displayedFrameSrc}
+                            alt=""
+                            draggable={false}
+                            className="w-full h-full object-contain"
+                          />
+                        </div>
+                      </motion.div>
+
+                      {/* Hinged 3D Painted Front Door — swings wide on A-pillar hinge in exact selected color! */}
+                      <motion.div
+                        initial={{ rotateY: 0 }}
+                        animate={{
+                          rotateY: doorsOpen ? -66 : 0,
+                        }}
+                        transition={{
+                          duration: shouldReduceMotion ? 0.01 : 0.72,
+                          ease: [0.22, 1, 0.36, 1],
+                        }}
+                        className="absolute inset-0"
+                        style={{
+                          transformOrigin: "35.2% 45%",
+                          transformStyle: "preserve-3d",
+                        }}
+                      >
+                        <div
+                          className="absolute inset-0"
+                          style={{
+                            clipPath:
+                              "polygon(35.2% 75.6%, 35.2% 33.5%, 43.2% 14.0%, 48.0% 12.0%, 55.6% 11.5%, 55.6% 75.6%)",
+                            filter: doorsOpen ? "brightness(0.9) drop-shadow(-12px 8px 18px rgba(0,0,0,0.52))" : "none",
+                          }}
+                        >
+                          <img
+                            src={displayedFrameSrc}
+                            alt=""
+                            draggable={false}
+                            className="w-full h-full object-contain"
+                          />
+                        </div>
+                      </motion.div>
+                    </div>
+                  )}
+                </AnimatePresence>
+
                 {/* VEYRA Subtle Specular Light Sweep Across the Car */}
                 {!shouldReduceMotion && !lfpXrayOpen && stageCutaway === "none" && (
                   <motion.div
@@ -1639,7 +1774,7 @@ export function AlphaThreeShowcase() {
 
                 {/* MOTION GRAPHICS LAYER 2: CALIBRATED FLUSH HANDLE PULSES + AMBIENT CABIN GLOW */}
                 <AnimatePresence>
-                  {activeMotionFeature === "doors" && isSideDoorAngle && (() => {
+                  {activeMotionFeature === "doors" && isSideDoorAngle && !doorsOpen && (() => {
                     const frontHandle = isRightSideFacing
                       ? { cx: 392, cy: 123 }
                       : { cx: 408, cy: 132 };
@@ -1833,19 +1968,19 @@ export function AlphaThreeShowcase() {
                         shouldReduceMotion
                           ? { opacity: 1 }
                           : stageCutaway === "interior"
-                          ? { clipPath: "circle(0% at 51% 44%)", opacity: 1 }
+                          ? { clipPath: "circle(0% at 46% 42%)", opacity: 1 }
                           : { opacity: 0, scale: 0.985 }
                       }
                       animate={
                         stageCutaway === "interior"
-                          ? { clipPath: "circle(155% at 51% 44%)", opacity: 1 }
+                          ? { clipPath: "circle(155% at 46% 42%)", opacity: 1 }
                           : { opacity: 1, scale: 1 }
                       }
                       exit={
                         shouldReduceMotion
                           ? { opacity: 0 }
                           : stageCutaway === "interior"
-                          ? { clipPath: "circle(0% at 51% 44%)", opacity: 0.85 }
+                          ? { clipPath: "circle(0% at 46% 42%)", opacity: 0.85 }
                           : { opacity: 0, scale: 0.985 }
                       }
                       transition={{
@@ -1872,7 +2007,7 @@ export function AlphaThreeShowcase() {
                         }}
                         style={{
                           transformOrigin:
-                            stageCutaway === "interior" ? "51% 44%" : "50% 50%",
+                            stageCutaway === "interior" ? "46% 42%" : "50% 50%",
                         }}
                         src={
                           stageCutaway === "interior"
@@ -1912,6 +2047,7 @@ export function AlphaThreeShowcase() {
                           onClick={() => {
                             clearPendingDoorAndBoot();
                             setStageCutaway("none");
+                            setDoorsOpen(false);
                             setActiveMotionFeature("none");
                           }}
                           className="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white text-[#14161b] text-xs font-bold hover:bg-sky-300 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
@@ -2041,7 +2177,9 @@ export function AlphaThreeShowcase() {
                         : "bg-[#191029]/90 border-purple-400/40 text-white"
                     }`}
                   >
-                    Unlocking flush door handle — stepping inside cockpit…
+                    {doorsOpen
+                      ? `Doors Open · ${activeColor.name} — entering cockpit…`
+                      : "Rotating to side profile to open doors…"}
                   </motion.div>
                 )}
 
@@ -2052,35 +2190,15 @@ export function AlphaThreeShowcase() {
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: 4 }}
                     onPointerDown={(e) => e.stopPropagation()}
-                    className={`relative z-30 mt-2 rounded-full border px-4 py-1.5 flex flex-wrap items-center justify-center gap-3 text-xs ${
+                    className={`relative z-30 mt-2 rounded-full border px-4 py-2 text-[11px] font-mono ${
                       isLightStage
                         ? "bg-white/95 border-[#b91c1c]/30 text-[#14161b] shadow-xs"
                         : "bg-[#220b10]/90 border-red-400/40 text-white"
                     }`}
                   >
-                    <span className="font-mono text-[11px]">
-                      {tailgateOpen
-                        ? `Power Tailgate Open · ${activeColor.name}`
-                        : "Power Tailgate • 548 L → 1,220 L + V2L Outlet"}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={triggerAnimatedTailgateToggle}
-                      className="min-h-[44px] px-3.5 py-1.5 rounded-full bg-[#b91c1c] text-white font-semibold hover:bg-red-600 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
-                    >
-                      {tailgateOpen ? "Close Tailgate" : "Open Tailgate"}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setStageCutaway("boot")}
-                      className={`min-h-[44px] px-3 py-1.5 rounded-full border text-[11px] font-medium transition-colors cursor-pointer ${
-                        isLightStage
-                          ? "border-black/15 text-[#14161b]/80 hover:bg-black/5"
-                          : "border-white/20 text-white/80 hover:bg-white/10"
-                      }`}
-                    >
-                      Official White Photo
-                    </button>
+                    {tailgateOpen
+                      ? `Power Tailgate Open · ${activeColor.name} · 548 L → 1,220 L`
+                      : "Rotating to rear hatch · 548 L → 1,220 L"}
                   </motion.div>
                 )}
 
