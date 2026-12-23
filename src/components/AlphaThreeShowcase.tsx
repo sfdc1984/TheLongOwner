@@ -442,8 +442,11 @@ export function AlphaThreeShowcase() {
   const [lightsOn, setLightsOn] = useState(false);
   const [activeMotionFeature, setActiveMotionFeature] = useState<"none" | "doors" | "boot">("none");
   const [stageCutaway, setStageCutaway] = useState<"none" | "interior" | "boot" | "optics">("none");
+  const [tailgateOpen, setTailgateOpen] = useState(false);
   const [lfpXrayOpen, setLfpXrayOpen] = useState(false);
   const [shellOpacity, setShellOpacity] = useState(36);
+  const pendingTailgateOpenRef = useRef(false);
+  const tailgateTimerRef = useRef<number | null>(null);
 
   // Full Spec Drawer (kept neatly tucked behind 1 click to prevent page clutter)
   const [specsExpanded, setSpecsExpanded] = useState(false);
@@ -536,19 +539,29 @@ export function AlphaThreeShowcase() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [specsExpanded, stageCutaway, activeHotspotId]);
 
-  const selectPreset = (preset: ViewPreset) => {
+  const selectPreset = (preset: ViewPreset, opts?: { openTailgateOnArrive?: boolean }) => {
     setStageCutaway("none");
     setActivePresetId(preset.id);
+    if (!opts?.openTailgateOnArrive) {
+      pendingTailgateOpenRef.current = false;
+      if (tailgateTimerRef.current) window.clearTimeout(tailgateTimerRef.current);
+      setTailgateOpen(false);
+    }
     if (tweenTimerRef.current) {
       window.clearInterval(tweenTimerRef.current);
       tweenTimerRef.current = null;
     }
     setIsAutoSpinning(false);
     const target = preset.frame;
-    if (shouldReduceMotion) {
+    if (shouldReduceMotion || frameIndex === target) {
       setFrameIndex(target);
+      if (opts?.openTailgateOnArrive) {
+        pendingTailgateOpenRef.current = false;
+        setTailgateOpen(true);
+      }
       return;
     }
+    pendingTailgateOpenRef.current = Boolean(opts?.openTailgateOnArrive);
     tweenTimerRef.current = window.setInterval(() => {
       setFrameIndex((curr) => {
         if (curr === target) {
@@ -556,11 +569,25 @@ export function AlphaThreeShowcase() {
             window.clearInterval(tweenTimerRef.current);
             tweenTimerRef.current = null;
           }
+          if (pendingTailgateOpenRef.current) {
+            pendingTailgateOpenRef.current = false;
+            setTailgateOpen(true);
+          }
           return curr;
         }
         const diffCW = (target - curr + 36) % 36;
         const diffCCW = (curr - target + 36) % 36;
-        return diffCW <= diffCCW ? (curr + 1) % 36 : (curr - 1 + 36) % 36;
+        const next = diffCW <= diffCCW ? (curr + 1) % 36 : (curr - 1 + 36) % 36;
+        if (next === target && pendingTailgateOpenRef.current) {
+          if (tweenTimerRef.current) {
+            window.clearInterval(tweenTimerRef.current);
+            tweenTimerRef.current = null;
+          }
+          pendingTailgateOpenRef.current = false;
+          if (tailgateTimerRef.current) window.clearTimeout(tailgateTimerRef.current);
+          tailgateTimerRef.current = window.setTimeout(() => setTailgateOpen(true), 120);
+        }
+        return next;
       });
     }, 32);
   };
@@ -568,12 +595,16 @@ export function AlphaThreeShowcase() {
   useEffect(() => {
     return () => {
       if (tweenTimerRef.current) window.clearInterval(tweenTimerRef.current);
+      if (tailgateTimerRef.current) window.clearTimeout(tailgateTimerRef.current);
     };
   }, []);
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     window.getSelection()?.removeAllRanges();
     setIsAutoSpinning(false);
+    pendingTailgateOpenRef.current = false;
+    if (tailgateTimerRef.current) window.clearTimeout(tailgateTimerRef.current);
+    setTailgateOpen(false);
     if (tweenTimerRef.current) {
       window.clearInterval(tweenTimerRef.current);
       tweenTimerRef.current = null;
@@ -619,6 +650,8 @@ export function AlphaThreeShowcase() {
 
   const toggleDoorsMotion = () => {
     setStageCutaway("none");
+    pendingTailgateOpenRef.current = false;
+    setTailgateOpen(false);
     setActiveMotionFeature((prev) => {
       const next = prev === "doors" ? "none" : "doors";
       if (next === "doors") {
@@ -635,14 +668,33 @@ export function AlphaThreeShowcase() {
       const next = prev === "boot" ? "none" : "boot";
       if (next === "boot") {
         setLfpXrayOpen(false);
-        selectPreset(VIEW_PRESETS[3]); // Spin smoothly to 150° Rear Hatch for 548L reveal
+        selectPreset(VIEW_PRESETS[3], { openTailgateOnArrive: true }); // Spin from any stance to rear & animate hatch open!
+      } else {
+        pendingTailgateOpenRef.current = false;
+        setTailgateOpen(false);
       }
       return next;
     });
   };
 
+  const triggerAnimatedTailgateToggle = () => {
+    setStageCutaway("none");
+    setLfpXrayOpen(false);
+    setActiveMotionFeature("boot");
+    if (tailgateOpen) {
+      pendingTailgateOpenRef.current = false;
+      setTailgateOpen(false);
+    } else if (frameIndex === 15) {
+      setTailgateOpen(true);
+    } else {
+      selectPreset(VIEW_PRESETS[3], { openTailgateOnArrive: true });
+    }
+  };
+
   const toggleLfpXray = () => {
     setStageCutaway("none");
+    pendingTailgateOpenRef.current = false;
+    setTailgateOpen(false);
     setLfpXrayOpen((prev) => {
       const next = !prev;
       if (next) setActiveMotionFeature("none");
@@ -669,18 +721,30 @@ export function AlphaThreeShowcase() {
     if (e.key === "ArrowLeft") {
       e.preventDefault();
       setIsAutoSpinning(false);
+      pendingTailgateOpenRef.current = false;
+      setTailgateOpen(false);
       setFrameIndex((prev) => (prev + 1) % 36);
     } else if (e.key === "ArrowRight") {
       e.preventDefault();
       setIsAutoSpinning(false);
+      pendingTailgateOpenRef.current = false;
+      setTailgateOpen(false);
       setFrameIndex((prev) => (prev - 1 + 36) % 36);
     } else if (e.key === "Home") {
       e.preventDefault();
       setIsAutoSpinning(false);
+      pendingTailgateOpenRef.current = false;
+      setTailgateOpen(false);
       setFrameIndex(0);
     } else if (e.key === " " || e.key === "Spacebar") {
       e.preventDefault();
-      setIsAutoSpinning((v) => !v);
+      setIsAutoSpinning((v) => {
+        if (!v) {
+          pendingTailgateOpenRef.current = false;
+          setTailgateOpen(false);
+        }
+        return !v;
+      });
     }
   };
 
@@ -932,7 +996,15 @@ export function AlphaThreeShowcase() {
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => setIsAutoSpinning((v) => !v)}
+                  onClick={() =>
+                    setIsAutoSpinning((v) => {
+                      if (!v) {
+                        pendingTailgateOpenRef.current = false;
+                        setTailgateOpen(false);
+                      }
+                      return !v;
+                    })
+                  }
                   className={`min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
                     isAutoSpinning
                       ? isLightStage
@@ -1155,6 +1227,146 @@ export function AlphaThreeShowcase() {
                   }`}
                 />
 
+                {/* COLOR-MATCHED 3D ANIMATED POWER TAILGATE (exact frame 15 hatch cutout!) */}
+                <AnimatePresence>
+                  {frameIndex === 15 && (tailgateOpen || activeMotionFeature === "boot") && !lfpXrayOpen && stageCutaway === "none" && (
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 z-[24]"
+                      style={{
+                        perspective: "760px",
+                        perspectiveOrigin: "48.3% 24%",
+                      }}
+                    >
+                      {/* Recessed 548 L Cargo Bay Cavity (revealed smoothly beneath the lifting hatch) */}
+                      <motion.div
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: tailgateOpen ? 1 : 0 }}
+                        exit={{ opacity: 0 }}
+                        transition={{ duration: shouldReduceMotion ? 0.01 : 0.38 }}
+                        className="absolute inset-0"
+                        style={{
+                          clipPath:
+                            "polygon(37.6% 15.6%, 59.0% 15.6%, 60.6% 24%, 60.9% 40%, 60.3% 52.5%, 36.5% 52.5%, 35.9% 40%, 36.2% 24%)",
+                        }}
+                      >
+                        {/* Dark interior cargo recess with warm dome lamp glow */}
+                        <div
+                          className="w-full h-full relative"
+                          style={{
+                            background:
+                              "radial-gradient(ellipse 46% 32% at 48.3% 21%, rgba(254,243,199,0.22) 0%, rgba(18,22,29,0.92) 48%, #07090d 100%)",
+                          }}
+                        >
+                          {/* Subtle inner rubber weatherstrip frame */}
+                          <div className="absolute inset-x-[36.5%] top-[16.2%] bottom-[47.8%] border border-white/10 shadow-[inset_0_12px_28px_rgba(0,0,0,0.85)]" />
+
+                          {/* Rear bench seatbacks + dual headrests inside the cabin */}
+                          <div className="absolute left-[39.2%] right-[41.8%] top-[23.5%] h-[13.5%] rounded-t-md bg-gradient-to-b from-[#2b303a] to-[#171b22] border-t border-white/10 flex justify-around items-start px-3 pt-0.5">
+                            <div className="w-4 h-2.5 rounded-t bg-[#353b46] -mt-2 border-t border-white/15" />
+                            <div className="w-4 h-2.5 rounded-t bg-[#353b46] -mt-2 border-t border-white/15" />
+                          </div>
+
+                          {/* Flat load floor + 2 subtle touring suitcases for 548 L scale */}
+                          <div
+                            className="absolute left-[37.2%] right-[39.8%] bottom-[47.6%] h-[15%] flex items-end justify-center gap-1.5 pb-1 px-2"
+                            style={{
+                              background:
+                                "linear-gradient(180deg, #1b2029 0%, #0d1016 100%)",
+                              borderTop: "1px solid rgba(255,255,255,0.12)",
+                            }}
+                          >
+                            <div className="w-[38%] h-[78%] rounded-[3px] bg-gradient-to-br from-[#3f4654] to-[#20242c] border border-white/15 shadow-lg relative">
+                              <div className="absolute inset-x-1 top-1 h-px bg-white/15" />
+                            </div>
+                            <div className="w-[30%] h-[62%] rounded-[3px] bg-gradient-to-br from-[#2a313d] to-[#151920] border border-white/12 shadow-md relative">
+                              <div className="absolute top-0 left-1/2 -translate-x-1/2 w-2.5 h-1 rounded-b bg-black/50" />
+                            </div>
+                            <span className="absolute right-2 top-1 text-[7px] font-mono text-[#e4b04a]/90 tracking-wider">
+                              548L
+                            </span>
+                          </div>
+
+                          {/* Dual hydraulic gas struts connecting side walls up to the raised hatch */}
+                          <svg viewBox="0 0 1080 405" className="absolute inset-0 w-full h-full">
+                            <line
+                              x1="406"
+                              y1="146"
+                              x2="414"
+                              y2="86"
+                              stroke="#cbd5e1"
+                              strokeWidth="3.5"
+                              strokeLinecap="round"
+                            />
+                            <line
+                              x1="638"
+                              y1="146"
+                              x2="630"
+                              y2="86"
+                              stroke="#cbd5e1"
+                              strokeWidth="3.5"
+                              strokeLinecap="round"
+                            />
+                          </svg>
+                        </div>
+                      </motion.div>
+
+                      {/* Hinged 3D Painted Hatch Lid — lifts smoothly in exact selected paint color! */}
+                      <motion.div
+                        initial={false}
+                        animate={{
+                          rotateX: tailgateOpen ? 80 : 0,
+                        }}
+                        transition={{
+                          duration: shouldReduceMotion ? 0.01 : 0.95,
+                          ease: [0.22, 1, 0.36, 1],
+                        }}
+                        className="absolute inset-0"
+                        style={{
+                          transformOrigin: "48.3% 15.6%",
+                          transformStyle: "preserve-3d",
+                        }}
+                      >
+                        {/* Front Painted Face (exact color-matched slice of current WebP frame!) */}
+                        <div
+                          className="absolute inset-0"
+                          style={{
+                            clipPath:
+                              "polygon(37.6% 15.6%, 59.0% 15.6%, 60.6% 24%, 60.9% 40%, 60.3% 52.5%, 36.5% 52.5%, 35.9% 40%, 36.2% 24%)",
+                            backfaceVisibility: "hidden",
+                            WebkitBackfaceVisibility: "hidden",
+                            filter: tailgateOpen ? "brightness(0.92)" : "none",
+                          }}
+                        >
+                          <img
+                            src={displayedFrameSrc}
+                            alt=""
+                            draggable={false}
+                            className="w-full h-full object-contain"
+                          />
+                        </div>
+
+                        {/* Inner Dark Molded Tailgate Liner (visible once hatch swings past 90°) */}
+                        <div
+                          className="absolute inset-0"
+                          style={{
+                            clipPath:
+                              "polygon(37.6% 15.6%, 59.0% 15.6%, 60.6% 24%, 60.9% 40%, 60.3% 52.5%, 36.5% 52.5%, 35.9% 40%, 36.2% 24%)",
+                            transform: "rotateX(180deg)",
+                            backfaceVisibility: "hidden",
+                            WebkitBackfaceVisibility: "hidden",
+                            background:
+                              "linear-gradient(180deg, #1b1f27 0%, #0f131a 60%, #07090d 100%)",
+                            boxShadow: "inset 0 -8px 20px rgba(0,0,0,0.8)",
+                          }}
+                        >
+                          <div className="absolute left-[46.5%] bottom-[49%] w-[3.8%] h-[2.2%] rounded-full bg-[#e4b04a]/80 shadow-[0_0_8px_rgba(228,176,74,0.8)]" />
+                        </div>
+                      </motion.div>
+                    </div>
+                  )}
+                </AnimatePresence>
+
                 {/* VEYRA Subtle Specular Light Sweep Across the Car */}
                 {!shouldReduceMotion && !lfpXrayOpen && stageCutaway === "none" && (
                   <motion.div
@@ -1306,9 +1518,9 @@ export function AlphaThreeShowcase() {
                   )}
                 </AnimatePresence>
 
-                {/* MOTION GRAPHICS LAYER 3: 548L POWER TAILGATE LIFT ARC & CARGO PRISM */}
+                {/* MOTION GRAPHICS LAYER 3: 548L POWER TAILGATE LIFT ARC (hidden once hatch is physically raised) */}
                 <AnimatePresence>
-                  {activeMotionFeature === "boot" && (
+                  {activeMotionFeature === "boot" && !tailgateOpen && (
                     <motion.svg
                       initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0 }}
                       animate={{ opacity: 1 }}
@@ -1599,14 +1811,27 @@ export function AlphaThreeShowcase() {
                     }`}
                   >
                     <span className="font-mono text-[11px]">
-                      Power Tailgate • 548 L → 1,220 L + V2L Outlet
+                      {tailgateOpen
+                        ? `Power Tailgate Open · ${activeColor.name}`
+                        : "Power Tailgate • 548 L → 1,220 L + V2L Outlet"}
                     </span>
                     <button
                       type="button"
-                      onClick={() => setStageCutaway("boot")}
+                      onClick={triggerAnimatedTailgateToggle}
                       className="min-h-[44px] px-3.5 py-1.5 rounded-full bg-[#b91c1c] text-white font-semibold hover:bg-red-600 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
                     >
-                      Open Real Tailgate →
+                      {tailgateOpen ? "Close Tailgate" : "Open Tailgate"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setStageCutaway("boot")}
+                      className={`min-h-[44px] px-3 py-1.5 rounded-full border text-[11px] font-medium transition-colors cursor-pointer ${
+                        isLightStage
+                          ? "border-black/15 text-[#14161b]/80 hover:bg-black/5"
+                          : "border-white/20 text-white/80 hover:bg-white/10"
+                      }`}
+                    >
+                      Official White Photo
                     </button>
                   </motion.div>
                 )}
@@ -1654,6 +1879,8 @@ export function AlphaThreeShowcase() {
                     value={frameIndex}
                     onChange={(e) => {
                       setIsAutoSpinning(false);
+                      pendingTailgateOpenRef.current = false;
+                      setTailgateOpen(false);
                       setFrameIndex(Number(e.target.value));
                     }}
                     aria-label="Rotate Honda ALPHA 360 degrees"
