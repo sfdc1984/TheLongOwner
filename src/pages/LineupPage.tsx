@@ -11,6 +11,7 @@ import {
 import { HONDA_INDIA_LINEUP, type HondaVehicleModel } from "../data/hondaCatalogData";
 import { AlphaThreeShowcase } from "../components/AlphaThreeShowcase";
 import { HondaVantaStudio } from "../components/HondaVantaStudio";
+import { LineupScrollShowcase } from "../components/LineupScrollShowcase";
 
 type ShowroomStageMode = "hero" | "bay" | "isolating" | "studio";
 type StudioPresetKey = "threeQuarter" | "front" | "side" | "rear";
@@ -235,7 +236,7 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
   const [stageMode, setStageMode] = useState<ShowroomStageMode>("hero");
   const [activeBayIdx, setActiveBayIdx] = useState<number>(2); // Center bay: Honda Elevate (03)
   const [hoveredBayIdx, setHoveredBayIdx] = useState<number | null>(null);
-  const [showCompareMatrix, setShowCompareMatrix] = useState<boolean>(false);
+  const [showCompareMatrix, setShowCompareMatrix] = useState<boolean>(true);
 
   const [selectedColorByCar, setSelectedColorByCar] = useState<Record<string, number>>(() => ({
     "new-amaze": 0, // Lunar Silver Metallic
@@ -392,6 +393,7 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
           SECTION 1: FULL-BLEED PARCMOOR DARK ARCHITECTURAL SHOWROOM (00:00-00:06)
          ===================================================================== */}
       <section
+        id="lineup-floor"
         aria-label="Parcmoor Honda India Showroom Floor"
         onPointerDown={(e) => handleBayPointerDown(e.clientX)}
         onPointerUp={(e) => handleBayPointerUp(e.clientX)}
@@ -920,7 +922,7 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
                   Click any Honda to meet it.
                 </p>
                 <p className="text-[11px] font-mono text-white/65 mt-1">
-                  Click any bay or use ← / → arrows. Scroll below for Honda ALPHA EV.
+                  Click any bay or use ← / → arrows. Scroll to spin any model, compare live, or explore Honda ALPHA.
                 </p>
               </div>
             </motion.div>
@@ -1041,16 +1043,52 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
       </section>
 
       {/* =====================================================================
-          SECTION 2: HONDA ALPHA EV 360° & LFP X-RAY FLAGSHIP STAGE (Kept below!)
+          SECTION 2: SCROLL-DRIVEN 360° TURNTABLE, 2-CAR COMPARATOR & OWNER BRIDGE
          ===================================================================== */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-16 pb-12">
-        <AlphaThreeShowcase />
-      </div>
+      <LineupScrollShowcase
+        bays={PARCMOOR_BAYS}
+        lineup={HONDA_INDIA_LINEUP}
+        activeBayIdx={activeBayIdx}
+        onSelectBay={(idx) => setActiveBayIdx(idx)}
+        getFrameUrl={getModelFrameUrl}
+        getAvailableColors={getAvailableColors}
+        getSelectedColorIdx={(carId) => selectedColorByCar[carId] ?? 0}
+        onSelectColor={setCarColor}
+        onOpenStudio={(bayIdx) => enterStudioWithIsolation(bayIdx, "threeQuarter")}
+        onJumpToElevateJournal={onJumpToElevateJournal}
+        hideRail={stageMode === "studio"}
+      />
 
       {/* =====================================================================
-          SECTION 3: FULL LINEUP COMPARISON MATRIX (Includes Amaze 2nd Gen too!)
+          SECTION 3: HONDA ALPHA EV 360° & LFP X-RAY FLAGSHIP STAGE
          ===================================================================== */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 pb-20">
+      <section
+        id="lineup-alpha"
+        className="border-t border-white/10 bg-gradient-to-b from-[#07090d] via-[#0c1119] to-[#07090d] pt-16 sm:pt-20 pb-12"
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 mb-8 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <span className="text-[11px] font-mono uppercase tracking-[0.22em] text-[#e4b04a]">
+              Chapter 04 • Electric Flagship Spotlight
+            </span>
+            <h2 className="font-serif text-3xl sm:text-5xl font-semibold text-white tracking-tight mt-1">
+              Honda ALPHA Deep Dive
+            </h2>
+          </div>
+          <p className="text-xs sm:text-sm text-white/60 max-w-md">
+            Full 360° EV stage with animated doors, power tailgate, LFP battery X-ray, and official cabin views.
+          </p>
+        </div>
+
+        <div className="max-w-7xl mx-auto px-4 sm:px-6">
+          <AlphaThreeShowcase />
+        </div>
+      </section>
+
+      {/* =====================================================================
+          SECTION 4: FULL LINEUP COMPARISON MATRIX (Includes Amaze 2nd Gen too!)
+         ===================================================================== */}
+      <section id="lineup-sheet" className="max-w-7xl mx-auto px-4 sm:px-6 pb-20">
         <div className="flex flex-wrap items-end justify-between gap-4 mb-6 pb-4 border-b border-white/10">
           <div>
             <span className="text-[11px] font-mono uppercase tracking-[0.22em] text-[#e4b04a]">
@@ -1094,78 +1132,132 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
               }}
               className="overflow-hidden"
             >
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 pt-2">
-                {HONDA_INDIA_LINEUP.map((car) => {
-                  const bayIndex = PARCMOOR_BAYS.findIndex((b) => b.catalogId === car.id);
-                  const activeCol = getActiveColor(car);
-                  return (
-                    <div
-                      key={car.id}
-                      className="rounded-2xl border border-white/10 bg-[#11161f] p-5 flex flex-col justify-between"
-                    >
-                      <div>
-                        <div className="flex items-center justify-between gap-2 mb-3">
-                          <span className="text-[10px] font-mono uppercase tracking-[0.16em] text-white/55">
-                            {car.fuelTypes.join(" / ")} • {car.bodyType}
-                          </span>
-                          <span className="text-xs font-mono font-semibold text-[#e4b04a]">
-                            {car.startingPrice}
-                          </span>
-                        </div>
-
-                        <div className="h-32 flex items-center justify-center rounded-xl bg-gradient-to-b from-white/[0.04] to-transparent mb-4 p-2">
-                          <img
-                            src={activeCol?.image ?? car.image}
-                            alt={car.name}
-                            loading="lazy"
-                            decoding="async"
-                            className="max-h-full max-w-full object-contain"
-                          />
-                        </div>
-
-                        <h3 className="text-lg font-bold text-white">{car.name}</h3>
-                        <p className="text-xs text-white/55 mt-1 leading-relaxed">
+              <div className="overflow-x-auto rounded-2xl border border-white/10 bg-[#11161f]/90">
+                <table className="w-full min-w-[820px] text-left border-collapse">
+                  <thead>
+                    <tr className="border-b border-white/10">
+                      <th className="sticky left-0 z-10 bg-[#0d121a] p-4 text-[10px] font-mono uppercase tracking-[0.18em] text-[#e4b04a] w-40">
+                        Specification
+                      </th>
+                      {HONDA_INDIA_LINEUP.map((car) => {
+                        const activeCol = getActiveColor(car);
+                        return (
+                          <th key={car.id} className="p-4 align-bottom min-w-[140px]">
+                            <div className="h-14 flex items-center justify-start mb-2">
+                              <img
+                                src={activeCol?.image ?? car.image}
+                                alt={car.name}
+                                loading="lazy"
+                                decoding="async"
+                                className="max-h-full max-w-[120px] object-contain"
+                              />
+                            </div>
+                            <div className="text-sm font-bold text-white leading-tight">
+                              {car.name}
+                            </div>
+                            <div className="text-[10px] font-mono text-white/45 mt-0.5 uppercase tracking-[0.12em]">
+                              {car.bodyType}
+                            </div>
+                          </th>
+                        );
+                      })}
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-white/[0.06] text-xs">
+                    <tr>
+                      <td className="sticky left-0 z-10 bg-[#0d121a] p-4 font-mono text-[10px] uppercase tracking-[0.14em] text-white/55">
+                        Starting Price
+                      </td>
+                      {HONDA_INDIA_LINEUP.map((car) => (
+                        <td key={car.id} className="p-4 font-mono font-semibold text-[#e4b04a]">
+                          {car.startingPrice}
+                        </td>
+                      ))}
+                    </tr>
+                    <tr>
+                      <td className="sticky left-0 z-10 bg-[#0d121a] p-4 font-mono text-[10px] uppercase tracking-[0.14em] text-white/55">
+                        Powertrain
+                      </td>
+                      {HONDA_INDIA_LINEUP.map((car) => (
+                        <td key={car.id} className="p-4 text-white/80">
+                          {car.fuelTypes.join(" / ")}
+                        </td>
+                      ))}
+                    </tr>
+                    <tr>
+                      <td className="sticky left-0 z-10 bg-[#0d121a] p-4 font-mono text-[10px] uppercase tracking-[0.14em] text-white/55">
+                        Engine / Motor
+                      </td>
+                      {HONDA_INDIA_LINEUP.map((car) => (
+                        <td key={car.id} className="p-4 text-white/70 leading-relaxed">
                           {car.engineSummary}
-                        </p>
-                        <p className="text-xs text-emerald-400 font-medium mt-1">
+                        </td>
+                      ))}
+                    </tr>
+                    <tr>
+                      <td className="sticky left-0 z-10 bg-[#0d121a] p-4 font-mono text-[10px] uppercase tracking-[0.14em] text-white/55">
+                        Transmission
+                      </td>
+                      {HONDA_INDIA_LINEUP.map((car) => (
+                        <td key={car.id} className="p-4 text-white/70 leading-relaxed">
+                          {car.transmissionSummary}
+                        </td>
+                      ))}
+                    </tr>
+                    <tr>
+                      <td className="sticky left-0 z-10 bg-[#0d121a] p-4 font-mono text-[10px] uppercase tracking-[0.14em] text-white/55">
+                        Claimed Figure
+                      </td>
+                      {HONDA_INDIA_LINEUP.map((car) => (
+                        <td key={car.id} className="p-4 text-emerald-400 font-medium leading-relaxed">
                           {car.mileageOrRange}
-                        </p>
-                      </div>
-
-                      <div className="mt-4 pt-3 border-t border-white/10 flex items-center justify-between gap-2">
-                        {bayIndex >= 0 ? (
-                          <button
-                            type="button"
-                            onClick={() => enterStudioWithIsolation(bayIndex, "threeQuarter")}
-                            className="inline-flex items-center gap-1.5 text-xs font-semibold text-white hover:text-[#e4b04a] transition-colors cursor-pointer"
-                          >
-                            <RotateCw className="w-3.5 h-3.5" />
-                            <span>Open 360° Studio</span>
-                          </button>
-                        ) : (
-                          <a
-                            href={car.virtualShowroomUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="inline-flex items-center gap-1.5 text-xs font-semibold text-white/80 hover:text-[#e4b04a] transition-colors"
-                          >
-                            <span>Official VR</span>
-                            <ExternalLink className="w-3.5 h-3.5" />
-                          </a>
-                        )}
-
-                        <a
-                          href={car.officialUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="text-[11px] font-mono text-white/50 hover:text-white transition-colors"
-                        >
-                          Specs →
-                        </a>
-                      </div>
-                    </div>
-                  );
-                })}
+                        </td>
+                      ))}
+                    </tr>
+                    <tr>
+                      <td className="sticky left-0 z-10 bg-[#0d121a] p-4 font-mono text-[10px] uppercase tracking-[0.14em] text-white/55">
+                        Explore
+                      </td>
+                      {HONDA_INDIA_LINEUP.map((car) => {
+                        const bayIndex = PARCMOOR_BAYS.findIndex((b) => b.catalogId === car.id);
+                        return (
+                          <td key={car.id} className="p-4 align-top">
+                            <div className="flex flex-col items-start gap-1.5">
+                              {bayIndex >= 0 ? (
+                                <button
+                                  type="button"
+                                  onClick={() => enterStudioWithIsolation(bayIndex, "threeQuarter")}
+                                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-white hover:text-[#e4b04a] transition-colors cursor-pointer"
+                                >
+                                  <RotateCw className="w-3.5 h-3.5" />
+                                  <span>360° Studio</span>
+                                </button>
+                              ) : (
+                                <a
+                                  href={car.virtualShowroomUrl}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-white/80 hover:text-[#e4b04a] transition-colors"
+                                >
+                                  <span>Official VR</span>
+                                  <ExternalLink className="w-3.5 h-3.5" />
+                                </a>
+                              )}
+                              <a
+                                href={car.officialUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="text-[11px] font-mono text-white/50 hover:text-white transition-colors"
+                              >
+                                Full Specs →
+                              </a>
+                            </div>
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  </tbody>
+                </table>
               </div>
             </motion.div>
           )}
