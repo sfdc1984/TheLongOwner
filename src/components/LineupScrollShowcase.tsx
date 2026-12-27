@@ -14,9 +14,12 @@ import {
   Gauge,
   RotateCw,
   SlidersHorizontal,
+  Volume2,
+  VolumeX,
   Zap,
 } from "lucide-react";
 import type { HondaVehicleModel, VehicleColorOption } from "../data/hondaCatalogData";
+import { ShowroomScoreEngine, type ScoreSection } from "../utils/showroomScore";
 
 export interface ScrollBaySummary {
   id: string;
@@ -124,7 +127,10 @@ export function LineupScrollShowcase({
 
   const [spinFrame, setSpinFrame] = useState(0);
   const [spinProgress, setSpinProgress] = useState(0);
-  const [activeSectionId, setActiveSectionId] = useState("lineup-floor");
+  const [activeSectionId, setActiveSectionId] = useState<ScoreSection>("lineup-floor");
+  const [soundOn, setSoundOn] = useState(false);
+  const scoreRef = useRef<ShowroomScoreEngine | null>(null);
+  const lastQuadrantRef = useRef<number>(-1);
 
   // 2-car head-to-head comparator defaults: Elevate (bay 2) vs ZR-V (bay 3)
   const [compareLeftIdx, setCompareLeftIdx] = useState(2);
@@ -156,9 +162,43 @@ export function LineupScrollShowcase({
   const barScale = useTransform(compareScroll, [0.15, 0.9], [0, 1]);
 
   useEffect(() => {
+    const engine = new ShowroomScoreEngine();
+    scoreRef.current = engine;
+    return () => {
+      engine.dispose();
+      scoreRef.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    scoreRef.current?.setSection(activeSectionId);
+  }, [activeSectionId]);
+
+  const toggleSound = () => {
+    const engine = scoreRef.current;
+    if (!engine) return;
+    if (soundOn) {
+      engine.stop();
+      setSoundOn(false);
+    } else {
+      engine.setSection(activeSectionId);
+      engine.start();
+      setSoundOn(true);
+    }
+  };
+
+  useEffect(() => {
     const unsub = scrollYProgress.on("change", (v) => {
       const clamped = Math.max(0, Math.min(1, v));
       setSpinProgress(clamped);
+      scoreRef.current?.setScrollProgress(clamped);
+      const quad = Math.floor(clamped * 4);
+      if (quad !== lastQuadrantRef.current && quad >= 0 && quad < 4) {
+        if (lastQuadrantRef.current !== -1) {
+          scoreRef.current?.playChime(quad);
+        }
+        lastQuadrantRef.current = quad;
+      }
       if (!shouldReduceMotion) {
         setSpinFrame(Math.round(clamped * 35) % 36);
       }
@@ -191,7 +231,7 @@ export function LineupScrollShowcase({
           .filter((e) => e.isIntersecting)
           .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
         if (visible[0]?.target.id) {
-          setActiveSectionId(visible[0].target.id);
+          setActiveSectionId(visible[0].target.id as ScoreSection);
         }
       },
       { rootMargin: "-28% 0px -48% 0px", threshold: [0.1, 0.25, 0.5] }
@@ -253,6 +293,38 @@ export function LineupScrollShowcase({
 
   return (
     <>
+      {/* Floating Ambient Scroll-Score Toggle (always opt-in, stops cleanly on exit) */}
+      {!hideRail && (
+        <button
+          type="button"
+          onClick={toggleSound}
+          aria-pressed={soundOn}
+          aria-label={soundOn ? "Mute scroll-driven showroom music" : "Enable scroll-driven showroom music"}
+          className={`fixed bottom-5 left-5 z-40 inline-flex items-center gap-2 min-h-[42px] px-3.5 rounded-full border backdrop-blur-md text-[11px] font-mono uppercase tracking-[0.14em] transition-colors cursor-pointer shadow-lg ${
+            soundOn
+              ? "bg-[#e4b04a] border-[#e4b04a] text-[#07090d] font-bold"
+              : "bg-[#07090d]/82 border-white/15 text-white/80 hover:border-[#e4b04a]/60 hover:text-white"
+          }`}
+        >
+          {soundOn ? (
+            <>
+              <Volume2 className="w-3.5 h-3.5" />
+              <span className="inline-flex items-end gap-[2px] h-3" aria-hidden="true">
+                <span className="w-[2px] h-2 bg-[#07090d] rounded-full animate-pulse" />
+                <span className="w-[2px] h-3 bg-[#07090d] rounded-full animate-pulse [animation-delay:150ms]" />
+                <span className="w-[2px] h-1.5 bg-[#07090d] rounded-full animate-pulse [animation-delay:300ms]" />
+              </span>
+              <span>Score On</span>
+            </>
+          ) : (
+            <>
+              <VolumeX className="w-3.5 h-3.5 text-[#e4b04a]" />
+              <span>Scroll Music</span>
+            </>
+          )}
+        </button>
+      )}
+
       {/* Subtle Right-Edge Floating Scroll Progress Rail (xl+ screens) */}
       {!hideRail && (
       <nav
@@ -354,7 +426,10 @@ export function LineupScrollShowcase({
                   <button
                     key={bay.id}
                     type="button"
-                    onClick={() => onSelectBay(idx)}
+                    onClick={() => {
+                      onSelectBay(idx);
+                      scoreRef.current?.playChime(idx);
+                    }}
                     className={`min-h-[34px] px-3 rounded-full text-[11px] font-mono border transition-colors cursor-pointer ${
                       selected
                         ? "bg-[#e4b04a] border-[#e4b04a] text-[#07090d] font-bold"
@@ -414,7 +489,10 @@ export function LineupScrollShowcase({
                       <button
                         key={`${activeCar.id}-${col.name}`}
                         type="button"
-                        onClick={() => onSelectColor(activeCar.id, idx)}
+                        onClick={() => {
+                          onSelectColor(activeCar.id, idx);
+                          scoreRef.current?.playChime(idx + 2);
+                        }}
                         aria-label={`Switch ${activeCar.name} paint to ${col.name}`}
                         aria-pressed={chosen}
                         className={`w-5 h-5 rounded-full border transition-transform cursor-pointer ${
