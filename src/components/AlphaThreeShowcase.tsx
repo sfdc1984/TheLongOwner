@@ -2200,14 +2200,14 @@ export function AlphaThreeShowcase() {
                     }`}
                   >
                     <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                         <span className="text-[10px] font-mono font-bold text-[#b91c1c]">
                           {activeHotspot.num}
                         </span>
-                        <span className="font-bold text-xs sm:text-sm truncate">
+                        <span className="font-bold text-xs sm:text-sm">
                           {activeHotspot.label}
                         </span>
-                        <span className="text-[10px] font-mono opacity-65 hidden sm:inline">
+                        <span className="text-[10px] font-mono opacity-65 hidden sm:inline whitespace-nowrap">
                           • {activeHotspot.metric}
                         </span>
                       </div>
@@ -2215,7 +2215,7 @@ export function AlphaThreeShowcase() {
                         {activeHotspot.detail}
                       </p>
                     </div>
-                    <div className="flex items-center gap-1.5 shrink-0">
+                    <div className="flex flex-wrap items-center gap-1.5 shrink-0">
                     <button
                       type="button"
                       onClick={() => triggerHotspotFeature(activeHotspot.id)}
@@ -2237,6 +2237,20 @@ export function AlphaThreeShowcase() {
                           : "Turn Off Headlights"
                         : activeHotspot.cta}
                     </button>
+                    {activeHotspot.id === "optics" &&
+                      (frameIndex <= 4 || frameIndex >= 25 || isRearQuarterAngle) && (
+                        <button
+                          type="button"
+                          onClick={() => setStageCutaway("optics")}
+                          className={`min-h-[44px] px-3 py-1.5 rounded-full border text-[11px] font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e4b04a] ${
+                            isLightStage
+                              ? "border-black/15 text-[#14161b] hover:bg-black/5"
+                              : "border-white/20 text-white hover:bg-white/10"
+                          }`}
+                        >
+                          Close-Up
+                        </button>
+                      )}
                       <button
                         type="button"
                         onClick={() => setActiveHotspotId(null)}
@@ -2322,39 +2336,6 @@ export function AlphaThreeShowcase() {
                       : "Rotating to rear hatch · 548 L → 1,220 L"}
                   </motion.div>
                 )}
-
-                {stageCutaway === "none" &&
-                  !lfpXrayOpen &&
-                  activeMotionFeature === "none" &&
-                  lightsOn && (
-                    <motion.div
-                      key="lights-bar"
-                      initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: 6 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: 4 }}
-                      onPointerDown={(e) => e.stopPropagation()}
-                      className={`relative z-30 mt-2 rounded-full border px-4 py-1.5 flex flex-wrap items-center justify-center gap-3 text-xs ${
-                        isLightStage
-                          ? "bg-white/95 border-amber-500/40 text-[#14161b] shadow-xs"
-                          : "bg-[#1a1508]/90 border-amber-400/40 text-white"
-                      }`}
-                    >
-                      <span className="font-mono text-[11px]">
-                        {isRearQuarterAngle
-                          ? "Crimson LED Tail Halo Active"
-                          : "U-Pixel DRLs + Illuminated H Emblem Active"}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => setStageCutaway("optics")}
-                        className="min-h-[44px] px-3.5 py-1.5 rounded-full bg-amber-400 text-[#14161b] font-bold hover:bg-amber-300 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e4b04a]"
-                      >
-                        {isRearQuarterAngle
-                          ? "Close-Up Tail Lamps →"
-                          : "Close-Up LED Optics →"}
-                      </button>
-                    </motion.div>
-                  )}
               </AnimatePresence>
 
               {stageCutaway === "none" && (
