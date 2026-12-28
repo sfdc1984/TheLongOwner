@@ -1230,7 +1230,6 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
                             !shouldReduceMotion &&
                             HEADLIGHT_SIGNATURES[car.id] && (() => {
                               const sig = HEADLIGHT_SIGNATURES[car.id];
-                              const tilt = sig.streakTiltDeg ?? 0;
                               return (
                                 <motion.div
                                   key={stageMode === "hero" ? `hl-hover-${bay.id}` : `hl-${bayFocusKey}`}
@@ -1240,43 +1239,119 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
                                   exit={{ opacity: 0, transition: { duration: 0.18 } }}
                                   className="pointer-events-none absolute inset-0 z-30 overflow-visible mix-blend-screen"
                                 >
-                                  {/* Primary Left & Right LED Headlamp Clusters (skip generic bars for ALPHA which uses its real multi-element visor optics below) */}
-                                  {car.id !== "honda-alpha" &&
-                                    [sig.lx, sig.rx].map((lampX, lampIdx) => (
-                                      <motion.div
-                                        key={lampIdx}
-                                        initial={{ opacity: 0, scale: 0.65 }}
-                                        animate={{
-                                          opacity: [0, 1, 0.35, 1, 0.88],
-                                          scale: [0.65, 1.14, 0.9, 1.2, 1.04],
-                                        }}
-                                        transition={{
-                                          duration: 0.56,
-                                          times: [0, 0.2, 0.35, 0.55, 1],
-                                          ease: "easeOut",
-                                        }}
-                                        style={{ left: `${lampX}%`, top: `${sig.y}%` }}
-                                        className="absolute -translate-x-1/2 -translate-y-1/2"
-                                      >
-                                        {/* Soft volumetric LED bloom */}
-                                        <span
-                                          className="block w-14 h-8 rounded-full"
-                                          style={{
-                                            background: `radial-gradient(ellipse 52% 48% at 50% 50%, rgba(255,255,255,0.96) 0%, ${sig.tint} 34%, rgba(228,176,74,0.12) 64%, transparent 80%)`,
-                                            filter: "blur(3px)",
-                                          }}
-                                        />
-                                        {/* Crisp optical DRL lens bar */}
-                                        <span
-                                          className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 block w-16 h-[2.5px] rounded-full"
-                                          style={{
-                                            transform: `rotate(${lampIdx === 0 ? tilt : -tilt}deg)`,
-                                            background: `linear-gradient(90deg, transparent 0%, ${sig.tint} 28%, #ffffff 50%, ${sig.tint} 72%, transparent 100%)`,
-                                            filter: "blur(0.5px)",
-                                          }}
-                                        />
-                                      </motion.div>
-                                    ))}
+                                  {/* Generic dots removed — each of the 5 Hondas now renders its exact real-world LED optical architecture! */}
+
+                                  {/* 01 · ALL NEW AMAZE: swept upper DRL brows + twin rectangular projectors + lower fog lamps */}
+                                  {car.id === "new-amaze" && (
+                                    <motion.svg
+                                      viewBox="0 0 100 100"
+                                      preserveAspectRatio="none"
+                                      initial={{ opacity: 0 }}
+                                      animate={{ opacity: [0, 1, 0.42, 1, 0.9] }}
+                                      transition={{ duration: 0.54, times: [0, 0.2, 0.35, 0.55, 1], ease: "easeOut" }}
+                                      style={{
+                                        filter:
+                                          "drop-shadow(0 0 3px #ffffff) drop-shadow(0 0 8px rgba(220,240,255,0.92))",
+                                      }}
+                                      className="absolute inset-0 w-full h-full overflow-visible"
+                                    >
+                                      {/* Swept upper DRL eyebrows */}
+                                      <path d="M12.5 53.5 L16 56.4 L28 57.5" fill="none" stroke="#fff" strokeWidth="1.35" strokeLinecap="round" strokeLinejoin="round" />
+                                      <path d="M84.5 53.5 L81 56.4 L69 57.5" fill="none" stroke="#fff" strokeWidth="1.35" strokeLinecap="round" strokeLinejoin="round" />
+                                      {/* Twin inner LED projector pods */}
+                                      <rect x="14.2" y="57.8" width="4.2" height="2.4" rx="0.6" fill="#fff" />
+                                      <rect x="19.6" y="58.2" width="4.2" height="2.3" rx="0.6" fill="#fff" />
+                                      <rect x="73.2" y="58.2" width="4.2" height="2.3" rx="0.6" fill="#fff" />
+                                      <rect x="78.6" y="57.8" width="4.2" height="2.4" rx="0.6" fill="#fff" />
+                                      {/* Lower bumper LED projector fog lamps */}
+                                      <circle cx="15.2" cy="79.5" r="1.5" fill="#fff" />
+                                      <circle cx="82.4" cy="79.5" r="1.5" fill="#fff" />
+                                    </motion.svg>
+                                  )}
+
+                                  {/* 02 · NEW CITY e:HEV: segmented full-width center grille bar + swept outer DRL blades + outer projectors */}
+                                  {car.id === "new-city" && (
+                                    <motion.svg
+                                      viewBox="0 0 100 100"
+                                      preserveAspectRatio="none"
+                                      initial={{ opacity: 0 }}
+                                      animate={{ opacity: [0, 1, 0.45, 1, 0.92] }}
+                                      transition={{ duration: 0.56, times: [0, 0.2, 0.35, 0.55, 1], ease: "easeOut" }}
+                                      style={{
+                                        filter:
+                                          "drop-shadow(0 0 3px #ffffff) drop-shadow(0 0 9px rgba(215,240,255,0.95))",
+                                      }}
+                                      className="absolute inset-0 w-full h-full overflow-visible"
+                                    >
+                                      {/* Center full-width grille LED bar (below H-mark, crisp gaps before outer lamps) */}
+                                      <line x1="32.2" y1="66.2" x2="64.5" y2="66.2" stroke="#fff" strokeWidth="1.55" strokeLinecap="round" />
+                                      {/* Swept upward outer DRL blades */}
+                                      <path d="M11.6 60.4 L17.5 63.4 L28.2 65.2" fill="none" stroke="#fff" strokeWidth="1.45" strokeLinecap="round" strokeLinejoin="round" />
+                                      <path d="M84.4 60.4 L78.5 63.4 L67.8 65.2" fill="none" stroke="#fff" strokeWidth="1.45" strokeLinecap="round" strokeLinejoin="round" />
+                                      {/* Outer LED projector pods */}
+                                      <ellipse cx="15.8" cy="62.7" rx="2.8" ry="1.8" fill="#fff" />
+                                      <ellipse cx="80.2" cy="62.7" rx="2.8" ry="1.8" fill="#fff" />
+                                    </motion.svg>
+                                  )}
+
+                                  {/* 03 · NEW ELEVATE: signature 3-segment grille LED bar + swept wing DRLs + twin projectors + vertical fog lamps */}
+                                  {car.id === "new-elevate" && (
+                                    <motion.svg
+                                      viewBox="0 0 100 100"
+                                      preserveAspectRatio="none"
+                                      initial={{ opacity: 0 }}
+                                      animate={{ opacity: [0, 1, 0.42, 1, 0.92] }}
+                                      transition={{ duration: 0.56, times: [0, 0.2, 0.35, 0.55, 1], ease: "easeOut" }}
+                                      style={{
+                                        filter:
+                                          "drop-shadow(0 0 3px #ffffff) drop-shadow(0 0 9px rgba(230,245,255,0.95))",
+                                      }}
+                                      className="absolute inset-0 w-full h-full overflow-visible"
+                                    >
+                                      {/* 3 distinct horizontal grille LED bar segments under hood lip */}
+                                      <line x1="28.2" y1="46.8" x2="39.0" y2="46.8" stroke="#fff" strokeWidth="1.45" strokeLinecap="round" />
+                                      <line x1="41.2" y1="46.8" x2="52.6" y2="46.8" stroke="#fff" strokeWidth="1.45" strokeLinecap="round" />
+                                      <line x1="54.8" y1="46.8" x2="65.2" y2="46.8" stroke="#fff" strokeWidth="1.45" strokeLinecap="round" />
+                                      {/* Left & Right swept upper DRL brows */}
+                                      <path d="M8.8 44.6 L13.2 46.2 L24.6 47.0" fill="none" stroke="#fff" strokeWidth="1.45" strokeLinecap="round" strokeLinejoin="round" />
+                                      <path d="M85.2 44.6 L80.8 46.2 L69.4 47.0" fill="none" stroke="#fff" strokeWidth="1.45" strokeLinecap="round" strokeLinejoin="round" />
+                                      {/* Twin rectangular LED projector pods inside each headlamp */}
+                                      <rect x="10.2" y="47.2" width="4.4" height="2.4" rx="0.5" fill="#fff" />
+                                      <rect x="15.8" y="47.6" width="4.4" height="2.3" rx="0.5" fill="#fff" />
+                                      <rect x="73.6" y="47.6" width="4.4" height="2.3" rx="0.5" fill="#fff" />
+                                      <rect x="79.2" y="47.2" width="4.4" height="2.4" rx="0.5" fill="#fff" />
+                                      {/* Signature vertical bumper LED projector fog lamps */}
+                                      <rect x="14.9" y="71.2" width="3.2" height="4.8" rx="0.9" fill="#fff" />
+                                      <rect x="75.9" y="71.2" width="3.2" height="4.8" rx="0.9" fill="#fff" />
+                                    </motion.svg>
+                                  )}
+
+                                  {/* 04 · ALL NEW ZR-V e:HEV: signature bottom L-cradle DRLs + triple inline jewel LED projectors */}
+                                  {car.id === "all-new-zrv" && (
+                                    <motion.svg
+                                      viewBox="0 0 100 100"
+                                      preserveAspectRatio="none"
+                                      initial={{ opacity: 0 }}
+                                      animate={{ opacity: [0, 1, 0.44, 1, 0.92] }}
+                                      transition={{ duration: 0.56, times: [0, 0.2, 0.35, 0.55, 1], ease: "easeOut" }}
+                                      style={{
+                                        filter:
+                                          "drop-shadow(0 0 3px #ffffff) drop-shadow(0 0 9px rgba(196,230,255,0.95))",
+                                      }}
+                                      className="absolute inset-0 w-full h-full overflow-visible"
+                                    >
+                                      {/* Signature bottom-edge swept L-cradle DRLs */}
+                                      <path d="M8.5 50.2 L14.5 53.2 L29.0 52.3" fill="none" stroke="#fff" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+                                      <path d="M91.5 50.2 L85.5 53.2 L71.0 52.3" fill="none" stroke="#fff" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+                                      {/* Triple inline jewel LED projectors tucked directly above each cradle */}
+                                      <rect x="10.8" y="47.2" width="3.8" height="3.2" rx="0.6" fill="#fff" />
+                                      <rect x="16.0" y="47.9" width="3.8" height="3.0" rx="0.6" fill="#fff" />
+                                      <rect x="21.2" y="48.5" width="3.6" height="2.8" rx="0.6" fill="#fff" />
+                                      <rect x="75.2" y="48.5" width="3.6" height="2.8" rx="0.6" fill="#fff" />
+                                      <rect x="80.2" y="47.9" width="3.8" height="3.0" rx="0.6" fill="#fff" />
+                                      <rect x="85.4" y="47.2" width="3.8" height="3.2" rx="0.6" fill="#fff" />
+                                    </motion.svg>
+                                  )}
 
                                   {/* Honda ALPHA Real-World Optics: full-width upper visor hairline bar + split [ / ] corner blocks + dual stacked inner LED projectors */}
                                   {car.id === "honda-alpha" && (
@@ -1371,43 +1446,6 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
                                       })}
                                     </>
                                   )}
-
-                                  {/* City Full-Width Connected LED Lightbar / 9-LED Inline Array */}
-                                  {sig.lightbar && (
-                                    <motion.div
-                                      initial={{ opacity: 0, scaleX: 0.4 }}
-                                      animate={{ opacity: [0, 0.95, 0.55, 1, 0.85], scaleX: 1 }}
-                                      transition={{ duration: 0.52, ease: "easeOut" }}
-                                      style={{
-                                        left: `${sig.lightbar.leftPct}%`,
-                                        right: `${sig.lightbar.rightPct}%`,
-                                        top: `${sig.lightbar.y}%`,
-                                        boxShadow: `0 0 10px ${sig.tint}, 0 0 22px rgba(255,255,255,0.65)`,
-                                      }}
-                                      className="absolute -translate-y-1/2 h-[2px] rounded-full bg-white/95"
-                                    />
-                                  )}
-
-                                  {/* Amaze & Elevate Lower Bumper LED Projector Fog Lamps */}
-                                  {sig.fog && (() => {
-                                    const fog = sig.fog;
-                                    return [fog.lx, fog.rx].map((fx, fIdx) => (
-                                      <motion.span
-                                        key={`fog-${fIdx}`}
-                                        initial={{ opacity: 0, scale: 0.5 }}
-                                        animate={{ opacity: [0, 0.95, 0.72], scale: 1 }}
-                                        transition={{ duration: 0.45, delay: 0.08, ease: "easeOut" }}
-                                        style={{
-                                          left: `${fx}%`,
-                                          top: `${fog.y}%`,
-                                          background:
-                                            "radial-gradient(circle, rgba(255,255,255,0.95) 0%, rgba(232,244,255,0.55) 40%, transparent 78%)",
-                                          filter: "blur(1.5px)",
-                                        }}
-                                        className="absolute -translate-x-1/2 -translate-y-1/2 w-5 h-6 rounded-full"
-                                      />
-                                    ));
-                                  })()}
 
                                   {/* Honda ALPHA Official Illuminated H-Mark on Front Grille */}
                                   {sig.illuminatedH && (
