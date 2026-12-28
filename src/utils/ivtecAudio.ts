@@ -8,7 +8,7 @@
 let activeStopper: (() => void) | null = null;
 let sharedWaveShaperCurve: Float32Array<ArrayBuffer> | null = null;
 
-function getWarmDriveCurve(): Float32Array<ArrayBuffer> {
+export function getWarmDriveCurve(): Float32Array<ArrayBuffer> {
   if (sharedWaveShaperCurve) return sharedWaveShaperCurve;
   const n = 512;
   const buf = new ArrayBuffer(n * Float32Array.BYTES_PER_ELEMENT);
@@ -22,7 +22,7 @@ function getWarmDriveCurve(): Float32Array<ArrayBuffer> {
   return curve;
 }
 
-function createNoiseBuffer(ctx: AudioContext, durationSec: number): AudioBuffer {
+export function createNoiseBuffer(ctx: AudioContext, durationSec: number): AudioBuffer {
   const length = Math.max(1, Math.floor(ctx.sampleRate * durationSec));
   const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
   const data = buffer.getChannelData(0);

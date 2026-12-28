@@ -206,6 +206,16 @@ export function LineupScrollShowcase({
     return () => unsub();
   }, [scrollYProgress, shouldReduceMotion]);
 
+  // Smoothly rev the i-VTEC engine when scrolling anywhere across the Lineup page
+  useEffect(() => {
+    if (!soundOn) return;
+    const handleScroll = () => {
+      scoreRef.current?.onPageScroll(window.scrollY);
+    };
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, [soundOn]);
+
   // Preload 36 frames of the currently selected turntable model for buttery scroll scrubbing
   useEffect(() => {
     if (shouldReduceMotion) return;
@@ -299,7 +309,7 @@ export function LineupScrollShowcase({
           type="button"
           onClick={toggleSound}
           aria-pressed={soundOn}
-          aria-label={soundOn ? "Mute scroll-driven showroom music" : "Enable scroll-driven showroom music"}
+          aria-label={soundOn ? "Mute scroll-driven 1.5L i-VTEC engine sound" : "Enable scroll-driven 1.5L i-VTEC engine sound"}
           className={`fixed bottom-5 left-5 z-40 inline-flex items-center gap-2 min-h-[42px] px-3.5 rounded-full border backdrop-blur-md text-[11px] font-mono uppercase tracking-[0.14em] transition-colors cursor-pointer shadow-lg ${
             soundOn
               ? "bg-[#e4b04a] border-[#e4b04a] text-[#07090d] font-bold"
@@ -314,12 +324,12 @@ export function LineupScrollShowcase({
                 <span className="w-[2px] h-3 bg-[#07090d] rounded-full animate-pulse [animation-delay:150ms]" />
                 <span className="w-[2px] h-1.5 bg-[#07090d] rounded-full animate-pulse [animation-delay:300ms]" />
               </span>
-              <span>Score On</span>
+              <span>i-VTEC On</span>
             </>
           ) : (
             <>
               <VolumeX className="w-3.5 h-3.5 text-[#e4b04a]" />
-              <span>Scroll Music</span>
+              <span>i-VTEC Sound</span>
             </>
           )}
         </button>
@@ -376,37 +386,15 @@ export function LineupScrollShowcase({
             shouldReduceMotion ? "" : "sticky top-16 h-[calc(100vh-4rem)]"
           } w-full flex flex-col justify-between overflow-hidden bg-[#07090d]`}
         >
-          {/* Parcmoor Slate-Navy Back Wall + Perspective Hex LED Ceiling Canopy */}
+          {/* Clean Slate-Navy Studio Back Wall (no ceiling hexes crowding the turntable labels & selector pills) */}
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0"
             style={{
               background:
-                "radial-gradient(ellipse 72% 52% at 50% 8%, rgba(205,222,255,0.18) 0%, rgba(22,42,76,0.78) 40%, rgba(9,15,28,0.96) 72%, #04070e 100%)",
+                "radial-gradient(ellipse 72% 52% at 50% 8%, rgba(205,222,255,0.16) 0%, rgba(22,42,76,0.74) 40%, rgba(9,15,28,0.96) 72%, #04070e 100%)",
             }}
           />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-[-24%] top-[-6px] h-[142px] overflow-hidden"
-            style={{
-              transform: "perspective(360px) rotateX(-64deg)",
-              transformOrigin: "center top",
-              maskImage:
-                "linear-gradient(to bottom, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.55) 58%, transparent 100%)",
-              WebkitMaskImage:
-                "linear-gradient(to bottom, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.55) 58%, transparent 100%)",
-            }}
-          >
-            <div
-              className="w-full h-full"
-              style={{
-                backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='110.85'%3E%3Cpath d='M32 0l32 18.47v36.95L32 73.9 0 55.42V18.47zM32 73.9v36.95M0 55.42L-32 73.9M64 55.42l32 18.47' fill='none' stroke='%23ffffff' stroke-opacity='.9' stroke-width='4'/%3E%3C/svg%3E")`,
-                backgroundSize: "132px 228px",
-                backgroundPosition: "center top",
-                filter: "drop-shadow(0 0 8px rgba(235,244,255,0.75))",
-              }}
-            />
-          </div>
           {/* Top bar: Chapter label + Bay 01–05 selector pills */}
           <div className="relative z-20 max-w-7xl w-full mx-auto px-4 sm:px-6 pt-5 sm:pt-7 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>

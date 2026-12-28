@@ -1,5 +1,12 @@
 import { useState, useMemo, useEffect, useRef, useCallback } from "react";
-import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
+import {
+  motion,
+  AnimatePresence,
+  useReducedMotion,
+  useMotionValue,
+  useSpring,
+  useTransform,
+} from "framer-motion";
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -230,6 +237,38 @@ interface LineupPageProps {
   onJumpToElevateJournal: () => void;
 }
 
+interface BayTurnSpec {
+  frame: number;
+  cx: number;
+  bot: number;
+}
+
+const BAY_TURN_KEYFRAMES: Record<
+  string,
+  { mid: BayTurnSpec; threeQuarter: BayTurnSpec }
+> = {
+  "new-amaze": {
+    mid: { frame: 6, cx: 48.3, bot: 16.5 },
+    threeQuarter: { frame: 9, cx: 49.3, bot: 17.0 },
+  },
+  "new-city": {
+    mid: { frame: 34, cx: 46.1, bot: 12.3 },
+    threeQuarter: { frame: 0, cx: 46.6, bot: 14.3 },
+  },
+  "new-elevate": {
+    mid: { frame: 34, cx: 48.2, bot: 13.1 },
+    threeQuarter: { frame: 0, cx: 49.0, bot: 13.6 },
+  },
+  "all-new-zrv": {
+    mid: { frame: 34, cx: 46.0, bot: 10.1 },
+    threeQuarter: { frame: 0, cx: 46.3, bot: 13.1 },
+  },
+  "honda-alpha": {
+    mid: { frame: 35, cx: 46.4, bot: 2.5 },
+    threeQuarter: { frame: 0, cx: 46.6, bot: 3.0 },
+  },
+};
+
 export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPageProps) {
   const shouldReduceMotion = Boolean(useReducedMotion());
 
@@ -237,6 +276,9 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
   const [activeBayIdx, setActiveBayIdx] = useState<number>(2); // Center bay: Honda Elevate (03)
   const [hoveredBayIdx, setHoveredBayIdx] = useState<number | null>(null);
   const [showCompareMatrix, setShowCompareMatrix] = useState<boolean>(true);
+  // Parcmoor choreography inside zoomed bay: 0 = front (with neighbors), 1 = mid-turn (ghosting), 2 = isolated 3/4 spotlight
+  const [bayTurnPhase, setBayTurnPhase] = useState<0 | 1 | 2>(0);
+  const [bayFocusKey, setBayFocusKey] = useState<number>(0);
 
   const [selectedColorByCar, setSelectedColorByCar] = useState<Record<string, number>>(() => ({
     "new-amaze": 0, // Lunar Silver Metallic
@@ -252,7 +294,27 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
   );
 
   const isolateTimerRef = useRef<number | null>(null);
+  const bayTurnTimersRef = useRef<number[]>([]);
   const baySwipeStartRef = useRef<number | null>(null);
+
+  // Continuous pointer-driven parallax (zero React re-renders per frame!)
+  const pointerRawX = useMotionValue(0);
+  const pointerRawY = useMotionValue(0);
+  const pointerX = useSpring(pointerRawX, { stiffness: 110, damping: 24, mass: 0.5 });
+  const pointerY = useSpring(pointerRawY, { stiffness: 110, damping: 24, mass: 0.5 });
+  const canopyParallaxX = useTransform(pointerX, [-1, 1], [-18, 18]);
+  const canopyParallaxY = useTransform(pointerY, [-1, 1], [-6, 6]);
+  const signParallaxX = useTransform(pointerX, [-1, 1], [-10, 10]);
+  const signParallaxY = useTransform(pointerY, [-1, 1], [-4, 4]);
+  const floorRowParallaxX = useTransform(pointerX, [-1, 1], [10, -10]);
+  const floorRowParallaxY = useTransform(pointerY, [-1, 1], [3, -3]);
+
+  const clearBayTurnTimers = useCallback(() => {
+    for (const id of bayTurnTimersRef.current) {
+      window.clearTimeout(id);
+    }
+    bayTurnTimersRef.current = [];
+  }, []);
 
   const activeBay = PARCMOOR_BAYS[activeBayIdx] ?? PARCMOOR_BAYS[2];
   const activeCatalog = useMemo(
@@ -271,8 +333,49 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
       if (isolateTimerRef.current !== null) {
         window.clearTimeout(isolateTimerRef.current);
       }
+      clearBayTurnTimers();
     };
-  }, []);
+  }, [clearBayTurnTimers]);
+
+  // Preload mid + 3/4 turn frames for all 5 showroom models so bay focus turns smoothly with zero flash
+  useEffect(() => {
+    const imgs: HTMLImageElement[] = [];
+    for (const bay of PARCMOOR_BAYS) {
+      const car = HONDA_INDIA_LINEUP.find((v) => v.id === bay.catalogId);
+      const kf = BAY_TURN_KEYFRAMES[bay.catalogId];
+      if (!car || !kf) continue;
+      const colorIdx = selectedColorByCar[car.id] ?? bay.defaultColorIdx;
+      for (const frame of [kf.mid.frame, kf.threeQuarter.frame]) {
+        const url = getModelFrameUrl(car.id, colorIdx, frame);
+        if (!url) continue;
+        const img = new Image();
+        img.decoding = "async";
+        img.src = url;
+        imgs.push(img);
+      }
+    }
+    return () => {
+      imgs.length = 0;
+    };
+  }, [selectedColorByCar]);
+
+  // Exact Parcmoor video rhythm: zoom/pan in with neighbors visible → ghost-blur neighbors → turn active car to 3/4!
+  useEffect(() => {
+    clearBayTurnTimers();
+    if (stageMode !== "bay") {
+      if (stageMode === "hero") setBayTurnPhase(0);
+      return;
+    }
+    if (shouldReduceMotion) {
+      setBayTurnPhase(2);
+      return;
+    }
+    setBayTurnPhase(0);
+    const t1 = window.setTimeout(() => setBayTurnPhase(1), 620);
+    const t2 = window.setTimeout(() => setBayTurnPhase(2), 770);
+    bayTurnTimersRef.current = [t1, t2];
+    return clearBayTurnTimers;
+  }, [stageMode, activeBayIdx, bayFocusKey, shouldReduceMotion, clearBayTurnTimers]);
 
   const openBayFocus = useCallback((idx: number) => {
     if (isolateTimerRef.current !== null) {
@@ -280,15 +383,19 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
       isolateTimerRef.current = null;
     }
     setActiveBayIdx(idx);
+    setBayFocusKey((k) => k + 1);
     setStageMode("bay");
   }, []);
 
   const stepBay = useCallback((delta: number) => {
+    setBayTurnPhase(0);
     setActiveBayIdx((prev) => (prev + delta + PARCMOOR_BAYS.length) % PARCMOOR_BAYS.length);
+    setBayFocusKey((k) => k + 1);
   }, []);
 
   const enterStudioWithIsolation = useCallback(
     (bayIdx: number, _preset: StudioPresetKey = "threeQuarter") => {
+      clearBayTurnTimers();
       setActiveBayIdx(bayIdx);
 
       if (isolateTimerRef.current !== null) {
@@ -300,22 +407,29 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
         return;
       }
 
+      setBayTurnPhase(2);
       setStageMode("isolating");
       isolateTimerRef.current = window.setTimeout(() => {
         setStageMode("studio");
         isolateTimerRef.current = null;
-      }, 460);
+      }, 520);
     },
-    [shouldReduceMotion]
+    [shouldReduceMotion, clearBayTurnTimers]
   );
 
-  const exitStudioToFloor = useCallback((targetMode: "bay" | "hero" = "hero") => {
-    if (isolateTimerRef.current !== null) {
-      window.clearTimeout(isolateTimerRef.current);
-      isolateTimerRef.current = null;
-    }
-    setStageMode(targetMode);
-  }, []);
+  const exitStudioToFloor = useCallback(
+    (targetMode: "bay" | "hero" = "hero") => {
+      if (isolateTimerRef.current !== null) {
+        window.clearTimeout(isolateTimerRef.current);
+        isolateTimerRef.current = null;
+      }
+      clearBayTurnTimers();
+      if (targetMode === "hero") setBayTurnPhase(0);
+      else setBayFocusKey((k) => k + 1);
+      setStageMode(targetMode);
+    },
+    [clearBayTurnTimers]
+  );
 
   // Keyboard navigation: Left/Right pans across the 5 showroom bays, Esc steps back (studio handles its own keys)
   useEffect(() => {
@@ -372,6 +486,22 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
     baySwipeStartRef.current = clientX;
   };
 
+  const handleStagePointerMove = (e: React.PointerEvent<HTMLElement>) => {
+    if (shouldReduceMotion) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    const ny = ((e.clientY - rect.top) / rect.height) * 2 - 1;
+    pointerRawX.set(nx);
+    pointerRawY.set(ny);
+  };
+
+  const handleStagePointerLeave = () => {
+    pointerRawX.set(0);
+    pointerRawY.set(0);
+    setHoveredBayIdx(null);
+  };
+
   const handleBayPointerUp = (clientX: number) => {
     if (stageMode !== "bay" || baySwipeStartRef.current === null) return;
     const dx = clientX - baySwipeStartRef.current;
@@ -384,8 +514,29 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
   // Camera zoom & pan transform applied directly to the 5-bay showroom floor strip.
   // Framer Motion emits `translateX(...) scale(...)`, so translateX must be scaled by cameraScale to center each bay exactly!
   const isZoomed = stageMode === "bay" || stageMode === "isolating";
-  const cameraScale = isZoomed ? (isDesktop ? 2.02 : 2.32) : 1;
+  const isBaySpotlight = stageMode === "isolating" || (stageMode === "bay" && bayTurnPhase >= 1);
+  const cameraScale =
+    stageMode === "isolating"
+      ? isDesktop
+        ? 2.18
+        : 2.42
+      : stageMode === "bay"
+      ? isDesktop
+        ? 2.02
+        : 2.32
+      : 1;
   const cameraTranslateXPct = isZoomed ? (2 - activeBayIdx) * 20 * cameraScale : 0;
+  const envParallaxX = isZoomed ? `${(2 - activeBayIdx) * 4}%` : "0%";
+  const hudBayIdx =
+    stageMode === "bay"
+      ? activeBayIdx
+      : stageMode === "hero" && hoveredBayIdx !== null
+      ? hoveredBayIdx
+      : null;
+  const hudBay = hudBayIdx !== null ? PARCMOOR_BAYS[hudBayIdx] : null;
+  const hudCatalog = hudBay
+    ? HONDA_INDIA_LINEUP.find((v) => v.id === hudBay.catalogId) ?? null
+    : null;
 
   return (
     <div className="min-h-screen bg-[#07090d] text-[#eef2f7] pt-16">
@@ -397,6 +548,8 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
         aria-label="Parcmoor Honda India Showroom Floor"
         onPointerDown={(e) => handleBayPointerDown(e.clientX)}
         onPointerUp={(e) => handleBayPointerUp(e.clientX)}
+        onPointerMove={handleStagePointerMove}
+        onPointerLeave={handleStagePointerLeave}
         className="relative w-full min-h-[calc(100vh-4rem)] bg-[#07090d] overflow-hidden select-none flex flex-col justify-between"
       >
         {/* Parcmoor Deep Slate-Navy Studio Back Wall + Overhead Ceiling Light Wash */}
@@ -408,37 +561,57 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
               "radial-gradient(ellipse 76% 52% at 50% 6%, rgba(205,222,255,0.22) 0%, rgba(25,46,82,0.82) 38%, rgba(11,19,36,0.96) 68%, #04070e 100%)",
           }}
         />
-        {/* Parcmoor Signature 3D Perspective Hexagonal LED Ceiling Canopy */}
-        <div
+        {/* True 3D Overhead Hexagonal Showroom Ceiling (separated parallax wrapper so Framer Motion never overrides rotateX perspective!) */}
+        <motion.div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-[-26%] top-[-8px] h-[168px] sm:h-[192px] overflow-hidden z-[2]"
-          style={{
-            transform: "perspective(360px) rotateX(-64deg)",
-            transformOrigin: "center top",
-            maskImage:
-              "linear-gradient(to bottom, rgba(0,0,0,1) 0%, rgba(0,0,0,0.92) 55%, rgba(0,0,0,0.28) 82%, transparent 100%)",
-            WebkitMaskImage:
-              "linear-gradient(to bottom, rgba(0,0,0,1) 0%, rgba(0,0,0,0.92) 55%, rgba(0,0,0,0.28) 82%, transparent 100%)",
-          }}
+          style={
+            shouldReduceMotion
+              ? undefined
+              : { x: canopyParallaxX, y: canopyParallaxY }
+          }
+          className="pointer-events-none absolute inset-0 z-[2] overflow-hidden"
         >
-          <div
-            className="w-full h-full"
-            style={{
-              backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='110.85'%3E%3Cpath d='M32 0l32 18.47v36.95L32 73.9 0 55.42V18.47zM32 73.9v36.95M0 55.42L-32 73.9M64 55.42l32 18.47' fill='none' stroke='%23ffffff' stroke-opacity='.96' stroke-width='4.2'/%3E%3C/svg%3E")`,
-              backgroundSize: "136px 236px",
-              backgroundPosition: "center top",
-              filter:
-                "drop-shadow(0 0 6px rgba(255,255,255,0.9)) drop-shadow(0 0 18px rgba(210,228,255,0.65))",
+          <motion.div
+            animate={{
+              x: envParallaxX,
+              y: isZoomed ? -42 : 0,
+              opacity: isZoomed ? 0.34 : 1,
             }}
-          />
-        </div>
+            transition={{ duration: shouldReduceMotion ? 0.01 : 0.72, ease: [0.22, 1, 0.36, 1] }}
+            className="absolute inset-0"
+          >
+            {/* Rolled back to original compact 3D ceiling canopy with subtle warm gold spill (inside separate parallax wrapper so rotateX stays true) */}
+            <div
+              className="absolute inset-x-[-26%] top-[-8px] h-[168px] sm:h-[192px] overflow-hidden"
+              style={{
+                transform: "perspective(360px) rotateX(-64deg)",
+                transformOrigin: "center top",
+                maskImage:
+                  "linear-gradient(to bottom, rgba(0,0,0,1) 0%, rgba(0,0,0,0.92) 55%, rgba(0,0,0,0.28) 82%, transparent 100%)",
+                WebkitMaskImage:
+                  "linear-gradient(to bottom, rgba(0,0,0,1) 0%, rgba(0,0,0,0.92) 55%, rgba(0,0,0,0.28) 82%, transparent 100%)",
+              }}
+            >
+              <div
+                className="w-full h-full"
+                style={{
+                  backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='110.85'%3E%3Cpath d='M32 0l32 18.47v36.95L32 73.9 0 55.42V18.47zM32 73.9v36.95M0 55.42L-32 73.9M64 55.42l32 18.47' fill='none' stroke='%23fff8e8' stroke-opacity='.92' stroke-width='4.2' stroke-linejoin='round'/%3E%3C/svg%3E")`,
+                  backgroundSize: "136px 236px",
+                  backgroundPosition: "center top",
+                  filter:
+                    "drop-shadow(0 0 6px rgba(255,248,232,0.88)) drop-shadow(0 0 18px rgba(228,176,74,0.34))",
+                }}
+              />
+            </div>
+          </motion.div>
+        </motion.div>
         {/* Soft volumetric glow spilling straight downward off the hex LED canopy */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-0 top-0 h-[38%]"
           style={{
             background:
-              "linear-gradient(180deg, rgba(235,244,255,0.18) 0%, rgba(228,176,74,0.05) 36%, transparent 100%)",
+              "linear-gradient(180deg, rgba(235,244,255,0.16) 0%, rgba(228,176,74,0.08) 36%, transparent 100%)",
           }}
         />
 
@@ -468,7 +641,7 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
             <button
               type="button"
               onClick={onNavigateHome}
-              className="hidden sm:inline-flex items-center gap-1.5 min-h-[34px] px-3 rounded-full text-[11px] text-white/50 hover:text-white transition-colors cursor-pointer"
+              className="hidden sm:inline-flex items-center gap-1.5 min-h-[34px] px-3.5 rounded-full bg-black/65 border border-white/18 backdrop-blur-md text-[11px] font-medium text-white/90 hover:bg-white hover:text-[#07090d] transition-colors cursor-pointer"
             >
               <ArrowLeft className="w-3 h-3" />
               <span>Elevate Journal</span>
@@ -476,14 +649,15 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
           </div>
         </div>
 
-        {/* Hero Wordmark & Display Headline — Parcmoor-accurate typography & amber accent, in safe flex flow! */}
+        {/* Hero Wordmark & Display Headline — subtle pointer parallax & breathing presence */}
         <motion.div
           animate={{
             opacity: stageMode === "hero" ? 1 : 0,
             y: stageMode === "hero" ? 0 : -22,
           }}
           transition={{ duration: shouldReduceMotion ? 0.01 : 0.42, ease: [0.22, 1, 0.36, 1] }}
-          className={`relative z-10 w-full px-6 sm:px-10 pb-3 sm:pb-5 pointer-events-none ${
+          style={shouldReduceMotion ? undefined : { x: signParallaxX, y: signParallaxY }}
+          className={`relative z-10 w-full px-6 sm:px-10 pt-1 sm:pt-2 pb-3 sm:pb-5 pointer-events-none ${
             stageMode === "hero" ? "" : "opacity-0"
           }`}
         >
@@ -608,23 +782,41 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
           </div>
 
           {/* Desktop / Tablet Full-Bleed Continuous 5-Bay Parcmoor Camera Floor */}
-          <div className="hidden md:block relative w-full">
+          <motion.div
+            className="hidden md:block relative w-full"
+            style={
+              shouldReduceMotion || isZoomed
+                ? undefined
+                : { x: floorRowParallaxX, y: floorRowParallaxY }
+            }
+          >
             <motion.div
               animate={{
-                scale: cameraScale,
+                scale: shouldReduceMotion
+                  ? cameraScale
+                  : isZoomed
+                  ? cameraScale
+                  : [1, 1.012, 1],
                 x: `${cameraTranslateXPct}%`,
               }}
-              transition={{
-                duration: shouldReduceMotion ? 0.01 : 0.72,
-                ease: [0.22, 1, 0.36, 1],
-              }}
+              transition={
+                isZoomed || shouldReduceMotion
+                  ? {
+                      duration: shouldReduceMotion ? 0.01 : 0.72,
+                      ease: [0.22, 1, 0.36, 1],
+                    }
+                  : {
+                      scale: { duration: 10, repeat: Infinity, ease: "easeInOut" },
+                      x: { duration: 0.72, ease: [0.22, 1, 0.36, 1] },
+                    }
+              }
               style={{ transformOrigin: "50% 62%" }}
               className="relative w-full flex flex-col justify-end"
             >
-              {/* Parcmoor Glossy Pitch-Black Hexagonal Tile Floor — starts BEHIND the cars (exact wheel line horizon) and runs continuously to bottom! */}
+              {/* Parcmoor Glossy Pitch-Black Hexagonal Tile Floor — runs continuously from back wall horizon through tires to bottom! */}
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-x-[-45%] bottom-[-18%] h-[340px] lg:h-[378px] overflow-hidden z-0"
+                className="pointer-events-none absolute inset-x-[-45%] bottom-[-18%] h-[368px] lg:h-[410px] overflow-hidden z-0"
                 style={{
                   backgroundColor: "#020306",
                   transform: "perspective(520px) rotateX(62deg)",
@@ -653,12 +845,31 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
                       "radial-gradient(ellipse 68% 64% at 50% 62%, rgba(0,0,0,1) 0%, rgba(0,0,0,0.45) 58%, transparent 92%)",
                   }}
                 />
-                {/* Overhead sheen reflection pooled under the 5 bays */}
+                {/* Ambient diagonal specular light sweep gliding continuously across hex floor tiles */}
+                {!shouldReduceMotion && (
+                  <motion.div
+                    aria-hidden="true"
+                    initial={{ x: "-70%" }}
+                    animate={{ x: "160%" }}
+                    transition={{
+                      duration: 8.5,
+                      repeat: Infinity,
+                      repeatDelay: 2.2,
+                      ease: "easeInOut",
+                    }}
+                    className="absolute inset-y-0 w-[34%]"
+                    style={{
+                      background:
+                        "linear-gradient(105deg, transparent 0%, rgba(235,244,255,0.08) 42%, rgba(228,176,74,0.16) 52%, transparent 100%)",
+                    }}
+                  />
+                )}
+                {/* Dark recessed fade under parked tires toward back wall */}
                 <div
                   className="absolute inset-0"
                   style={{
                     background:
-                      "radial-gradient(ellipse 56% 52% at 50% 18%, rgba(220,234,255,0.12) 0%, transparent 72%)",
+                      "linear-gradient(180deg, rgba(2,3,6,0.78) 0%, rgba(2,3,6,0.28) 38%, rgba(2,3,6,0) 70%)",
                   }}
                 />
               </div>
@@ -690,67 +901,77 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
 
               {/* 5 Edge-to-Edge Aligned Head-On Bays */}
               <div className="relative z-10 w-full grid grid-cols-5 items-end">
-                {/* Unified Symmetrical Perspective White Stall Divider Overlay (all 6 bay lines share 1 true vanishing point!) */}
+                {/* Short Receding Stall Divider Lines — crisp bumper-height floor stripes BEHIND the cars */}
                 <svg
                   aria-hidden="true"
-                  viewBox="0 0 1000 140"
+                  viewBox="0 0 1000 60"
                   preserveAspectRatio="none"
-                  className="pointer-events-none absolute inset-x-0 bottom-0 h-[126px] lg:h-[148px] w-full z-30 overflow-visible"
+                  className="pointer-events-none absolute inset-x-0 bottom-[126px] lg:bottom-[148px] h-[clamp(38px,3.6vw,68px)] w-full z-10 overflow-visible"
                 >
-                  {/* Infinite horizontal white parking back line (never terminates when panning to Bay 01 / Bay 05!) */}
-                  <line
-                    x1="-1200"
-                    y1="1"
-                    x2="2200"
-                    y2="1"
-                    stroke={stageMode === "isolating" ? "rgba(255,255,255,0.22)" : "rgba(255,255,255,0.92)"}
-                    strokeWidth="2.2"
-                  />
-                  {/* Active bay bright top segment during isolation */}
-                  {stageMode === "isolating" && (
-                    <line
-                      x1={activeBayIdx * 200}
-                      y1="1"
-                      x2={(activeBayIdx + 1) * 200}
-                      y2="1"
-                      stroke="rgba(255,255,255,1)"
-                      strokeWidth="3"
-                    />
-                  )}
-                  {/* 6 Symmetrical flaring stall divider lines (outer left of Bay 01 through outer right of Bay 05) */}
-                  {[0, 200, 400, 600, 800, 1000].map((xTop, lineIdx) => {
-                    const xBot = 500 + (xTop - 500) * 1.42;
+                  <defs>
+                    <linearGradient id="bayLineFade" gradientUnits="userSpaceOnUse" x1="0" y1="59" x2="0" y2="4">
+                      <stop offset="0%" stopColor="white" stopOpacity="1" />
+                      <stop offset="78%" stopColor="white" stopOpacity="0.92" />
+                      <stop offset="100%" stopColor="white" stopOpacity="0" />
+                    </linearGradient>
+                  </defs>
+                  {/* 6 Short bumper-height stall divider lines converging cleanly toward the center vanishing point */}
+                  {[0, 200, 400, 600, 800, 1000].map((xFront, lineIdx) => {
+                    const xBack = 500 + (xFront - 500) * 0.88;
                     const touchesActive =
                       lineIdx === activeBayIdx || lineIdx === activeBayIdx + 1;
                     const touchesHovered =
                       hoveredBayIdx !== null &&
                       (lineIdx === hoveredBayIdx || lineIdx === hoveredBayIdx + 1);
-                    const strokeOpacity =
-                      stageMode === "isolating"
+                    const lineOpacity =
+                      isBaySpotlight
                         ? touchesActive
-                          ? 0.96
-                          : 0
+                          ? 0.98
+                          : 0.14
                         : stageMode === "bay"
                         ? touchesActive
                           ? 0.98
-                          : 0.42
+                          : 0.55
                         : touchesHovered
                         ? 1
-                        : 0.85;
+                        : 0.88;
                     return (
                       <line
-                        key={lineIdx}
-                        x1={xTop}
-                        y1="1"
-                        x2={xBot}
-                        y2="165"
-                        stroke={`rgba(255,255,255,${strokeOpacity})`}
-                        strokeWidth={touchesActive || touchesHovered ? "2.6" : "2.1"}
+                        key={`back-${lineIdx}`}
+                        x1={xFront}
+                        y1="59"
+                        x2={xBack}
+                        y2="4"
+                        stroke="url(#bayLineFade)"
+                        strokeOpacity={lineOpacity}
+                        strokeWidth={touchesActive || touchesHovered ? "3.2" : "2.4"}
                         vectorEffect="non-scaling-stroke"
-                        style={{ transition: "stroke 280ms ease, stroke-width 280ms ease" }}
+                        style={{ transition: "stroke-opacity 280ms ease, stroke-width 280ms ease" }}
                       />
                     );
                   })}
+                  {/* Continuous white front stop-line right under the front tires */}
+                  <line
+                    x1="-1200"
+                    y1="59"
+                    x2="2200"
+                    y2="59"
+                    stroke={stageMode === "isolating" ? "rgba(255,255,255,0.65)" : "rgba(255,255,255,0.95)"}
+                    strokeWidth="2.6"
+                    vectorEffect="non-scaling-stroke"
+                  />
+                  {/* Bright highlight segment on the active bay front stop line during isolation */}
+                  {stageMode === "isolating" && (
+                    <line
+                      x1={activeBayIdx * 200}
+                      y1="59"
+                      x2={(activeBayIdx + 1) * 200}
+                      y2="59"
+                      stroke="rgba(255,255,255,1)"
+                      strokeWidth="3.6"
+                      vectorEffect="non-scaling-stroke"
+                    />
+                  )}
                 </svg>
 
                 {PARCMOOR_BAYS.map((bay, idx) => {
@@ -763,18 +984,57 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
 
                   const isActive = activeBayIdx === idx;
                   const isHovered = hoveredBayIdx === idx;
-                  const isIsolatedOut = stageMode === "isolating" && !isActive;
-                  const isDimmedNeighbor = stageMode === "bay" && !isActive;
+                  const isIsolatedOut = isBaySpotlight && !isActive;
+                  const isDimmedNeighbor = stageMode === "bay" && !isBaySpotlight && !isActive;
                   const isHeroUnfocused =
                     stageMode === "hero" && hoveredBayIdx !== null && !isHovered;
                   const showHoverPill =
                     (stageMode === "hero" && isHovered) || (stageMode === "bay" && isActive);
 
+                  const turnKf = BAY_TURN_KEYFRAMES[car.id];
+                  const activeTurnSpec =
+                    isActive && isZoomed && turnKf
+                      ? bayTurnPhase === 2
+                        ? turnKf.threeQuarter
+                        : bayTurnPhase === 1
+                        ? turnKf.mid
+                        : null
+                      : null;
+
+                  const displayImgUrl = activeTurnSpec
+                    ? getModelFrameUrl(car.id, colorIdx, activeTurnSpec.frame) ?? imgUrl
+                    : imgUrl;
+                  const displayCx = activeTurnSpec ? activeTurnSpec.cx : cfg.frontCrop.centerXPct;
+                  const displayBot = activeTurnSpec
+                    ? activeTurnSpec.bot
+                    : cfg.frontCrop.bottomGapPct;
+
                   const imgWidthPct =
                     cfg.frontCrop.targetWidthPct / cfg.frontCrop.opaqueWidthRatio;
                   const reflScaleY = 0.58;
-                  const reflTranslateYPct = reflScaleY * (100 - cfg.frontCrop.bottomGapPct);
-                  const clipInset = `inset(0 0 ${cfg.frontCrop.bottomGapPct}% 0)`;
+                  const reflTranslateYPct = reflScaleY * (100 - displayBot);
+                  const clipInset = activeTurnSpec
+                    ? `inset(0 0 ${displayBot}% 0)`
+                    : car.id === "honda-alpha"
+                    ? `inset(0 28% ${displayBot}% 25%)`
+                    : car.id === "new-amaze"
+                    ? `inset(0 23% ${displayBot}% 23%)`
+                    : `inset(0 0 ${displayBot}% 0)`;
+
+                  const bayDistance = Math.abs(idx - activeBayIdx);
+                  const recedeX = isIsolatedOut
+                    ? (idx < activeBayIdx ? -36 : 36) * Math.min(bayDistance, 2)
+                    : isDimmedNeighbor
+                    ? (idx < activeBayIdx ? -14 : 14) * Math.min(bayDistance, 2)
+                    : 0;
+                  const targetScale = isIsolatedOut
+                    ? 0.88
+                    : isDimmedNeighbor
+                    ? Math.max(0.9, 1 - bayDistance * 0.04)
+                    : stageMode === "hero" && isHovered
+                    ? 1.045
+                    : 1;
+                  const targetLiftY = stageMode === "hero" && isHovered ? -6 : 0;
 
                   return (
                     <motion.div
@@ -783,19 +1043,27 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
                         opacity: isIsolatedOut
                           ? 0
                           : isDimmedNeighbor
-                          ? 0.68
+                          ? Math.max(0.32, 0.72 - bayDistance * 0.14)
                           : isHeroUnfocused
-                          ? 0.84
+                          ? 0.62
                           : 1,
+                        filter: isIsolatedOut ? "blur(6px)" : "blur(0px)",
+                        x: recedeX,
+                        scale: targetScale,
+                        y: targetLiftY,
                       }}
                       transition={{
-                        duration: shouldReduceMotion ? 0.01 : stageMode === "isolating" ? 0.36 : 0.34,
+                        duration: shouldReduceMotion ? 0.01 : isBaySpotlight ? 0.44 : 0.32,
+                        delay: shouldReduceMotion ? 0 : isIsolatedOut ? Math.min(bayDistance * 0.04, 0.1) : 0,
+                        ease: [0.22, 1, 0.36, 1],
                       }}
                       onMouseEnter={() => setHoveredBayIdx(idx)}
                       onMouseLeave={() => setHoveredBayIdx(null)}
-                      className="relative flex flex-col items-center cursor-pointer group"
+                      className={`relative flex flex-col items-center cursor-pointer group ${
+                        isActive && isZoomed ? "z-30" : "z-20"
+                      }`}
                       style={{
-                        clipPath: "inset(-55% 0% -55% 0%)",
+                        clipPath: isActive && isBaySpotlight ? "none" : "inset(-55% 0% -55% 0%)",
                       }}
                       onClick={() => {
                         if (stageMode === "hero") {
@@ -806,7 +1074,7 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
                         }
                       }}
                     >
-                      {/* Exact Parcmoor Floating Pill positioned cleanly above the car roof */}
+                      {/* Floating Roofline Action Pill — uncluttered, keeps bonnet/windshield/badge 100% clear */}
                       <AnimatePresence>
                         {showHoverPill && (
                           <motion.div
@@ -819,7 +1087,7 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
                             exit={{ opacity: 0, y: 4 }}
                             transition={{ duration: 0.18 }}
                             className={`absolute z-40 pointer-events-auto ${
-                              isZoomed ? "top-[-4%]" : "top-[-12%]"
+                              isZoomed ? "-top-3" : "-top-6 lg:-top-7"
                             }`}
                           >
                             <button
@@ -828,11 +1096,10 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
                                 e.stopPropagation();
                                 enterStudioWithIsolation(idx, "threeQuarter");
                               }}
-                              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#11161f]/90 border border-white/18 backdrop-blur-md text-[11px] font-medium whitespace-nowrap shadow-[0_10px_28px_rgba(0,0,0,0.72)] hover:border-[#e4b04a]/70 transition-colors cursor-pointer"
+                              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-black/78 border border-[#e4b04a]/45 backdrop-blur-md text-[11px] font-semibold tracking-wide text-[#e4b04a] whitespace-nowrap shadow-[0_10px_28px_rgba(0,0,0,0.72)] hover:bg-[#e4b04a] hover:text-[#07090d] transition-colors cursor-pointer"
                             >
-                              <span className="text-white">{bay.shortName}</span>
-                              <span className="text-white/40" aria-hidden="true">·</span>
-                              <span className="text-[#e4b04a]">View in 3D</span>
+                              <span>View in 3D</span>
+                              <span aria-hidden="true">→</span>
                             </button>
                           </motion.div>
                         )}
@@ -841,10 +1108,10 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
                       {/* Normalized Head-On Vehicle Container (all 5 tires dead-flush on bottom: 0!) */}
                       <div className="relative w-full aspect-[10/8.05] flex items-end justify-center">
                         <img
-                          src={imgUrl}
-                          alt={`${bay.shortName} front view`}
+                          src={displayImgUrl}
+                          alt={`${bay.shortName} ${activeTurnSpec ? "three-quarter" : "front"} view`}
                           draggable={false}
-                          className={`absolute bottom-0 left-1/2 max-w-none h-auto z-20 transition-all duration-300 ${
+                          className={`absolute bottom-0 left-1/2 max-w-none h-auto z-20 transition-[filter,transform] duration-300 ${
                             stageMode === "hero" && isHovered
                               ? "brightness-[1.16] contrast-[1.03]"
                               : car.id === "new-amaze"
@@ -855,13 +1122,8 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
                           }`}
                           style={{
                             width: `${imgWidthPct}%`,
-                            clipPath:
-                              car.id === "honda-alpha"
-                                ? `inset(0 28% ${cfg.frontCrop.bottomGapPct}% 25%)`
-                                : car.id === "new-amaze"
-                                ? `inset(0 23% ${cfg.frontCrop.bottomGapPct}% 23%)`
-                                : clipInset,
-                            transform: `translateX(-${cfg.frontCrop.centerXPct}%) translateY(${cfg.frontCrop.bottomGapPct}%)`,
+                            clipPath: clipInset,
+                            transform: `translateX(-${displayCx}%) translateY(${displayBot}%)`,
                           }}
                         />
 
@@ -891,38 +1153,35 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
                           }}
                         >
                           <img
-                            src={imgUrl}
+                            src={displayImgUrl}
                             alt=""
                             draggable={false}
                             className="absolute top-0 left-1/2 max-w-none h-auto origin-top"
                             style={{
                               width: `${imgWidthPct}%`,
-                              clipPath:
-                                car.id === "honda-alpha"
-                                  ? `inset(0 28% ${cfg.frontCrop.bottomGapPct}% 25%)`
-                                  : car.id === "new-amaze"
-                                  ? `inset(0 23% ${cfg.frontCrop.bottomGapPct}% 23%)`
-                                  : clipInset,
+                              clipPath: clipInset,
                               opacity:
                                 (stageMode === "hero" && isHovered) || (isZoomed && isActive)
-                                  ? 0.54
-                                  : 0.38,
+                                  ? 0.72
+                                  : isHeroUnfocused
+                                  ? 0.22
+                                  : 0.36,
                               filter: "blur(0.5px)",
-                              transform: `translateX(-${cfg.frontCrop.centerXPct}%) translateY(${reflTranslateYPct}%) scaleY(-${reflScaleY})`,
+                              transform: `translateX(-${displayCx}%) translateY(${reflTranslateYPct}%) scaleY(-${reflScaleY})`,
                             }}
                           />
                         </div>
 
-                        {/* Etched Flat Perspective Bay Number (01..05) — exact midpoint of flared SVG trapezoid */}
+                        {/* Etched Flat Perspective Bay Number (01..05) — dead-center directly beneath the front white stop line */}
                         <div
                           aria-hidden="true"
-                          className={`pointer-events-none absolute inset-x-0 top-[46%] text-center font-mono font-bold tracking-[0.28em] text-xl lg:text-2xl transition-colors duration-300 z-20 ${
+                          className={`pointer-events-none absolute inset-x-0 top-[8%] text-center font-mono font-bold tracking-[0.26em] text-xl lg:text-2xl transition-colors duration-300 z-20 ${
                             (stageMode === "hero" && isHovered) || (isZoomed && isActive)
-                              ? "text-white/75"
-                              : "text-white/28"
+                              ? "text-white/85"
+                              : "text-white/35"
                           }`}
                           style={{
-                            transform: `translateX(${(idx - 2) * 16.5}%) perspective(220px) rotateX(56deg)`,
+                            transform: "perspective(220px) rotateX(58deg)",
                           }}
                         >
                           {bay.bayNumber}
@@ -933,7 +1192,7 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
                 })}
               </div>
             </motion.div>
-          </div>
+          </motion.div>
         </motion.div>
 
         {/* Left / Right Pan Arrows when zoomed into a bay (00:01-00:02) */}
@@ -989,95 +1248,108 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
           )}
         </AnimatePresence>
 
-        {/* Bottom-Left Floating Glass Bay Spec Dock (sits cleanly below stall line!) */}
+        {/* Bottom-Left Floating Glass Bay Spec HUD Card (live on HOVER in hero OR locked on active bay!) */}
         <AnimatePresence mode="wait">
-          {stageMode === "bay" && (
+          {hudBay && hudCatalog && hudBayIdx !== null && (
             <motion.div
-              key={activeBay.id}
-              initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 12 }}
-              transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-              className="hidden md:block absolute left-5 lg:left-8 bottom-4 z-40 w-[min(92vw,420px)] rounded-2xl border border-white/14 bg-[#07090d]/88 backdrop-blur-xl px-4 py-3.5 shadow-[0_24px_64px_rgba(0,0,0,0.8)]"
+              key={`${stageMode}-${hudBay.id}`}
+              initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: 16, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 12, scale: 0.98 }}
+              transition={{ duration: shouldReduceMotion ? 0.01 : 0.26, ease: [0.22, 1, 0.36, 1] }}
+              className={`hidden md:block absolute left-5 lg:left-8 bottom-[68px] z-40 w-[min(92vw,440px)] rounded-2xl border border-white/16 bg-[#07090d]/86 backdrop-blur-xl px-4 py-3.5 shadow-[0_24px_64px_rgba(0,0,0,0.8)] ${
+                stageMode === "hero" ? "pointer-events-none" : "pointer-events-auto"
+              }`}
             >
               <div className="flex items-center justify-between gap-3">
                 <div className="min-w-0">
-                  <div className="flex items-center gap-2 text-[10px] font-mono text-white/45">
-                    <span>No. {activeBay.bayNumber}</span>
+                  <div className="flex items-center gap-2 text-[10px] font-mono text-white/50">
+                    <span className="text-[#e4b04a] font-semibold">No. {hudBay.bayNumber}</span>
                     <span>·</span>
-                    <span>In the showroom</span>
+                    <span>{stageMode === "bay" ? "Active Bay" : "Hover Preview"}</span>
                   </div>
                   <h2 className="text-xl font-bold tracking-tight text-white truncate">
-                    {activeCatalog.name}
+                    {hudCatalog.name}
                   </h2>
+                  <p className="text-[11px] text-white/60 truncate mt-0.5">
+                    {hudCatalog.tagline}
+                  </p>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => enterStudioWithIsolation(activeBayIdx, "threeQuarter")}
-                  className="shrink-0 min-h-[36px] px-4 rounded-full bg-white text-[#07090d] text-xs font-semibold hover:bg-[#e4b04a] transition-colors cursor-pointer inline-flex items-center gap-1.5"
-                >
-                  <span>View in 3D</span>
-                  <ArrowUpRight className="w-3.5 h-3.5" />
-                </button>
+                {stageMode === "bay" ? (
+                  <button
+                    type="button"
+                    onClick={() => enterStudioWithIsolation(hudBayIdx, "threeQuarter")}
+                    className="shrink-0 min-h-[36px] px-3.5 rounded-full bg-white text-[#07090d] text-xs font-semibold hover:bg-[#e4b04a] transition-colors cursor-pointer inline-flex items-center gap-1.5"
+                  >
+                    <span>Open 360° Studio</span>
+                    <ArrowUpRight className="w-3.5 h-3.5" />
+                  </button>
+                ) : (
+                  <span className="shrink-0 px-2.5 py-1 rounded-full border border-white/14 bg-white/[0.06] text-[10px] font-mono text-white/65 whitespace-nowrap">
+                    Click car to lock
+                  </span>
+                )}
               </div>
 
               {/* Compact Tabular Stats Row matching Parcmoor 4-col bar */}
               <div className="grid grid-cols-4 gap-2.5 mt-2.5 pt-2.5 border-t border-white/12 tabular-nums">
                 <div>
                   <div className="text-xs font-semibold text-white whitespace-nowrap">
-                    {activeCatalog.startingPrice.replace("₹ ", "₹").replace("*", "")}
+                    {hudCatalog.startingPrice.replace("₹ ", "₹").replace("*", "")}
                   </div>
                   <div className="text-[9.5px] text-white/45">ex-showroom</div>
                 </div>
                 <div>
                   <div className="text-xs font-semibold text-white whitespace-nowrap">
-                    {activeBay.powerStat}
+                    {hudBay.powerStat}
                   </div>
                   <div className="text-[9.5px] text-white/45">power</div>
                 </div>
                 <div>
                   <div className="text-xs font-semibold text-emerald-400 whitespace-nowrap">
-                    {activeBay.efficiencyStat}
+                    {hudBay.efficiencyStat}
                   </div>
-                  <div className="text-[9.5px] text-white/45">{activeBay.efficiencyLabel}</div>
+                  <div className="text-[9.5px] text-white/45">{hudBay.efficiencyLabel}</div>
                 </div>
                 <div>
                   <div className="text-xs font-semibold text-white truncate">
-                    {activeCatalog.bodyType}
+                    {hudCatalog.bodyType}
                   </div>
-                  <div className="text-[9.5px] text-white/45">{activeBay.bodyLabel.split(" ")[0]}</div>
+                  <div className="text-[9.5px] text-white/45">{hudBay.bodyLabel.split(" ")[0]}</div>
                 </div>
               </div>
 
-              {/* Compact Live Paint Swatches */}
-              <div className="mt-2.5 pt-2 border-t border-white/10 flex flex-wrap items-center gap-1.5">
-                {getAvailableColors(activeCatalog).map((col, cIdx) => {
-                  const isSel = (selectedColorByCar[activeCatalog.id] ?? 0) === cIdx;
-                  return (
-                    <button
-                      key={col.name}
-                      type="button"
-                      onClick={() => setCarColor(activeCatalog.id, cIdx)}
-                      title={col.name}
-                      aria-label={`Select ${col.name}`}
-                      className={`w-4 h-4 rounded-full border transition-transform cursor-pointer ${
-                        isSel
-                          ? "border-white ring-2 ring-white/40 scale-115"
-                          : "border-white/30 hover:scale-110"
-                      }`}
-                      style={{
-                        background: col.roofHex
-                          ? `linear-gradient(135deg, ${col.roofHex} 45%, ${col.hex} 48%)`
-                          : col.hex,
-                      }}
-                    />
-                  );
-                })}
-                <span className="ml-1.5 text-[10px] text-white/50 truncate max-w-[180px]">
-                  {getActiveColor(activeCatalog)?.name}
-                </span>
-              </div>
+              {/* Compact Live Paint Swatches (interactive inside bay focus) */}
+              {stageMode === "bay" && (
+                <div className="mt-2.5 pt-2 border-t border-white/10 flex flex-wrap items-center gap-1.5">
+                  {getAvailableColors(hudCatalog).map((col, cIdx) => {
+                    const isSel = (selectedColorByCar[hudCatalog.id] ?? 0) === cIdx;
+                    return (
+                      <button
+                        key={col.name}
+                        type="button"
+                        onClick={() => setCarColor(hudCatalog.id, cIdx)}
+                        title={col.name}
+                        aria-label={`Select ${col.name}`}
+                        className={`w-4 h-4 rounded-full border transition-transform cursor-pointer ${
+                          isSel
+                            ? "border-white ring-2 ring-white/40 scale-115"
+                            : "border-white/30 hover:scale-110"
+                        }`}
+                        style={{
+                          background: col.roofHex
+                            ? `linear-gradient(135deg, ${col.roofHex} 45%, ${col.hex} 48%)`
+                            : col.hex,
+                        }}
+                      />
+                    );
+                  })}
+                  <span className="ml-1.5 text-[10px] text-white/50 truncate max-w-[180px]">
+                    {getActiveColor(hudCatalog)?.name}
+                  </span>
+                </div>
+              )}
             </motion.div>
           )}
         </AnimatePresence>
