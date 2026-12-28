@@ -212,6 +212,68 @@ const PARCMOOR_BAYS: ParcmoorBay[] = [
   },
 ];
 
+/** Official Honda Cars India headlamp signatures mapped to each bay's aspect-[10/8.05] container */
+const HEADLIGHT_SIGNATURES: Record<
+  string,
+  {
+    lx: number;
+    rx: number;
+    y: number;
+    /** Optional vertical LED fog lamps (Amaze & Elevate) */
+    fog?: { lx: number; rx: number; y: number };
+    /** Optional connected full-width DRL lightbar (City) */
+    lightbar?: { leftPct: number; rightPct: number; y: number };
+    /** Optional illuminated grille H-mark (Honda ALPHA EV) */
+    illuminatedH?: { x: number; y: number };
+    /** Optional vertical corner headlamp bar (Honda ALPHA EV) */
+    verticalLamps?: boolean;
+    /** Signature optical tint (warm-crisp white vs hybrid ice blue-white) */
+    tint: string;
+    streakTiltDeg?: number;
+  }
+> = {
+  "new-amaze": {
+    lx: 22.5,
+    rx: 73.8,
+    y: 58.0,
+    fog: { lx: 21.0, rx: 76.5, y: 82.0 },
+    tint: "rgba(235,244,255,0.75)",
+    streakTiltDeg: 3,
+  },
+  "new-city": {
+    lx: 22.5,
+    rx: 73.5,
+    y: 65.0,
+    lightbar: { leftPct: 20, rightPct: 24, y: 65.8 },
+    tint: "rgba(230,244,255,0.85)",
+    streakTiltDeg: 0,
+  },
+  "new-elevate": {
+    lx: 23.5,
+    rx: 74.5,
+    y: 46.2,
+    fog: { lx: 23.2, rx: 76.0, y: 73.0 },
+    tint: "rgba(240,247,255,0.8)",
+    streakTiltDeg: 2,
+  },
+  "all-new-zrv": {
+    lx: 21.5,
+    rx: 77.5,
+    y: 48.2,
+    tint: "rgba(202,232,255,0.88)",
+    streakTiltDeg: 6,
+  },
+  "honda-alpha": {
+    lx: 16.5,
+    rx: 75.5,
+    y: 52.5,
+    verticalLamps: true,
+    illuminatedH: { x: 44.4, y: 52.6 },
+    tint: "rgba(225,244,255,0.95)",
+    streakTiltDeg: 0,
+  },
+};
+
 function getModelFrameUrl(carId: string, colorIdx: number, frame: number): string | null {
   const cfg = MODEL_360_CONFIG[carId];
   if (!cfg) return null;
@@ -377,6 +439,21 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
     return clearBayTurnTimers;
   }, [stageMode, activeBayIdx, bayFocusKey, shouldReduceMotion, clearBayTurnTimers]);
 
+  const scrollToTurntable = useCallback((idx: number) => {
+    if (isolateTimerRef.current !== null) {
+      window.clearTimeout(isolateTimerRef.current);
+      isolateTimerRef.current = null;
+    }
+    clearBayTurnTimers();
+    setHoveredBayIdx(null);
+    setActiveBayIdx(idx);
+    setStageMode("hero");
+    const target = document.getElementById("lineup-turntable");
+    if (target) {
+      target.scrollIntoView({ behavior: shouldReduceMotion ? "auto" : "smooth", block: "start" });
+    }
+  }, [clearBayTurnTimers, shouldReduceMotion]);
+
   const openBayFocus = useCallback((idx: number) => {
     if (isolateTimerRef.current !== null) {
       window.clearTimeout(isolateTimerRef.current);
@@ -446,12 +523,19 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
       if (stageMode === "hero" || stageMode === "bay") {
         if (e.key === "ArrowRight") {
           e.preventDefault();
-          if (stageMode === "hero") openBayFocus(activeBayIdx === 4 ? 0 : activeBayIdx + 1);
-          else stepBay(1);
+          if (stageMode === "hero") {
+            setHoveredBayIdx((prev) => (prev === null ? 0 : (prev + 1) % PARCMOOR_BAYS.length));
+          } else stepBay(1);
         } else if (e.key === "ArrowLeft") {
           e.preventDefault();
-          if (stageMode === "hero") openBayFocus(activeBayIdx === 0 ? 4 : activeBayIdx - 1);
-          else stepBay(-1);
+          if (stageMode === "hero") {
+            setHoveredBayIdx((prev) =>
+              prev === null ? PARCMOOR_BAYS.length - 1 : (prev - 1 + PARCMOOR_BAYS.length) % PARCMOOR_BAYS.length
+            );
+          } else stepBay(-1);
+        } else if (e.key === "Enter" && stageMode === "hero" && hoveredBayIdx !== null) {
+          e.preventDefault();
+          scrollToTurntable(hoveredBayIdx);
         } else if (e.key === "Enter" && stageMode === "bay") {
           e.preventDefault();
           enterStudioWithIsolation(activeBayIdx, "threeQuarter");
@@ -464,8 +548,9 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
   }, [
     stageMode,
     activeBayIdx,
+    hoveredBayIdx,
     showCompareMatrix,
-    openBayFocus,
+    scrollToTurntable,
     stepBay,
     exitStudioToFloor,
     enterStudioWithIsolation,
@@ -750,7 +835,7 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
                 <button
                   key={bay.id}
                   type="button"
-                  onClick={() => enterStudioWithIsolation(idx, "threeQuarter")}
+                  onClick={() => scrollToTurntable(idx)}
                   className="snap-center shrink-0 w-[82vw] max-w-[340px] flex flex-col items-center cursor-pointer focus:outline-none"
                 >
                   <div className="relative w-full aspect-[4/3] flex items-end justify-center">
@@ -773,7 +858,7 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
                       <span className="text-sm font-semibold text-white">{bay.shortName}</span>
                     </div>
                     <span className="px-2.5 py-1 rounded-full bg-white/10 border border-white/20 text-[11px] font-medium text-[#e4b04a]">
-                      360° Studio
+                      Spin 360° ↓
                     </span>
                   </div>
                 </button>
@@ -1067,7 +1152,7 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
                       }}
                       onClick={() => {
                         if (stageMode === "hero") {
-                          openBayFocus(idx);
+                          scrollToTurntable(idx);
                         } else if (stageMode === "bay") {
                           if (isActive) enterStudioWithIsolation(idx, "threeQuarter");
                           else openBayFocus(idx);
@@ -1106,7 +1191,18 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
                       </AnimatePresence>
 
                       {/* Normalized Head-On Vehicle Container (all 5 tires dead-flush on bottom: 0!) */}
-                      <div className="relative w-full aspect-[10/8.05] flex items-end justify-center">
+                      <motion.div
+                        key={isActive && stageMode === "bay" ? `roll-${bayFocusKey}` : `idle-${bay.id}`}
+                        initial={
+                          isActive && stageMode === "bay" && !shouldReduceMotion
+                            ? { y: -12, scale: 0.945 }
+                            : false
+                        }
+                        animate={{ y: 0, scale: 1 }}
+                        transition={{ duration: 0.44, ease: [0.16, 1, 0.3, 1] }}
+                        style={{ transformOrigin: "50% 100%" }}
+                        className="relative w-full aspect-[10/8.05] flex items-end justify-center"
+                      >
                         <img
                           src={displayImgUrl}
                           alt={`${bay.shortName} ${activeTurnSpec ? "three-quarter" : "front"} view`}
@@ -1127,6 +1223,239 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
                           }}
                         />
 
+                        {/* Model-Accurate Honda Cars India LED Signature Lighting (live on HOVER & bay arrival!) */}
+                        <AnimatePresence>
+                          {((stageMode === "hero" && isHovered) ||
+                            (isActive && stageMode === "bay" && bayTurnPhase === 0)) &&
+                            !shouldReduceMotion &&
+                            HEADLIGHT_SIGNATURES[car.id] && (() => {
+                              const sig = HEADLIGHT_SIGNATURES[car.id];
+                              const tilt = sig.streakTiltDeg ?? 0;
+                              return (
+                                <motion.div
+                                  key={stageMode === "hero" ? `hl-hover-${bay.id}` : `hl-${bayFocusKey}`}
+                                  aria-hidden="true"
+                                  initial={{ opacity: 0 }}
+                                  animate={{ opacity: 1 }}
+                                  exit={{ opacity: 0, transition: { duration: 0.18 } }}
+                                  className="pointer-events-none absolute inset-0 z-30 overflow-visible mix-blend-screen"
+                                >
+                                  {/* Primary Left & Right LED Headlamp Clusters (skip generic bars for ALPHA which uses its real multi-element visor optics below) */}
+                                  {car.id !== "honda-alpha" &&
+                                    [sig.lx, sig.rx].map((lampX, lampIdx) => (
+                                      <motion.div
+                                        key={lampIdx}
+                                        initial={{ opacity: 0, scale: 0.65 }}
+                                        animate={{
+                                          opacity: [0, 1, 0.35, 1, 0.88],
+                                          scale: [0.65, 1.14, 0.9, 1.2, 1.04],
+                                        }}
+                                        transition={{
+                                          duration: 0.56,
+                                          times: [0, 0.2, 0.35, 0.55, 1],
+                                          ease: "easeOut",
+                                        }}
+                                        style={{ left: `${lampX}%`, top: `${sig.y}%` }}
+                                        className="absolute -translate-x-1/2 -translate-y-1/2"
+                                      >
+                                        {/* Soft volumetric LED bloom */}
+                                        <span
+                                          className="block w-14 h-8 rounded-full"
+                                          style={{
+                                            background: `radial-gradient(ellipse 52% 48% at 50% 50%, rgba(255,255,255,0.96) 0%, ${sig.tint} 34%, rgba(228,176,74,0.12) 64%, transparent 80%)`,
+                                            filter: "blur(3px)",
+                                          }}
+                                        />
+                                        {/* Crisp optical DRL lens bar */}
+                                        <span
+                                          className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 block w-16 h-[2.5px] rounded-full"
+                                          style={{
+                                            transform: `rotate(${lampIdx === 0 ? tilt : -tilt}deg)`,
+                                            background: `linear-gradient(90deg, transparent 0%, ${sig.tint} 28%, #ffffff 50%, ${sig.tint} 72%, transparent 100%)`,
+                                            filter: "blur(0.5px)",
+                                          }}
+                                        />
+                                      </motion.div>
+                                    ))}
+
+                                  {/* Honda ALPHA Real-World Optics: full-width upper visor hairline bar + split [ / ] corner blocks + dual stacked inner LED projectors */}
+                                  {car.id === "honda-alpha" && (
+                                    <>
+                                      {/* 1. Razor-thin full-width upper LED lightbar above the H-mark */}
+                                      <motion.div
+                                        initial={{ opacity: 0, scaleX: 0.35 }}
+                                        animate={{ opacity: [0, 0.95, 0.65, 1, 0.9], scaleX: 1 }}
+                                        transition={{ duration: 0.52, ease: "easeOut" }}
+                                        style={{
+                                          left: "14%",
+                                          right: "22%",
+                                          top: "47.0%",
+                                          boxShadow: "0 0 8px rgba(235,248,255,0.95), 0 0 18px rgba(210,235,255,0.65)",
+                                        }}
+                                        className="absolute h-[2px] rounded-full bg-white"
+                                      />
+
+                                      {/* 2. Left & Right Split C-Clamp LED Modules (top L-block + notch + lower block + 2 stacked inner projectors) */}
+                                      {(["left", "right"] as const).map((side) => {
+                                        const isLeft = side === "left";
+                                        return (
+                                          <motion.div
+                                            key={side}
+                                            initial={{ opacity: 0, scale: 0.85 }}
+                                            animate={{ opacity: [0, 1, 0.42, 1, 0.92], scale: 1 }}
+                                            transition={{
+                                              duration: 0.58,
+                                              times: [0, 0.2, 0.35, 0.55, 1],
+                                              ease: "easeOut",
+                                            }}
+                                            style={{
+                                              left: isLeft ? "13.8%" : undefined,
+                                              right: isLeft ? undefined : "21.9%",
+                                              top: "47.5%",
+                                              width: "11.0%",
+                                              height: "9.4%",
+                                            }}
+                                            className="absolute"
+                                          >
+                                            {/* Ambient soft headlamp lens glow */}
+                                            <span
+                                              className="absolute -inset-2 rounded-lg"
+                                              style={{
+                                                background:
+                                                  "radial-gradient(ellipse 68% 64% at 50% 50%, rgba(242,250,255,0.85) 0%, rgba(205,232,255,0.42) 45%, transparent 78%)",
+                                                filter: "blur(3.5px)",
+                                              }}
+                                            />
+                                            {/* Outer vertical UPPER LED block */}
+                                            <span
+                                              style={{
+                                                left: isLeft ? 0 : undefined,
+                                                right: isLeft ? undefined : 0,
+                                                top: "2%",
+                                                boxShadow: "0 0 8px #ffffff, 0 0 14px rgba(210,238,255,0.9)",
+                                              }}
+                                              className="absolute w-[20%] h-[42%] rounded-[1.5px] bg-white"
+                                            />
+                                            {/* Outer vertical LOWER LED block (distinct dark slit between upper & lower!) */}
+                                            <span
+                                              style={{
+                                                left: isLeft ? 0 : undefined,
+                                                right: isLeft ? undefined : 0,
+                                                bottom: "2%",
+                                                boxShadow: "0 0 8px #ffffff, 0 0 14px rgba(210,238,255,0.9)",
+                                              }}
+                                              className="absolute w-[20%] h-[38%] rounded-[1.5px] bg-white"
+                                            />
+                                            {/* Upper inner rectangular multi-LED main projector */}
+                                            <span
+                                              style={{
+                                                left: isLeft ? "34%" : undefined,
+                                                right: isLeft ? undefined : "34%",
+                                                top: "14%",
+                                                boxShadow: "0 0 9px #ffffff, 0 0 16px rgba(220,242,255,0.9)",
+                                              }}
+                                              className="absolute w-[48%] h-[28%] rounded-[1px] bg-white"
+                                            />
+                                            {/* Lower inner rectangular LED projector pod */}
+                                            <span
+                                              style={{
+                                                left: isLeft ? "38%" : undefined,
+                                                right: isLeft ? undefined : "38%",
+                                                bottom: "15%",
+                                                boxShadow: "0 0 6px rgba(235,248,255,0.9)",
+                                              }}
+                                              className="absolute w-[40%] h-[21%] rounded-[1px] bg-white/85"
+                                            />
+                                          </motion.div>
+                                        );
+                                      })}
+                                    </>
+                                  )}
+
+                                  {/* City Full-Width Connected LED Lightbar / 9-LED Inline Array */}
+                                  {sig.lightbar && (
+                                    <motion.div
+                                      initial={{ opacity: 0, scaleX: 0.4 }}
+                                      animate={{ opacity: [0, 0.95, 0.55, 1, 0.85], scaleX: 1 }}
+                                      transition={{ duration: 0.52, ease: "easeOut" }}
+                                      style={{
+                                        left: `${sig.lightbar.leftPct}%`,
+                                        right: `${sig.lightbar.rightPct}%`,
+                                        top: `${sig.lightbar.y}%`,
+                                        boxShadow: `0 0 10px ${sig.tint}, 0 0 22px rgba(255,255,255,0.65)`,
+                                      }}
+                                      className="absolute -translate-y-1/2 h-[2px] rounded-full bg-white/95"
+                                    />
+                                  )}
+
+                                  {/* Amaze & Elevate Lower Bumper LED Projector Fog Lamps */}
+                                  {sig.fog && (() => {
+                                    const fog = sig.fog;
+                                    return [fog.lx, fog.rx].map((fx, fIdx) => (
+                                      <motion.span
+                                        key={`fog-${fIdx}`}
+                                        initial={{ opacity: 0, scale: 0.5 }}
+                                        animate={{ opacity: [0, 0.95, 0.72], scale: 1 }}
+                                        transition={{ duration: 0.45, delay: 0.08, ease: "easeOut" }}
+                                        style={{
+                                          left: `${fx}%`,
+                                          top: `${fog.y}%`,
+                                          background:
+                                            "radial-gradient(circle, rgba(255,255,255,0.95) 0%, rgba(232,244,255,0.55) 40%, transparent 78%)",
+                                          filter: "blur(1.5px)",
+                                        }}
+                                        className="absolute -translate-x-1/2 -translate-y-1/2 w-5 h-6 rounded-full"
+                                      />
+                                    ));
+                                  })()}
+
+                                  {/* Honda ALPHA Official Illuminated H-Mark on Front Grille */}
+                                  {sig.illuminatedH && (
+                                    <motion.div
+                                      initial={{ opacity: 0, scale: 0.7 }}
+                                      animate={{ opacity: [0, 1, 0.78, 1, 0.92], scale: 1 }}
+                                      transition={{ duration: 0.62, delay: 0.06, ease: "easeOut" }}
+                                      style={{
+                                        left: `${sig.illuminatedH.x}%`,
+                                        top: `${sig.illuminatedH.y}%`,
+                                      }}
+                                      className="absolute -translate-x-1/2 -translate-y-1/2"
+                                    >
+                                      <span
+                                        className="block w-8 h-6 rounded-full"
+                                        style={{
+                                          background:
+                                            "radial-gradient(ellipse 60% 55% at 50% 50%, rgba(255,255,255,0.98) 0%, rgba(215,240,255,0.65) 42%, transparent 80%)",
+                                          filter: "blur(2.5px)",
+                                        }}
+                                      />
+                                    </motion.div>
+                                  )}
+
+                                  {/* Twin headlight beam pool spilling onto the glossy hex floor */}
+                                  <motion.div
+                                    initial={{ opacity: 0, scaleY: 0.7 }}
+                                    animate={{
+                                      opacity: [0, 0.9, 0.3, 0.95, 0.72],
+                                      scaleY: [0.7, 1.05, 0.92, 1.1, 1.02],
+                                    }}
+                                    transition={{
+                                      duration: 0.56,
+                                      times: [0, 0.2, 0.35, 0.55, 1],
+                                      ease: "easeOut",
+                                    }}
+                                    className="absolute left-[4%] right-[4%] top-[90%] h-[62px] origin-top"
+                                    style={{
+                                      background: `radial-gradient(ellipse 26% 78% at 28% 12%, ${sig.tint} 0%, rgba(228,176,74,0.08) 54%, transparent 80%), radial-gradient(ellipse 26% 78% at 72% 12%, ${sig.tint} 0%, rgba(228,176,74,0.08) 54%, transparent 80%)`,
+                                      filter: "blur(6px)",
+                                      opacity: 0.52,
+                                    }}
+                                  />
+                                </motion.div>
+                              );
+                            })()}
+                        </AnimatePresence>
+
                         {/* Subtle grounding tire contact shadow right on the stall floor */}
                         <div
                           aria-hidden="true"
@@ -1137,7 +1466,7 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
                             filter: "blur(3px)",
                           }}
                         />
-                      </div>
+                      </motion.div>
 
                       {/* Glossy Mirrored Floor Reflection + Flat Perspective Bay Number */}
                       <div className="relative w-full h-[126px] lg:h-[148px]">
@@ -1237,11 +1566,11 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
             >
               <div className="max-w-sm text-right px-3 py-1.5 rounded-xl bg-black/45 backdrop-blur-xs">
                 <p className="text-xs sm:text-[13px] text-white/80 leading-relaxed">
-                  Explore the range, switch exterior finishes live, or orbit every model in 360°.
-                  Click any Honda to meet it.
+                  Hover any Honda to switch on its headlights & quick specs. Click a bay to jump
+                  straight to its 360° turntable below.
                 </p>
                 <p className="text-[11px] font-mono text-white/65 mt-1">
-                  Click any bay or use ← / → arrows. Scroll to spin any model, compare live, or explore Honda ALPHA.
+                  Hover to light up • Click to spin 360° • Or hit 360° Studio above any car.
                 </p>
               </div>
             </motion.div>
@@ -1286,8 +1615,8 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
                     <ArrowUpRight className="w-3.5 h-3.5" />
                   </button>
                 ) : (
-                  <span className="shrink-0 px-2.5 py-1 rounded-full border border-white/14 bg-white/[0.06] text-[10px] font-mono text-white/65 whitespace-nowrap">
-                    Click car to lock
+                  <span className="shrink-0 px-2.5 py-1 rounded-full border border-[#e4b04a]/35 bg-[#e4b04a]/10 text-[10px] font-mono text-[#e4b04a] whitespace-nowrap">
+                    Click to spin 360° ↓
                   </span>
                 )}
               </div>

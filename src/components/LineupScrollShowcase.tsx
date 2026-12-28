@@ -47,6 +47,15 @@ interface LineupScrollShowcaseProps {
   hideRail?: boolean;
 }
 
+/** Per-model optical zoom normalizing transparent margins so all 5 cars command the 360° turntable evenly */
+const TURNTABLE_ZOOM: Record<string, { scale: number; yPct: number }> = {
+  "new-amaze": { scale: 1.24, yPct: 7 },
+  "new-city": { scale: 1.28, yPct: 3 },
+  "new-elevate": { scale: 1.24, yPct: 2 },
+  "all-new-zrv": { scale: 1.32, yPct: 4 },
+  "honda-alpha": { scale: 1.04, yPct: -1 },
+};
+
 const NUMERIC_SPECS: Record<
   string,
   {
@@ -339,7 +348,7 @@ export function LineupScrollShowcase({
       {!hideRail && (
       <nav
         aria-label="Lineup section progress"
-        className="hidden xl:flex fixed right-5 top-1/2 -translate-y-1/2 z-40 flex-col gap-2.5 px-2 py-3 rounded-full bg-[#07090d]/75 border border-white/10 backdrop-blur-md"
+        className="hidden xl:flex fixed right-4 top-[30%] -translate-y-1/2 z-40 flex-col gap-2.5 px-2.5 py-3 rounded-full bg-[#07090d]/72 border border-white/10 backdrop-blur-md"
       >
         {RAIL_SECTIONS.map((sec) => {
           const isActive = activeSectionId === sec.id;
@@ -483,36 +492,46 @@ export function LineupScrollShowcase({
 
             <motion.div
               style={shouldReduceMotion ? undefined : { scale: carScale, y: carY }}
-              className="relative z-10 w-full max-w-4xl aspect-[16/7] flex flex-col items-center justify-center -translate-y-2 sm:-translate-y-4"
+              className="relative z-10 w-full max-w-5xl aspect-[16/7.2] flex flex-col items-center justify-center -translate-y-1 sm:-translate-y-2"
             >
-              <div
-                aria-hidden="true"
-                className="absolute bottom-[4%] left-1/2 -translate-x-1/2 w-[74%] h-10 rounded-[100%] bg-black/80 blur-2xl"
-              />
-              <img
-                src={currentFrameUrl}
-                alt={`${activeCar.name} — angle ${spinFrame * 10}°`}
-                className="relative z-10 w-full h-full object-contain drop-shadow-[0_26px_44px_rgba(0,0,0,0.6)]"
-                draggable={false}
-              />
-              {/* Live mirrored floor reflection sitting right ON the hex tiles */}
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-x-0 top-[82%] h-[36%] overflow-hidden opacity-30"
-                style={{
-                  maskImage:
-                    "linear-gradient(to bottom, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.35) 50%, transparent 96%)",
-                  WebkitMaskImage:
-                    "linear-gradient(to bottom, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.35) 50%, transparent 96%)",
-                }}
-              >
-                <img
-                  src={currentFrameUrl}
-                  alt=""
-                  draggable={false}
-                  className="w-full h-full object-contain origin-center scale-y-[-1] blur-[1px]"
-                />
-              </div>
+              {(() => {
+                const zoom = TURNTABLE_ZOOM[activeCar.id] ?? { scale: 1.15, yPct: 0 };
+                return (
+                  <div
+                    className="relative w-full h-full flex items-center justify-center transition-transform duration-300"
+                    style={{ transform: `translateY(${zoom.yPct}%) scale(${zoom.scale})` }}
+                  >
+                    <div
+                      aria-hidden="true"
+                      className="absolute bottom-[6%] left-1/2 -translate-x-1/2 w-[68%] h-10 rounded-[100%] bg-black/80 blur-2xl"
+                    />
+                    <img
+                      src={currentFrameUrl}
+                      alt={`${activeCar.name} — angle ${spinFrame * 10}°`}
+                      className="relative z-10 w-full h-full object-contain drop-shadow-[0_26px_44px_rgba(0,0,0,0.6)]"
+                      draggable={false}
+                    />
+                    {/* Live mirrored floor reflection sitting right ON the hex tiles */}
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-x-0 top-[82%] h-[36%] overflow-hidden opacity-30"
+                      style={{
+                        maskImage:
+                          "linear-gradient(to bottom, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.35) 50%, transparent 96%)",
+                        WebkitMaskImage:
+                          "linear-gradient(to bottom, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.35) 50%, transparent 96%)",
+                      }}
+                    >
+                      <img
+                        src={currentFrameUrl}
+                        alt=""
+                        draggable={false}
+                        className="w-full h-full object-contain origin-center scale-y-[-1] blur-[1px]"
+                      />
+                    </div>
+                  </div>
+                );
+              })()}
             </motion.div>
           </div>
 
