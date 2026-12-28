@@ -168,7 +168,10 @@ export function App() {
         {route === "merchandise" && (
           <main id="main-content">
             <Suspense fallback={<RouteFallback />}>
-              <MerchandisePage onNavigateHome={() => navigate("journal", "showroom")} />
+              <MerchandisePage
+                onNavigateHome={() => navigate("journal", "showroom")}
+                onOpenSriharikota={() => navigate("sriharikota")}
+              />
             </Suspense>
           </main>
         )}

@@ -1,6 +1,18 @@
 import { useState, useMemo, useRef, useEffect } from "react";
-import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
+import {
+  motion,
+  AnimatePresence,
+  useReducedMotion,
+  useScroll,
+  useTransform,
+} from "framer-motion";
 import { AtelierBoutiqueRail } from "../components/AtelierBoutiqueRail";
+import {
+  MerchScrollProgressBar,
+  MerchRoadLookbook,
+  MerchSizeGuideModal,
+  MerchStickyBagStrip,
+} from "../components/MerchandiseScrollExtras";
 import {
   ShoppingBag,
   ChevronLeft,
@@ -17,6 +29,7 @@ import {
   ArrowLeft,
   Sun,
   Moon,
+  Ruler,
 } from "lucide-react";
 import {
   HONDA_MERCH_ITEMS,
@@ -46,12 +59,35 @@ interface EnquiryCartItem {
 
 interface MerchandisePageProps {
   onNavigateHome: () => void;
+  onOpenSriharikota?: () => void;
 }
 
-export function MerchandisePage({ onNavigateHome }: MerchandisePageProps) {
+export function MerchandisePage({
+  onNavigateHome,
+  onOpenSriharikota,
+}: MerchandisePageProps) {
   const shouldReduceMotion = Boolean(useReducedMotion());
   const bagBtnRef = useRef<HTMLButtonElement | null>(null);
   const quickImgRef = useRef<HTMLImageElement | null>(null);
+  const railSectionRef = useRef<HTMLElement | null>(null);
+  const gallerySectionRef = useRef<HTMLElement | null>(null);
+
+  // Hybrid scroll-driven parallax layers (existing idle & hover animations stay untouched!)
+  const { scrollYProgress: railScroll } = useScroll({
+    target: railSectionRef,
+    offset: ["start start", "end start"],
+  });
+  const { scrollYProgress: galleryScroll } = useScroll({
+    target: gallerySectionRef,
+    offset: ["start end", "end start"],
+  });
+  const railHeaderY = useTransform(railScroll, [0, 1], [0, -28]);
+  const railWrapY = useTransform(railScroll, [0, 1], [0, 18]);
+  const railWrapScale = useTransform(railScroll, [0, 1], [1, 0.98]);
+  const pegboardY = useTransform(galleryScroll, [0, 1], [18, -18]);
+  const cubbyY = useTransform(galleryScroll, [0, 1], [-16, 16]);
+
+  const [sizeGuideOpen, setSizeGuideOpen] = useState(false);
 
   const [activeDock, setActiveDock] = useState<MerchCategoryFilter>("All Rail");
   const [atelierTheme, setAtelierTheme] = useState<"daylight" | "midnight">("daylight");
@@ -245,10 +281,12 @@ export function MerchandisePage({ onNavigateHome }: MerchandisePageProps) {
 
   return (
     <div
-      className={`min-h-screen pt-16 pb-28 relative overflow-x-hidden transition-colors duration-500 ${
+      className={`min-h-screen pt-16 pb-32 relative overflow-x-hidden transition-colors duration-500 ${
         isDaylight ? "bg-[#dfdcd4] text-[#111318]" : "bg-[#0b0b0c] text-[#f3f4f6]"
       }`}
     >
+      <MerchScrollProgressBar isDaylight={isDaylight} />
+
       {/* Subtle Top Breadcrumb + Theme + Bag Trigger */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-5 pb-3 flex flex-wrap items-center justify-between gap-3 relative z-20">
         <div className="flex items-center gap-3">
@@ -273,6 +311,19 @@ export function MerchandisePage({ onNavigateHome }: MerchandisePageProps) {
         </div>
 
         <div className="flex items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => setSizeGuideOpen(true)}
+            className={`hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${
+              isDaylight
+                ? "bg-white/75 border-black/15 text-[#111318] hover:bg-white"
+                : "bg-white/5 border-white/15 text-white/85 hover:border-white/35"
+            }`}
+          >
+            <Ruler className="w-3.5 h-3.5" />
+            <span>Size Guide</span>
+          </button>
+
           <button
             type="button"
             onClick={() =>
@@ -347,6 +398,7 @@ export function MerchandisePage({ onNavigateHome }: MerchandisePageProps) {
       {/* SECTION 1: BALANCED 3D CHROME CLOTHING RAIL */}
       {showRailHero && (
         <section
+          ref={railSectionRef}
           className={`relative w-full min-h-[640px] flex flex-col justify-between overflow-hidden border-y transition-colors duration-500 ${
             isDaylight ? "border-black/10" : "border-white/10"
           }`}
@@ -356,8 +408,11 @@ export function MerchandisePage({ onNavigateHome }: MerchandisePageProps) {
               : "radial-gradient(ellipse 72% 58% at 50% 34%, #25262c 0%, #121316 50%, #08080a 100%)",
           }}
         >
-          {/* Editorial Gothic-Serif Header */}
-          <div className="relative z-10 text-center pt-7 px-4">
+          {/* Editorial Gothic-Serif Header with gentle scroll depth lift */}
+          <motion.div
+            style={shouldReduceMotion ? undefined : { y: railHeaderY }}
+            className="relative z-10 text-center pt-7 px-4"
+          >
             <p
               className={`text-[11px] font-mono uppercase tracking-[0.28em] mb-2 font-semibold ${
                 isDaylight ? "text-[#b91c1c]" : "text-[#e4b04a]/85"
@@ -381,11 +436,12 @@ export function MerchandisePage({ onNavigateHome }: MerchandisePageProps) {
               piece to lift it off the rack, inspect front & back stitches, and add to your
               dealership enquiry kit.
             </p>
-          </div>
+          </motion.div>
 
           {/* Curved Boutique Rail with Inertia Scroll, Pendulum Physics & Sequential Spotlight */}
-          <div
-            className={`transition-all duration-500 ${
+          <motion.div
+            style={shouldReduceMotion ? undefined : { y: railWrapY, scale: railWrapScale }}
+            className={`transition-opacity duration-500 ${
               activeRailSlot ? "opacity-15 blur-[5px] scale-[0.98] pointer-events-none" : "opacity-100"
             }`}
           >
@@ -398,7 +454,7 @@ export function MerchandisePage({ onNavigateHome }: MerchandisePageProps) {
               onHoverIdxChange={setHoveredRailIdx}
               onSelectSlot={(idx) => openRailItem(idx)}
             />
-          </div>
+          </motion.div>
 
           {/* LIFT-OFF-RAIL DETAIL OVERLAY (Isolates Garment Over Blurred Rail) */}
           <AnimatePresence>
@@ -653,6 +709,7 @@ export function MerchandisePage({ onNavigateHome }: MerchandisePageProps) {
 
       {/* SECTION 2: TALUS VIRTUAL STORE GALLERY (PEGBOARD + ARCHITECTURAL CUBBIES + CATALOG) */}
       <section
+        ref={gallerySectionRef}
         className={`relative transition-colors duration-500 ${
           showVirtualStoreRoom
             ? "bg-[#e5e7eb] text-[#111318] py-14"
@@ -682,8 +739,11 @@ export function MerchandisePage({ onNavigateHome }: MerchandisePageProps) {
 
           {/* TALUS-Style Architectural Display Wall (Pegboard + Cubbies) */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 mb-10">
-            {/* Birch Pegboard for Caps & Keychains */}
-            <div className="lg:col-span-5 rounded-3xl bg-[#d6c2a5] border border-black/10 p-6 shadow-[inset_0_2px_20px_rgba(0,0,0,0.08)] relative overflow-hidden">
+            {/* Birch Pegboard for Caps & Keychains — subtle upward scroll drift */}
+            <motion.div
+              style={shouldReduceMotion ? undefined : { y: pegboardY }}
+              className="lg:col-span-5 rounded-3xl bg-[#d6c2a5] border border-black/10 p-6 shadow-[inset_0_2px_20px_rgba(0,0,0,0.08)] relative overflow-hidden"
+            >
               <div
                 className="absolute inset-0 opacity-25 pointer-events-none"
                 style={{
@@ -730,10 +790,13 @@ export function MerchandisePage({ onNavigateHome }: MerchandisePageProps) {
                   ))}
                 </div>
               </div>
-            </div>
+            </motion.div>
 
-            {/* Matte Concrete Architectural Cubby Shelving for Travel Gear */}
-            <div className="lg:col-span-7 rounded-3xl bg-[#cfd3d8] border border-black/10 p-6 shadow-[inset_0_4px_24px_rgba(0,0,0,0.08)]">
+            {/* Matte Concrete Architectural Cubby Shelving for Travel Gear — opposing downward scroll drift */}
+            <motion.div
+              style={shouldReduceMotion ? undefined : { y: cubbyY }}
+              className="lg:col-span-7 rounded-3xl bg-[#cfd3d8] border border-black/10 p-6 shadow-[inset_0_4px_24px_rgba(0,0,0,0.08)]"
+            >
               <div className="flex items-center justify-between mb-4">
                 <span className="text-[10px] font-mono uppercase tracking-[0.2em] text-[#22262c] font-bold">
                   WALL ZONE B • CUBBY ALCOVE SHELVING
@@ -752,7 +815,7 @@ export function MerchandisePage({ onNavigateHome }: MerchandisePageProps) {
                     type="button"
                     whileHover={{ y: -6, scale: 1.02 }}
                     onClick={() => openShelfModal(item)}
-                    className="rounded-2xl bg-white p-4 text-left shadow-[0_12px_28px_rgba(17,19,24,0.08)] hover:shadow-[0_18px_36px_rgba(17,19,24,0.14)] transition-all cursor-pointer flex items-center gap-4"
+                    className="rounded-2xl bg-white p-4 text-left shadow-[0_12px_28px_rgba(17,19,24,0.08)] hover:shadow-[0_18px_36px_rgba(17,19,24,0.14)] transition-shadow cursor-pointer flex items-center gap-4"
                   >
                     <div className="w-24 h-24 rounded-xl bg-[#f3f4f6] shrink-0 overflow-hidden flex items-center justify-center p-2">
                       <img
@@ -777,7 +840,7 @@ export function MerchandisePage({ onNavigateHome }: MerchandisePageProps) {
                   </motion.button>
                 ))}
               </div>
-            </div>
+            </motion.div>
           </div>
 
           {/* Filtered Interactive Catalog Grid */}
@@ -802,6 +865,30 @@ export function MerchandisePage({ onNavigateHome }: MerchandisePageProps) {
           </div>
         </div>
       </section>
+
+      {/* SECTION 3: SCROLL-DRIVEN ROAD LOOKBOOK (Ties merch back to real NH 44 & Sriharikota runs!) */}
+      <MerchRoadLookbook
+        isDaylight={isDaylight}
+        shouldReduceMotion={shouldReduceMotion}
+        onInspectMerch={(itemId) => {
+          const found = HONDA_MERCH_ITEMS.find((i) => i.id === itemId);
+          if (found) openShelfModal(found);
+        }}
+        onOpenSriharikota={onOpenSriharikota}
+        onNavigateHome={onNavigateHome}
+      />
+
+      {/* Sticky Enquiry Kit Strip (appears above bottom dock only when bag has items) */}
+      <MerchStickyBagStrip
+        count={totalBagCount}
+        onOpenBag={() => setBagOpen(true)}
+        onCopy={() => void copyEnquirySummary()}
+      />
+
+      <MerchSizeGuideModal
+        open={sizeGuideOpen}
+        onClose={() => setSizeGuideOpen(false)}
+      />
 
       {/* FLOATING BOTTOM PILL DOCK (TALUS Virtual Store Trademark UI) */}
       <div className="fixed bottom-4 inset-x-0 z-40 flex justify-center px-3 pointer-events-none">
@@ -1187,7 +1274,7 @@ function VirtualStoreProductCard({
       initial={{ opacity: 0, y: 14 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.2 }}
-      className="group rounded-3xl bg-white border border-black/8 p-5 shadow-[0_8px_24px_rgba(17,19,24,0.05)] hover:shadow-[0_18px_40px_rgba(17,19,24,0.1)] transition-all flex flex-col justify-between"
+      className="group rounded-3xl bg-white border border-black/8 p-5 shadow-[0_8px_24px_rgba(17,19,24,0.05)] hover:shadow-[0_18px_40px_rgba(17,19,24,0.1)] transition-shadow flex flex-col justify-between"
     >
       <div>
         <div
