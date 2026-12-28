@@ -399,39 +399,46 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
         onPointerUp={(e) => handleBayPointerUp(e.clientX)}
         className="relative w-full min-h-[calc(100vh-4rem)] bg-[#07090d] overflow-hidden select-none flex flex-col justify-between"
       >
-        {/* Architectural Obsidian Studio Back Wall + Overhead Arch Halo (aligned to #07090d + #e4b04a) */}
+        {/* Parcmoor Deep Slate-Navy Studio Back Wall + Overhead Ceiling Light Wash */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0"
           style={{
             background:
-              "radial-gradient(ellipse 72% 52% at 50% 18%, rgba(148,163,184,0.22) 0%, rgba(228,176,74,0.06) 28%, rgba(15,21,32,0.86) 66%, #07090d 100%)",
+              "radial-gradient(ellipse 76% 52% at 50% 6%, rgba(205,222,255,0.22) 0%, rgba(25,46,82,0.82) 38%, rgba(11,19,36,0.96) 68%, #04070e 100%)",
           }}
         />
-        {/* Crisp Architectural Overhead Ceiling Arch Ring */}
+        {/* Parcmoor Signature 3D Perspective Hexagonal LED Ceiling Canopy */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute top-[-120px] left-1/2 -translate-x-1/2 w-[min(82vw,860px)] h-[340px] rounded-[50%] border border-white/[0.18]"
+          className="pointer-events-none absolute inset-x-[-26%] top-[-8px] h-[168px] sm:h-[192px] overflow-hidden z-[2]"
           style={{
-            background:
-              "radial-gradient(ellipse 74% 64% at 50% 38%, rgba(238,242,247,0.16) 0%, rgba(228,176,74,0.05) 48%, transparent 82%)",
-            boxShadow:
-              "inset 0 -18px 48px rgba(255,255,255,0.05), 0 0 120px 30px rgba(228,176,74,0.06)",
+            transform: "perspective(360px) rotateX(-64deg)",
+            transformOrigin: "center top",
+            maskImage:
+              "linear-gradient(to bottom, rgba(0,0,0,1) 0%, rgba(0,0,0,0.92) 55%, rgba(0,0,0,0.28) 82%, transparent 100%)",
+            WebkitMaskImage:
+              "linear-gradient(to bottom, rgba(0,0,0,1) 0%, rgba(0,0,0,0.92) 55%, rgba(0,0,0,0.28) 82%, transparent 100%)",
           }}
-        />
-        {/* Subtle Horizontal Studio Wall Cornice Line behind cars */}
+        >
+          <div
+            className="w-full h-full"
+            style={{
+              backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='110.85'%3E%3Cpath d='M32 0l32 18.47v36.95L32 73.9 0 55.42V18.47zM32 73.9v36.95M0 55.42L-32 73.9M64 55.42l32 18.47' fill='none' stroke='%23ffffff' stroke-opacity='.96' stroke-width='4.2'/%3E%3C/svg%3E")`,
+              backgroundSize: "136px 236px",
+              backgroundPosition: "center top",
+              filter:
+                "drop-shadow(0 0 6px rgba(255,255,255,0.9)) drop-shadow(0 0 18px rgba(210,228,255,0.65))",
+            }}
+          />
+        </div>
+        {/* Soft volumetric glow spilling straight downward off the hex LED canopy */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-[46%] h-px bg-gradient-to-r from-transparent via-white/[0.12] to-transparent"
-        />
-
-        {/* Hero Horizon Floor Wash */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-[44%]"
+          className="pointer-events-none absolute inset-x-0 top-0 h-[38%]"
           style={{
             background:
-              "linear-gradient(180deg, rgba(7,9,13,0) 0%, rgba(7,9,13,0.82) 24%, #07090d 100%)",
+              "linear-gradient(180deg, rgba(235,244,255,0.18) 0%, rgba(228,176,74,0.05) 36%, transparent 100%)",
           }}
         />
 
@@ -481,11 +488,55 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
           }`}
         >
           <div className="max-w-7xl mx-auto flex flex-col">
+            {/* Backlit Dealership Emblem Wall Sign — Official 2026 H-Mark + Official HONDA Wordmark */}
             <div
               aria-hidden="true"
-              className="text-center font-semibold tracking-[-0.035em] text-white/[0.88] select-none leading-[0.95] text-[clamp(2.4rem,5.4vw,4.6rem)] drop-shadow-[0_10px_36px_rgba(0,0,0,0.45)]"
+              className="flex flex-col items-center select-none"
             >
-              Honda Showroom
+              <div className="flex items-center gap-3.5 sm:gap-5">
+                {/* Exact contour traced from Honda Car India's official 2026 H-mark */}
+                <svg
+                  viewBox="0 0 47 32"
+                  className="w-11 h-8 sm:w-16 sm:h-11 shrink-0"
+                  style={{
+                    filter:
+                      "drop-shadow(0 0 18px rgba(238,244,255,0.75)) drop-shadow(0 0 42px rgba(228,176,74,0.3))",
+                  }}
+                >
+                  <path
+                    d="M0.7 0.5 C2.6 10.8 4.6 21.2 6.5 31.5 L11.4 31.5 C13.5 26.8 14.1 22.3 19.3 22.3 L27.7 22.3 C32.9 22.3 33.5 26.8 35.6 31.5 L40.5 31.5 C42.4 21.2 44.4 10.8 46.3 0.5 L42.4 0.5 C39.0 7.6 37.3 16.4 27.9 16.4 L19.1 16.4 C9.7 16.4 8.0 7.6 4.6 0.5 Z"
+                    fill="url(#hondaWallChrome)"
+                  />
+                  <defs>
+                    <linearGradient id="hondaWallChrome" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#ffffff" />
+                      <stop offset="55%" stopColor="#e8eef7" />
+                      <stop offset="100%" stopColor="#b8c4d6" />
+                    </linearGradient>
+                  </defs>
+                </svg>
+
+                <img
+                  src="media/brand/honda-wordmark-white.webp"
+                  alt=""
+                  draggable={false}
+                  className="h-6 sm:h-9 w-auto object-contain opacity-95"
+                  style={{
+                    filter:
+                      "drop-shadow(0 0 22px rgba(230,238,255,0.42)) drop-shadow(0 8px 28px rgba(0,0,0,0.55))",
+                  }}
+                />
+              </div>
+
+              <span
+                className="mt-2.5 h-[2px] w-[min(48vw,340px)] rounded-full bg-gradient-to-r from-transparent via-[#e4b04a] to-transparent"
+                style={{
+                  boxShadow: "0 0 14px rgba(228,176,74,0.8)",
+                }}
+              />
+              <span className="mt-2 font-mono text-[9px] sm:text-[10px] uppercase tracking-[0.38em] text-white/55">
+                The Power of Dreams &nbsp;•&nbsp; India Collection
+              </span>
             </div>
 
             <div className="mt-1 sm:mt-0.5 max-w-xl">
@@ -570,37 +621,46 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
               style={{ transformOrigin: "50% 62%" }}
               className="relative w-full flex flex-col justify-end"
             >
-              {/* 3D Perspective Hexagonal Showroom Floor Grid — crisp Parcmoor-etched white hexes! */}
+              {/* Parcmoor Glossy Pitch-Black Hexagonal Tile Floor — starts BEHIND the cars (exact wheel line horizon) and runs continuously to bottom! */}
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-x-[-28%] bottom-[-42%] h-[68%] overflow-hidden"
+                className="pointer-events-none absolute inset-x-[-45%] bottom-[-18%] h-[340px] lg:h-[378px] overflow-hidden z-0"
                 style={{
-                  transform: "perspective(500px) rotateX(65deg)",
-                  transformOrigin: "center top",
-                  maskImage:
-                    "linear-gradient(to bottom, rgba(0,0,0,0.45) 0%, rgba(0,0,0,1) 18%, rgba(0,0,0,0.92) 72%, transparent 100%)",
-                  WebkitMaskImage:
-                    "linear-gradient(to bottom, rgba(0,0,0,0.45) 0%, rgba(0,0,0,1) 18%, rgba(0,0,0,0.92) 72%, transparent 100%)",
+                  backgroundColor: "#020306",
+                  transform: "perspective(520px) rotateX(62deg)",
+                  transformOrigin: "center bottom",
                 }}
               >
-                <svg className="w-full h-full">
-                  <defs>
-                    <pattern
-                      id="parcmoorHeroHexGrid"
-                      width="56"
-                      height="48.5"
-                      patternUnits="userSpaceOnUse"
-                    >
-                      <path
-                        d="M28 0 L56 16.17 L56 32.33 L28 48.5 L0 32.33 L0 16.17 Z"
-                        fill="rgba(255,255,255,0.018)"
-                        stroke="rgba(241,245,249,0.34)"
-                        strokeWidth="1.05"
-                      />
-                    </pattern>
-                  </defs>
-                  <rect width="100%" height="100%" fill="url(#parcmoorHeroHexGrid)" />
-                </svg>
+                {/* Crisp interlocking honeycomb tile grout — cool silver/white catching overhead hex canopy */}
+                <div
+                  className="absolute inset-0"
+                  style={{
+                    backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='110.85'%3E%3Cpath d='M32 0l32 18.47v36.95L32 73.9 0 55.42V18.47zM32 73.9v36.95M0 55.42L-32 73.9M64 55.42l32 18.47' fill='none' stroke='%23d4d8e2' stroke-opacity='.58' stroke-width='2.1'/%3E%3C/svg%3E")`,
+                    backgroundSize: "110px 190px",
+                    backgroundPosition: "center bottom",
+                  }}
+                />
+                {/* Subtle warm gold bevel reflection across the glossy hex grout lines (Parcmoor signature!) */}
+                <div
+                  className="absolute inset-0"
+                  style={{
+                    backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='110.85'%3E%3Cpath d='M32 0l32 18.47v36.95L32 73.9 0 55.42V18.47zM32 73.9v36.95' fill='none' stroke='%23e4b04a' stroke-opacity='.28' stroke-width='1.1'/%3E%3C/svg%3E")`,
+                    backgroundSize: "110px 190px",
+                    backgroundPosition: "center bottom",
+                    maskImage:
+                      "radial-gradient(ellipse 68% 64% at 50% 62%, rgba(0,0,0,1) 0%, rgba(0,0,0,0.45) 58%, transparent 92%)",
+                    WebkitMaskImage:
+                      "radial-gradient(ellipse 68% 64% at 50% 62%, rgba(0,0,0,1) 0%, rgba(0,0,0,0.45) 58%, transparent 92%)",
+                  }}
+                />
+                {/* Overhead sheen reflection pooled under the 5 bays */}
+                <div
+                  className="absolute inset-0"
+                  style={{
+                    background:
+                      "radial-gradient(ellipse 56% 52% at 50% 18%, rgba(220,234,255,0.12) 0%, transparent 72%)",
+                  }}
+                />
               </div>
 
               {/* Unclipped Overhead Showroom Spotlight Wash (follows hovered/active bay with zero hard box edges!) */}

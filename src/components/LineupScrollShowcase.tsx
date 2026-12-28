@@ -376,36 +376,37 @@ export function LineupScrollShowcase({
             shouldReduceMotion ? "" : "sticky top-16 h-[calc(100vh-4rem)]"
           } w-full flex flex-col justify-between overflow-hidden bg-[#07090d]`}
         >
-          {/* Ambient radial studio wash + moving spotlight */}
-          <motion.div
+          {/* Parcmoor Slate-Navy Back Wall + Perspective Hex LED Ceiling Canopy */}
+          <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0"
             style={{
               background:
-                "radial-gradient(ellipse 56% 42% at 50% 42%, rgba(228,176,74,0.11) 0%, rgba(15,21,32,0.5) 54%, #07090d 100%)",
+                "radial-gradient(ellipse 72% 52% at 50% 8%, rgba(205,222,255,0.18) 0%, rgba(22,42,76,0.78) 40%, rgba(9,15,28,0.96) 72%, #04070e 100%)",
             }}
           />
-          {!shouldReduceMotion && (
-            <motion.div
-              aria-hidden="true"
-              style={{ left: spotX }}
-              className="pointer-events-none absolute top-[18%] -translate-x-1/2 w-[36vw] h-[36vw] max-w-[460px] max-h-[460px] rounded-full blur-[90px] bg-[#e4b04a]/[0.09]"
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-[-24%] top-[-6px] h-[142px] overflow-hidden"
+            style={{
+              transform: "perspective(360px) rotateX(-64deg)",
+              transformOrigin: "center top",
+              maskImage:
+                "linear-gradient(to bottom, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.55) 58%, transparent 100%)",
+              WebkitMaskImage:
+                "linear-gradient(to bottom, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.55) 58%, transparent 100%)",
+            }}
+          >
+            <div
+              className="w-full h-full"
+              style={{
+                backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='110.85'%3E%3Cpath d='M32 0l32 18.47v36.95L32 73.9 0 55.42V18.47zM32 73.9v36.95M0 55.42L-32 73.9M64 55.42l32 18.47' fill='none' stroke='%23ffffff' stroke-opacity='.9' stroke-width='4'/%3E%3C/svg%3E")`,
+                backgroundSize: "132px 228px",
+                backgroundPosition: "center top",
+                filter: "drop-shadow(0 0 8px rgba(235,244,255,0.75))",
+              }}
             />
-          )}
-
-          {/* Giant drifting background typography */}
-          {!shouldReduceMotion && (
-            <motion.div
-              aria-hidden="true"
-              style={{ x: wordmarkX }}
-              className="pointer-events-none absolute inset-x-0 top-[26%] sm:top-[22%] flex justify-center overflow-hidden select-none"
-            >
-              <span className="font-serif text-[clamp(4.2rem,14vw,12rem)] font-semibold tracking-tight text-white/[0.035] whitespace-nowrap uppercase leading-none">
-                {activeBay.shortName}
-              </span>
-            </motion.div>
-          )}
-
+          </div>
           {/* Top bar: Chapter label + Bay 01–05 selector pills */}
           <div className="relative z-20 max-w-7xl w-full mx-auto px-4 sm:px-6 pt-5 sm:pt-7 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
@@ -443,15 +444,62 @@ export function LineupScrollShowcase({
             </div>
           </div>
 
-          {/* Center Pinned Car Turntable */}
-          <div className="relative z-10 flex-1 flex items-center justify-center px-4 sm:px-8 py-4 min-h-0">
+          {/* Center Pinned Car Turntable + Grounded Glossy Hex-Floor Stage (isolated ABOVE the text dock!) */}
+          <div className="relative z-10 flex-1 flex items-center justify-center px-4 sm:px-8 pt-2 pb-0 min-h-0 overflow-hidden">
+            {!shouldReduceMotion && (
+              <motion.div
+                aria-hidden="true"
+                style={{ left: spotX }}
+                className="pointer-events-none absolute top-[10%] -translate-x-1/2 w-[36vw] h-[36vw] max-w-[460px] max-h-[460px] rounded-full blur-[90px] bg-[#e4b04a]/[0.09]"
+              />
+            )}
+            {!shouldReduceMotion && (
+              <motion.div
+                aria-hidden="true"
+                style={{ x: wordmarkX }}
+                className="pointer-events-none absolute inset-x-0 top-[14%] flex justify-center overflow-hidden select-none"
+              >
+                <span className="font-serif text-[clamp(4.2rem,14vw,12rem)] font-semibold tracking-tight text-white/[0.035] whitespace-nowrap uppercase leading-none">
+                  {activeBay.shortName}
+                </span>
+              </motion.div>
+            )}
+
+            {/* Dedicated Hex Floor Plane seated behind wheels & reflection ONLY — never under the text dock */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-[-34%] bottom-0 h-[44%] overflow-hidden"
+              style={{
+                backgroundColor: "#020306",
+                transform: "perspective(540px) rotateX(62deg)",
+                transformOrigin: "center bottom",
+              }}
+            >
+              <div
+                className="absolute inset-0"
+                style={{
+                  backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='110.85'%3E%3Cpath d='M32 0l32 18.47v36.95L32 73.9 0 55.42V18.47zM32 73.9v36.95M0 55.42L-32 73.9M64 55.42l32 18.47' fill='none' stroke='%23d4d8e2' stroke-opacity='.5' stroke-width='2.1'/%3E%3C/svg%3E")`,
+                  backgroundSize: "108px 186px",
+                  backgroundPosition: "center bottom",
+                }}
+              />
+              <div
+                className="absolute inset-0"
+                style={{
+                  backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='110.85'%3E%3Cpath d='M32 0l32 18.47v36.95L32 73.9 0 55.42V18.47zM32 73.9v36.95' fill='none' stroke='%23e4b04a' stroke-opacity='.26' stroke-width='1.1'/%3E%3C/svg%3E")`,
+                  backgroundSize: "108px 186px",
+                  backgroundPosition: "center bottom",
+                }}
+              />
+            </div>
+
             <motion.div
               style={shouldReduceMotion ? undefined : { scale: carScale, y: carY }}
-              className="relative w-full max-w-4xl aspect-[16/7] flex items-center justify-center"
+              className="relative z-10 w-full max-w-4xl aspect-[16/7] flex flex-col items-center justify-center -translate-y-2 sm:-translate-y-4"
             >
               <div
                 aria-hidden="true"
-                className="absolute bottom-[4%] left-1/2 -translate-x-1/2 w-[74%] h-10 rounded-[100%] bg-black/75 blur-2xl"
+                className="absolute bottom-[4%] left-1/2 -translate-x-1/2 w-[74%] h-10 rounded-[100%] bg-black/80 blur-2xl"
               />
               <img
                 src={currentFrameUrl}
@@ -459,12 +507,31 @@ export function LineupScrollShowcase({
                 className="relative z-10 w-full h-full object-contain drop-shadow-[0_26px_44px_rgba(0,0,0,0.6)]"
                 draggable={false}
               />
+              {/* Live mirrored floor reflection sitting right ON the hex tiles */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 top-[82%] h-[36%] overflow-hidden opacity-30"
+                style={{
+                  maskImage:
+                    "linear-gradient(to bottom, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.35) 50%, transparent 96%)",
+                  WebkitMaskImage:
+                    "linear-gradient(to bottom, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.35) 50%, transparent 96%)",
+                }}
+              >
+                <img
+                  src={currentFrameUrl}
+                  alt=""
+                  draggable={false}
+                  className="w-full h-full object-contain origin-center scale-y-[-1] blur-[1px]"
+                />
+              </div>
             </motion.div>
           </div>
 
-          {/* Bottom Narrative Beat Bar + Scrub Progress */}
-          <div className="relative z-20 max-w-7xl w-full mx-auto px-4 sm:px-6 pb-6 sm:pb-8 space-y-3">
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-t border-white/10 pt-4">
+          {/* Solid Obsidian Narrative Dock — ZERO hex tile overlap behind text, swatches, or buttons! */}
+          <div className="relative z-20 w-full bg-[#04070e] border-t border-white/12">
+            <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 pt-4 pb-5 sm:pb-6 space-y-3">
+              <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
               <div className="max-w-xl">
                 <span className="text-[10px] font-mono uppercase tracking-[0.2em] text-[#e4b04a]">
                   {beatContent.eyebrow}
@@ -541,6 +608,7 @@ export function LineupScrollShowcase({
                 className="h-full bg-[#e4b04a] transition-[width] duration-75"
                 style={{ width: `${Math.max(4, Math.round(spinProgress * 100))}%` }}
               />
+            </div>
             </div>
           </div>
         </div>
