@@ -773,7 +773,7 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
                       <span className="text-sm font-semibold text-white">{bay.shortName}</span>
                     </div>
                     <span className="px-2.5 py-1 rounded-full bg-white/10 border border-white/20 text-[11px] font-medium text-[#e4b04a]">
-                      View in 3D
+                      360° Studio
                     </span>
                   </div>
                 </button>
@@ -1098,7 +1098,7 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
                               }}
                               className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-black/78 border border-[#e4b04a]/45 backdrop-blur-md text-[11px] font-semibold tracking-wide text-[#e4b04a] whitespace-nowrap shadow-[0_10px_28px_rgba(0,0,0,0.72)] hover:bg-[#e4b04a] hover:text-[#07090d] transition-colors cursor-pointer"
                             >
-                              <span>View in 3D</span>
+                              <span>360° Studio</span>
                               <span aria-hidden="true">→</span>
                             </button>
                           </motion.div>

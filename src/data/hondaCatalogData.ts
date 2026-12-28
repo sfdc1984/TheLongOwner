@@ -454,7 +454,7 @@ export const HONDA_INDIA_LINEUP: HondaVehicleModel[] = [
     fuelTypes: ['Electric'],
     badge: 'NEW EV FLAGSHIP',
     startingPrice: '₹ 18,99,000*',
-    priceSubtext: 'BaaS option from ₹ 10.89 Lakh + ₹3.89/km • Ultra Dual-Tone ₹ 21,29,000',
+    priceSubtext: 'Ex-showroom • BaaS from ₹ 10.89L + ₹3.89/km • Ultra from ₹ 20,99,000',
     image: 'media/lineup/alpha.png',
     officialUrl: 'https://www.hondacarindia.com/honda-alpha',
     virtualShowroomUrl:
@@ -607,7 +607,7 @@ export const HONDA_INDIA_LINEUP: HondaVehicleModel[] = [
     fuelTypes: ['Petrol', 'Hybrid'],
     badge: 'e:HEV + PETROL',
     startingPrice: '₹ 11,99,900*',
-    priceSubtext: 'Ex-showroom • 40 L Fuel Tank • Up to 253 Nm e:HEV Torque',
+    priceSubtext: 'Ex-showroom • Petrol SV MT • e:HEV from ~₹ 17.87L (253 Nm)',
     image: 'media/lineup/city.png',
     officialUrl: 'https://www.hondacarindia.com/honda-city',
     virtualShowroomUrl: 'https://virtualshowroom.hondacarindia.com/honda-city/#/car/honda-city',
