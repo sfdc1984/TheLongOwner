@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, lazy, Suspense } from "react";
 import { MotionConfig } from "framer-motion";
 import { Navbar, type AppRoute } from "./components/Navbar";
 import { ShowroomHero } from "./components/ShowroomHero";
+import { SecondTestDrive } from "./components/SecondTestDrive";
 import { RouteDiorama } from "./components/RouteDiorama";
 import { DriveLabSection } from "./components/DriveLabSection";
 import { TelemetryTheater } from "./components/TelemetryTheater";
@@ -160,6 +161,13 @@ export function App() {
                 setSelectedDiscoveryId(id);
                 document.getElementById("drivelab")?.scrollIntoView({ behavior: "smooth" });
               }}
+            />
+            <SecondTestDrive
+              onOpenDiscovery={(id) => {
+                setSelectedDiscoveryId(id);
+                document.getElementById("drivelab")?.scrollIntoView({ behavior: "smooth" });
+              }}
+              onOpenReport={() => navigate("report")}
             />
             <RouteDiorama />
             <DriveLabSection

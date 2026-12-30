@@ -24,7 +24,7 @@ interface NavbarProps {
 
 const JOURNAL_LINKS = [
   { label: "Overview", id: "showroom" },
-  { label: "Findings", id: "findings" },
+  { label: "Test Drive", id: "second-test-drive" },
   { label: "NH 44", id: "expedition" },
   { label: "DriveLab", id: "drivelab" },
   { label: "Telemetry", id: "telemetry" },

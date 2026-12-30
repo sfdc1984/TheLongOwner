@@ -272,7 +272,7 @@ export function RouteDiorama() {
           </div>
 
           {/* Main Diorama Canvas + Diegetic Popup Split (locked height so arrows never jump between Leg 01–08) */}
-          <div className="relative grid lg:grid-cols-12 lg:h-[680px] bg-[#161d18]">
+          <div className="relative grid lg:grid-cols-12 lg:h-[740px] bg-[#161d18]">
             {/* Left / Center Real Three.js 3D Tilt-Shift Terrain World */}
             <div className="lg:col-span-7 relative overflow-hidden h-[420px] sm:h-[520px] lg:h-full">
               {/* Tilt-shift depth-of-field soft edge vignette */}
@@ -353,9 +353,9 @@ export function RouteDiorama() {
               </div>
             </div>
 
-            {/* Right Diegetic Cream Landmark Story Card (fixed inner height on desktop, smooth scroll if text is long) */}
-            <div className="lg:col-span-5 h-full min-h-0 bg-[#12171f]/95 border-t lg:border-t-0 lg:border-l border-white/10 p-5 sm:p-6 flex flex-col justify-between gap-4 overflow-hidden">
-              <div className="flex-1 min-h-0 overflow-y-auto pr-0.5">
+            {/* Right Diegetic Cream Landmark Story Card (locked flex column so photo, story, telemetry & leg bar never clip) */}
+            <div className="lg:col-span-5 h-full min-h-0 bg-[#12171f]/95 border-t lg:border-t-0 lg:border-l border-white/10 p-4 sm:p-5 flex flex-col justify-between gap-3.5 overflow-hidden">
+              <div className="flex-1 min-h-0 flex flex-col">
               <AnimatePresence mode="wait">
                 <motion.div
                   key={activeLeg.id}
@@ -363,11 +363,11 @@ export function RouteDiorama() {
                   animate={{ opacity: 1, x: 0 }}
                   exit={{ opacity: 0, x: -10 }}
                   transition={{ duration: 0.32 }}
-                  className="space-y-4"
+                  className="flex-1 min-h-0 flex flex-col gap-3.5"
                 >
                   {/* Warm Cream Diegetic Landmark Card */}
-                  <div className="rounded-2xl overflow-hidden bg-[#f6f0dc] text-[#1f1c14] shadow-xl border border-black/10">
-                    <div className="relative aspect-[16/9] bg-black">
+                  <div className="flex-1 min-h-0 rounded-2xl overflow-hidden bg-[#f6f0dc] text-[#1f1c14] shadow-xl border border-black/10 flex flex-col">
+                    <div className="relative aspect-[16/9] lg:aspect-[16/8.2] shrink-0 bg-black">
                       {showVideo && activeLeg.video ? (
                         <video
                           key={activeLeg.video}
@@ -413,67 +413,69 @@ export function RouteDiorama() {
                       )}
                     </div>
 
-                    <div className="p-4 space-y-2">
-                      <div className="flex items-center justify-between text-[11px] font-mono text-[#6a5c43]">
-                        <span>{activeLeg.dateRange}</span>
-                        <span>
-                          {activeLeg.coords.lat.toFixed(2)}°N,{" "}
-                          {activeLeg.coords.lon.toFixed(2)}°E
-                        </span>
+                    <div className="p-4 flex-1 min-h-0 overflow-y-auto flex flex-col justify-between gap-2">
+                      <div className="space-y-1.5">
+                        <div className="flex items-center justify-between gap-2 text-[10.5px] font-mono text-[#6a5c43]">
+                          <span className="truncate">{activeLeg.dateRange}</span>
+                          <span className="shrink-0 tabular-nums">
+                            {activeLeg.coords.lat.toFixed(2)}°N,{" "}
+                            {activeLeg.coords.lon.toFixed(2)}°E
+                          </span>
+                        </div>
+
+                        <h3 className="text-base sm:text-[17px] font-bold leading-snug text-[#1f1c14]">
+                          {activeLeg.from} → {activeLeg.to}
+                        </h3>
+                        <p className="text-xs sm:text-[13px] text-[#3d3629] leading-relaxed">
+                          {activeLeg.story}
+                        </p>
                       </div>
 
-                      <h3 className="text-lg font-bold leading-snug text-[#1f1c14]">
-                        {activeLeg.from} → {activeLeg.to}
-                      </h3>
-                      <p className="text-xs sm:text-sm text-[#3d3629] leading-relaxed">
-                        {activeLeg.story}
-                      </p>
-
-                      <div className="pt-2 border-t border-black/10 flex items-center justify-between text-xs font-semibold text-[#8c5209]">
-                        <span>Elevate Pro: {activeLeg.elevatePro}</span>
+                      <div className="pt-2 border-t border-black/10 text-xs font-semibold text-[#8c5209] leading-snug">
+                        <span>Owner Note: {activeLeg.elevatePro}</span>
                       </div>
                     </div>
                   </div>
 
-                  {/* Honda Connect Leg Telemetry Grid */}
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                    <div className="rounded-xl bg-white/[0.04] border border-white/10 p-3">
-                      <div className="flex items-center gap-1 text-[10px] text-[#9eaab6] uppercase">
-                        <MapPin className="w-3 h-3 text-[#e4b04a]" />
+                  {/* Honda Connect Leg Telemetry Grid — single-line labels & units so all 4 boxes stay equal height */}
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 shrink-0">
+                    <div className="rounded-xl bg-white/[0.04] border border-white/10 px-2.5 py-2.5 min-w-0">
+                      <div className="flex items-center gap-1 text-[9.5px] text-[#9eaab6] uppercase whitespace-nowrap">
+                        <MapPin className="w-3 h-3 text-[#e4b04a] shrink-0" />
                         <span>Distance</span>
                       </div>
-                      <div className="text-base font-bold text-white mt-1 tabular-nums">
-                        {activeLeg.distanceKm} km
+                      <div className="text-sm font-bold text-white mt-1 tabular-nums whitespace-nowrap">
+                        {activeLeg.distanceKm} <span className="text-[11px] font-normal text-white/65">km</span>
                       </div>
                     </div>
 
-                    <div className="rounded-xl bg-white/[0.04] border border-white/10 p-3">
-                      <div className="flex items-center gap-1 text-[10px] text-[#9eaab6] uppercase">
-                        <Gauge className="w-3 h-3 text-[#58a6ff]" />
+                    <div className="rounded-xl bg-white/[0.04] border border-white/10 px-2.5 py-2.5 min-w-0">
+                      <div className="flex items-center gap-1 text-[9.5px] text-[#9eaab6] uppercase whitespace-nowrap">
+                        <Gauge className="w-3 h-3 text-[#58a6ff] shrink-0" />
                         <span>Avg Speed</span>
                       </div>
-                      <div className="text-base font-bold text-white mt-1 tabular-nums">
-                        {activeLeg.avgSpeedKmh} km/h
+                      <div className="text-sm font-bold text-white mt-1 tabular-nums whitespace-nowrap">
+                        {activeLeg.avgSpeedKmh} <span className="text-[11px] font-normal text-white/65">km/h</span>
                       </div>
                     </div>
 
-                    <div className="rounded-xl bg-white/[0.04] border border-white/10 p-3">
-                      <div className="flex items-center gap-1 text-[10px] text-[#9eaab6] uppercase">
-                        <Clock className="w-3 h-3 text-[#34A853]" />
+                    <div className="rounded-xl bg-white/[0.04] border border-white/10 px-2.5 py-2.5 min-w-0">
+                      <div className="flex items-center gap-1 text-[9.5px] text-[#9eaab6] uppercase whitespace-nowrap">
+                        <Clock className="w-3 h-3 text-[#34A853] shrink-0" />
                         <span>Duration</span>
                       </div>
-                      <div className="text-base font-bold text-white mt-1 tabular-nums">
+                      <div className="text-sm font-bold text-white mt-1 tabular-nums whitespace-nowrap">
                         {activeLeg.duration}
                       </div>
                     </div>
 
-                    <div className="rounded-xl bg-white/[0.04] border border-white/10 p-3">
-                      <div className="flex items-center gap-1 text-[10px] text-[#9eaab6] uppercase">
-                        <Award className="w-3 h-3 text-[#ffd100]" />
-                        <span>Score</span>
+                    <div className="rounded-xl bg-white/[0.04] border border-white/10 px-2.5 py-2.5 min-w-0">
+                      <div className="flex items-center gap-1 text-[9.5px] text-[#9eaab6] uppercase whitespace-nowrap">
+                        <Award className="w-3 h-3 text-[#ffd100] shrink-0" />
+                        <span>App Score</span>
                       </div>
-                      <div className="text-base font-bold text-[#ffd100] mt-1 tabular-nums">
-                        {activeLeg.driveScore} / 100
+                      <div className="text-sm font-bold text-[#ffd100] mt-1 tabular-nums whitespace-nowrap">
+                        {activeLeg.driveScore} <span className="text-[11px] font-normal text-[#ffd100]/70">/100</span>
                       </div>
                     </div>
                   </div>
@@ -482,7 +484,7 @@ export function RouteDiorama() {
               </div>
 
               {/* 8-Leg Quick Switcher Timeline */}
-              <div className="space-y-2 pt-2 border-t border-white/10">
+              <div className="space-y-2 pt-2.5 border-t border-white/10 shrink-0">
                 <div className="flex items-center justify-between text-[11px] font-mono text-[#9eaab6]">
                   <span>SELECT HIGHWAY LEG</span>
                   <span>{activeLeg.odometerHint}</span>

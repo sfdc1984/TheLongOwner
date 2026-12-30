@@ -21,7 +21,9 @@ export type AnalyticsEventName =
   | "field_report_native_share"
   | "field_report_print_pdf"
   | "field_report_evidence_click"
-  | "field_report_contact_click";
+  | "field_report_contact_click"
+  | "second_test_drive_select"
+  | "second_test_drive_reveal";
 
 export function trackPageView(path: string, title: string) {
   try {
