@@ -47,13 +47,18 @@ interface LineupScrollShowcaseProps {
   hideRail?: boolean;
 }
 
-/** Per-model optical zoom normalizing transparent margins so all 5 cars command the 360° turntable evenly */
-const TURNTABLE_ZOOM: Record<string, { scale: number; yPct: number }> = {
-  "new-amaze": { scale: 1.24, yPct: 7 },
-  "new-city": { scale: 1.28, yPct: 3 },
-  "new-elevate": { scale: 1.24, yPct: 2 },
-  "all-new-zrv": { scale: 1.32, yPct: 4 },
-  "honda-alpha": { scale: 1.04, yPct: -1 },
+/**
+ * Exact real-world proportional scale & baseline alignment inside `aspect-[16/7.2]` (transformOrigin: "50% 100%").
+ * Derived from each model's measured PNG opaque bounds + official India vehicle heights:
+ * Elevate 1,650mm | ZR-V 1,620mm | ALPHA ~1,600mm | Amaze 1,500mm | City 1,489mm
+ * Lands every car's tires on the exact same floor baseline (~94% of stage) squarely ON the hex tiles.
+ */
+const TURNTABLE_PROPORTIONS: Record<string, { scale: number; yPct: number }> = {
+  "new-amaze": { scale: 0.97, yPct: 9.6 },
+  "new-city": { scale: 1.31, yPct: 22.2 },
+  "new-elevate": { scale: 1.30, yPct: 18.2 },
+  "all-new-zrv": { scale: 1.60, yPct: 33.3 },
+  "honda-alpha": { scale: 0.96, yPct: 3.4 },
 };
 
 const NUMERIC_SPECS: Record<
@@ -164,8 +169,8 @@ export function LineupScrollShowcase({
     offset: ["start end", "center center"],
   });
 
-  const carScale = useTransform(scrollYProgress, [0, 0.5, 1], [0.94, 1.04, 0.98]);
-  const carY = useTransform(scrollYProgress, [0, 0.5, 1], [22, 0, -14]);
+  const carScale = useTransform(scrollYProgress, [0, 0.5, 1], [0.97, 1.03, 0.99]);
+  const carY = useTransform(scrollYProgress, [0, 0.5, 1], [6, 0, -2]);
   const spotX = useTransform(scrollYProgress, [0, 1], ["18%", "82%"]);
   const wordmarkX = useTransform(scrollYProgress, [0, 1], ["-6%", "6%"]);
   const barScale = useTransform(compareScroll, [0.15, 0.9], [0, 1]);
@@ -319,7 +324,7 @@ export function LineupScrollShowcase({
           onClick={toggleSound}
           aria-pressed={soundOn}
           aria-label={soundOn ? "Mute scroll-driven 1.5L i-VTEC engine sound" : "Enable scroll-driven 1.5L i-VTEC engine sound"}
-          className={`fixed bottom-5 left-5 z-40 inline-flex items-center gap-2 min-h-[42px] px-3.5 rounded-full border backdrop-blur-md text-[11px] font-mono uppercase tracking-[0.14em] transition-colors cursor-pointer shadow-lg ${
+          className={`fixed bottom-[152px] left-4 2xl:bottom-5 2xl:left-5 z-40 inline-flex items-center gap-2 min-h-[40px] px-3.5 rounded-full border backdrop-blur-md text-[11px] font-mono uppercase tracking-[0.14em] transition-colors cursor-pointer shadow-lg ${
             soundOn
               ? "bg-[#e4b04a] border-[#e4b04a] text-[#07090d] font-bold"
               : "bg-[#07090d]/82 border-white/15 text-white/80 hover:border-[#e4b04a]/60 hover:text-white"
@@ -462,14 +467,18 @@ export function LineupScrollShowcase({
               </motion.div>
             )}
 
-            {/* Dedicated Hex Floor Plane seated behind wheels & reflection ONLY — never under the text dock */}
+            {/* Dedicated Hex Floor Plane seated behind wheels & reflection ONLY — generous height so all 5 cars stay planted ON the hexagons! */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-[-34%] bottom-0 h-[44%] overflow-hidden"
+              className="pointer-events-none absolute inset-x-[-34%] bottom-0 h-[58%] overflow-hidden"
               style={{
                 backgroundColor: "#020306",
-                transform: "perspective(540px) rotateX(62deg)",
+                transform: "perspective(520px) rotateX(60deg)",
                 transformOrigin: "center bottom",
+                maskImage:
+                  "linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.45) 18%, rgba(0,0,0,1) 42%, rgba(0,0,0,1) 100%)",
+                WebkitMaskImage:
+                  "linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.45) 18%, rgba(0,0,0,1) 42%, rgba(0,0,0,1) 100%)",
               }}
             >
               <div
@@ -491,44 +500,30 @@ export function LineupScrollShowcase({
             </div>
 
             <motion.div
-              style={shouldReduceMotion ? undefined : { scale: carScale, y: carY }}
-              className="relative z-10 w-full max-w-5xl aspect-[16/7.2] flex flex-col items-center justify-center -translate-y-1 sm:-translate-y-2"
+              style={shouldReduceMotion ? undefined : { scale: carScale, y: carY, transformOrigin: "50% 94%" }}
+              className="relative z-10 w-full max-w-5xl aspect-[16/7.2] flex flex-col items-center justify-end"
             >
               {(() => {
-                const zoom = TURNTABLE_ZOOM[activeCar.id] ?? { scale: 1.15, yPct: 0 };
+                const prop = TURNTABLE_PROPORTIONS[activeCar.id] ?? { scale: 1.0, yPct: 8 };
                 return (
                   <div
                     className="relative w-full h-full flex items-center justify-center transition-transform duration-300"
-                    style={{ transform: `translateY(${zoom.yPct}%) scale(${zoom.scale})` }}
+                    style={{
+                      transformOrigin: "50% 100%",
+                      transform: `translateY(${prop.yPct}%) scale(${prop.scale})`,
+                    }}
                   >
                     <div
                       aria-hidden="true"
-                      className="absolute bottom-[6%] left-1/2 -translate-x-1/2 w-[68%] h-10 rounded-[100%] bg-black/80 blur-2xl"
+                      className="absolute left-1/2 -translate-x-1/2 w-[66%] h-9 rounded-[100%] bg-black/85 blur-xl"
+                      style={{ bottom: `calc(${prop.yPct > 15 ? 14 : 6}%)` }}
                     />
                     <img
                       src={currentFrameUrl}
                       alt={`${activeCar.name} — angle ${spinFrame * 10}°`}
-                      className="relative z-10 w-full h-full object-contain drop-shadow-[0_26px_44px_rgba(0,0,0,0.6)]"
+                      className="relative z-10 w-full h-full object-contain drop-shadow-[0_20px_36px_rgba(0,0,0,0.65)]"
                       draggable={false}
                     />
-                    {/* Live mirrored floor reflection sitting right ON the hex tiles */}
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-x-0 top-[82%] h-[36%] overflow-hidden opacity-30"
-                      style={{
-                        maskImage:
-                          "linear-gradient(to bottom, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.35) 50%, transparent 96%)",
-                        WebkitMaskImage:
-                          "linear-gradient(to bottom, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.35) 50%, transparent 96%)",
-                      }}
-                    >
-                      <img
-                        src={currentFrameUrl}
-                        alt=""
-                        draggable={false}
-                        className="w-full h-full object-contain origin-center scale-y-[-1] blur-[1px]"
-                      />
-                    </div>
                   </div>
                 );
               })()}

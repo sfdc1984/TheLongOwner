@@ -279,7 +279,11 @@ function getModelFrameUrl(carId: string, colorIdx: number, frame: number): strin
   if (!cfg) return null;
   const slug = cfg.colorSlugs[colorIdx] ?? cfg.fallbackSlug;
   const f = ((frame % 36) + 36) % 36;
-  return `${cfg.folder}/${slug}/${String(f).padStart(2, "0")}.webp`;
+  const suffix =
+    carId === "all-new-zrv" || carId === "new-city" || carId === "honda-alpha"
+      ? "?v=3"
+      : "";
+  return `${cfg.folder}/${slug}/${String(f).padStart(2, "0")}.webp${suffix}`;
 }
 
 function getAvailableColors(car: HondaVehicleModel) {
