@@ -890,8 +890,9 @@ export const DISCOVERIES: DiscoveryArticle[] = [
     tryItYourself:
       "Review one completed Honda Connect leg right after a long drive — spot the single harsh-brake moment and notice how anticipation fixes it next stint.",
     evidenceTags: ["Telemetry", "Honda Connect", "Owner Logs"],
-    photo: "media/photos/hc-trips-2.png",
-    photoCaption: "Real Honda Connect trip logs showing 99/100 app scores (plate redacted for sharing).",
+    photo: "media/photos/hc-leg-08.png",
+    photoCaption:
+      "Cropped Honda Connect highway logs totaling 1,316.43 km across Legs 05–08 (98 / 99 / 99 / 99) — status bar & plate header trimmed for clarity.",
   },
 ];
 

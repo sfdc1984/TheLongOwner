@@ -12,6 +12,7 @@ import {
   ThumbsDown,
   ThumbsUp,
 } from "lucide-react";
+import { MidClusterDiagram } from "../components/DriveLabDiagrams";
 import { ROUTE_LEGS, OWNERSHIP_PASSPORT } from "../data/elevateData";
 import {
   buildFieldReportShareUrl,
@@ -22,6 +23,8 @@ import {
 interface FieldReportPageProps {
   onNavigateHome: () => void;
   onOpenDiscovery: (discoveryId: string) => void;
+  onOpenDiagrams: () => void;
+  onOpenTelemetry: () => void;
   onOpenRoute: () => void;
 }
 
@@ -45,6 +48,9 @@ const WHAT_WORKED = [
     linkLabel: "Read DriveLab note",
     kind: "discovery" as const,
     discoveryId: "bonnet-flanks",
+    photo: "media/photos/bonnet-golden-hour.jpg",
+    photoAlt: "Driver-seat view over the sculpted white bonnet edges on an open highway",
+    photoBadge: "DRIVER-SEAT VIEW",
   },
   {
     id: "work-economy",
@@ -52,9 +58,11 @@ const WHAT_WORKED = [
     title: "Predictable, repeatable highway fuel economy",
     detail:
       "Multi-hundred-km NH 44 stretches consistently showed 20.1–20.2 km/l on the MID at a steady 78–82 km/h cruise, while the long-term 4,006 km mixed Trip A settled at 16.0 km/l.",
-    linkLabel: "See economy logs",
-    kind: "discovery" as const,
-    discoveryId: "honda-connect-insights",
+    linkLabel: "View cluster & app proof",
+    kind: "telemetry" as const,
+    photo: "media/photos/cluster-day-80kmh.jpg",
+    photoAlt: "Honda Elevate MID cluster displaying 80 km/h and 20.2 km/l average in D mode",
+    photoBadge: "MID • 20.2 KM/L",
   },
   {
     id: "work-seating",
@@ -65,6 +73,9 @@ const WHAT_WORKED = [
     linkLabel: "Read seating note",
     kind: "discovery" as const,
     discoveryId: "h-point",
+    photo: "media/photos/night-led-throw.jpg",
+    photoAlt: "Overnight highway view showing Elevate cockpit cluster and clean LED headlight throw",
+    photoBadge: "NIGHT STINT • 72 KM/H",
   },
   {
     id: "work-clearance",
@@ -74,6 +85,9 @@ const WHAT_WORKED = [
       "Across 2,563.14 km of logged interstate highways and temporary roadworks with touring luggage, ground clearance and 55-profile tyres handled uneven transitions calmly.",
     linkLabel: "Open NH 44 route",
     kind: "route" as const,
+    photo: "media/photos/satpura-rock-cut.jpg",
+    photoAlt: "Honda Elevate driving past Satpura rock-cut highway hills along NH 44",
+    photoBadge: "NH 44 • SATPURA",
   },
 ];
 
@@ -96,7 +110,7 @@ const FEEDBACK_CARDS: FeedbackCard[] = [
     summary:
       "In stop-and-go traffic and gentle highway cruises, the naturally aspirated 1.5L i-VTEC + CVT pairing remains calm, smooth, and predictable without dual-clutch hesitation.",
     roadMoment: "4,006 km mixed Trip A and 8 consecutive highway stints without drivetrain annoyance.",
-    evidenceTarget: { label: "Honda Connect log", kind: "discovery", id: "honda-connect-insights" },
+    evidenceTarget: { label: "CVT refinement note", kind: "discovery", id: "driver-fatigue" },
   },
   {
     id: "keep-clearance",
@@ -125,13 +139,15 @@ const FEEDBACK_CARDS: FeedbackCard[] = [
     summary:
       "Long-distance owners who track mileage and driving habits would benefit from easy CSV/trip-summary export and clearer explanation of how each app score is weighted.",
     roadMoment: "Manually reconciled 8 individual trip logs after the Nov 2026 Jalandhar–Bengaluru run.",
-    evidenceTarget: { label: "Telemetry notes", kind: "discovery", id: "honda-connect-insights" },
+    evidenceTarget: { label: "Honda Connect logs", kind: "discovery", id: "honda-connect-insights" },
   },
 ];
 
 export function FieldReportPage({
   onNavigateHome,
   onOpenDiscovery,
+  onOpenDiagrams,
+  onOpenTelemetry,
   onOpenRoute,
 }: FieldReportPageProps) {
   const [copiedMain, setCopiedMain] = useState(false);
@@ -219,13 +235,21 @@ export function FieldReportPage({
     window.setTimeout(() => setCopiedCardId(null), 2000);
   };
 
-  const handleEvidenceClick = (targetId: string, kind: "discovery" | "route", id?: string) => {
+  const handleEvidenceClick = (
+    targetId: string,
+    kind: "discovery" | "diagrams" | "telemetry" | "route",
+    id?: string
+  ) => {
     trackEvent("field_report_evidence_click", {
       target_id: targetId,
       target_kind: kind,
     });
     if (kind === "route") {
       onOpenRoute();
+    } else if (kind === "diagrams") {
+      onOpenDiagrams();
+    } else if (kind === "telemetry") {
+      onOpenTelemetry();
     } else if (id) {
       onOpenDiscovery(id);
     }
@@ -308,99 +332,115 @@ export function FieldReportPage({
           </div>
         </div>
 
-        {/* Report Header & Independent Disclosure */}
-        <section className="rounded-3xl border border-white/12 bg-[#0d121a] print:bg-white print:border-slate-300 p-5 sm:p-8 space-y-5 print-avoid-break overflow-hidden">
-          <div className="inline-flex max-w-full items-center gap-2 px-3 py-1.5 rounded-2xl sm:rounded-full bg-[#e4b04a]/10 border border-[#e4b04a]/35 text-[10px] sm:text-[11px] font-mono uppercase tracking-[0.08em] sm:tracking-[0.14em] text-[#e4b04a] print:text-amber-800 print:border-amber-400 print:bg-amber-50 leading-snug">
-            <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
-            <span>Independent owner project. Not affiliated with Honda Cars India.</span>
-          </div>
-
-          <div className="space-y-2.5">
-            <div className="text-[11px] sm:text-xs font-mono uppercase tracking-[0.12em] sm:tracking-[0.2em] text-[#9eaab6] print:text-slate-600">
-              Owner Field Report • 18 Jan 2024 – Nov 2026
-            </div>
-            <h1 className="text-3xl sm:text-5xl font-bold tracking-tight text-white print:text-slate-900 leading-[1.06]">
-              Honda Elevate ZX CVT:
-              <br />
-              <span className="text-[#e4b04a] print:text-amber-700">25,249 km</span> Field Report
-            </h1>
-            <p className="text-sm sm:text-base text-[#b7c2d0] print:text-slate-700 leading-relaxed max-w-2xl">
-              A concise, single-owner summary built to be read in two minutes on a phone
-              or forwarded cleanly: what worked over {OWNERSHIP_PASSPORT.ownershipDays.toLocaleString("en-IN")} days,
-              what I’d change, and the exact trip logs behind each observation.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 border-t border-white/10 print:border-slate-200 tabular-nums">
-            <div>
-              <div className="text-[10px] font-mono uppercase tracking-wider text-[#9eaab6] print:text-slate-500">
-                Vehicle
+        {/* Report Header & Independent Disclosure (Full-Width Banner + Content) */}
+        <section className="rounded-3xl border border-white/12 bg-[#0d121a] print:bg-white print:border-slate-300 overflow-hidden print-avoid-break">
+          <div className="relative aspect-[16/9] sm:aspect-[21/8.5] w-full bg-black border-b border-white/10 print:border-slate-300 overflow-hidden">
+            <img
+              src="media/photos/elevate-side-blr.jpg"
+              alt="Owner's Platinum White Pearl Honda Elevate ZX CVT parked in Bengaluru after the 2,681 km NH 44 run"
+              className="w-full h-full object-cover object-[50%_62%]"
+            />
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0d121a] via-[#0d121a]/15 to-transparent print:hidden" />
+            <div className="absolute top-3.5 left-3.5 right-3.5 flex flex-wrap items-center justify-between gap-2">
+              <div className="inline-flex max-w-full items-center gap-2 px-3 py-1 rounded-full bg-black/75 backdrop-blur-md border border-[#e4b04a]/45 text-[10px] sm:text-[11px] font-mono uppercase tracking-[0.08em] sm:tracking-[0.14em] text-[#e4b04a] print:text-amber-800 print:border-amber-400 print:bg-amber-50 leading-snug">
+                <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
+                <span>Independent owner project. Not affiliated with Honda Cars India.</span>
               </div>
-              <div className="text-sm font-semibold text-white print:text-slate-900 mt-0.5">
-                2024 Elevate ZX CVT
-              </div>
-            </div>
-            <div>
-              <div className="text-[10px] font-mono uppercase tracking-wider text-[#9eaab6] print:text-slate-500">
-                Odometer
-              </div>
-              <div className="text-sm font-semibold text-white print:text-slate-900 mt-0.5">
-                25,249 km
-              </div>
-            </div>
-            <div>
-              <div className="text-[10px] font-mono uppercase tracking-wider text-[#9eaab6] print:text-slate-500">
-                Cruise / Mixed Avg
-              </div>
-              <div className="text-sm font-semibold text-white print:text-slate-900 mt-0.5">
-                20.2 / 16.0 km/l
-              </div>
-            </div>
-            <div>
-              <div className="text-[10px] font-mono uppercase tracking-wider text-[#9eaab6] print:text-slate-500">
-                Nov 2026 Run
-              </div>
-              <div className="text-sm font-semibold text-white print:text-slate-900 mt-0.5">
-                2,681 km (7 days)
-              </div>
+              <span className="hidden sm:inline-flex px-2.5 py-1 rounded-full bg-black/75 backdrop-blur-md border border-white/15 text-[10px] font-mono uppercase tracking-wider text-white/90">
+                Owner Vehicle • BLR Arrival • 25,249 km
+              </span>
             </div>
           </div>
 
-          {/* Visible Owner Contact Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-white/10 print:border-slate-200 text-xs">
-            <span className="text-[#9eaab6] print:text-slate-600">
-              Author: <strong className="text-white print:text-slate-900">TheLongOwner</strong>{" "}
-              (single private owner, zero sponsorships)
-            </span>
-            <div className="flex items-center gap-2 no-print">
-              {!revealedEmail ? (
-                <button
-                  type="button"
-                  onClick={handleRevealEmail}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/5 border border-white/15 text-white hover:border-[#e4b04a] transition-colors cursor-pointer"
-                >
-                  <Mail className="w-3.5 h-3.5 text-[#e4b04a]" />
-                  <span>Contact Owner</span>
-                </button>
-              ) : (
-                <div className="inline-flex items-center gap-1.5 pl-3 pr-1.5 py-1 rounded-full bg-white/10 border border-[#e4b04a]/45 text-white">
-                  <Mail className="w-3.5 h-3.5 text-[#e4b04a] shrink-0" />
-                  <a
-                    href={`mailto:${revealedEmail}`}
-                    onClick={() => trackEvent("field_report_contact_click", { action: "mailto" })}
-                    className="hover:text-[#e4b04a] transition-colors"
-                  >
-                    {revealedEmail}
-                  </a>
+          <div className="p-5 sm:p-8 space-y-5">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+              <div className="space-y-2 max-w-2xl">
+                <div className="text-[11px] sm:text-xs font-mono uppercase tracking-[0.12em] sm:tracking-[0.2em] text-[#9eaab6] print:text-slate-600">
+                  Owner Field Report • 18 Jan 2024 – Nov 2026
+                </div>
+                <h1 className="text-3xl sm:text-5xl font-bold tracking-tight text-white print:text-slate-900 leading-[1.06]">
+                  Honda Elevate ZX CVT:{" "}
+                  <span className="text-[#e4b04a] print:text-amber-700">25,249 km</span> Field Report
+                </h1>
+                <p className="text-sm sm:text-base text-[#b7c2d0] print:text-slate-700 leading-relaxed">
+                  A concise, single-owner summary built to be read in two minutes on a phone
+                  or forwarded cleanly: what worked over {OWNERSHIP_PASSPORT.ownershipDays.toLocaleString("en-IN")} days,
+                  what I’d change, and the exact trip logs behind each observation.
+                </p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-4 border-t border-white/10 print:border-slate-200 tabular-nums">
+              <div>
+                <div className="text-[10px] font-mono uppercase tracking-wider text-[#9eaab6] print:text-slate-500">
+                  Vehicle
+                </div>
+                <div className="text-sm font-semibold text-white print:text-slate-900 mt-0.5">
+                  2024 Elevate ZX CVT
+                </div>
+              </div>
+              <div>
+                <div className="text-[10px] font-mono uppercase tracking-wider text-[#9eaab6] print:text-slate-500">
+                  Odometer
+                </div>
+                <div className="text-sm font-semibold text-white print:text-slate-900 mt-0.5">
+                  25,249 km
+                </div>
+              </div>
+              <div>
+                <div className="text-[10px] font-mono uppercase tracking-wider text-[#9eaab6] print:text-slate-500">
+                  Cruise / Mixed Avg
+                </div>
+                <div className="text-sm font-semibold text-white print:text-slate-900 mt-0.5">
+                  20.2 / 16.0 km/l
+                </div>
+              </div>
+              <div>
+                <div className="text-[10px] font-mono uppercase tracking-wider text-[#9eaab6] print:text-slate-500">
+                  Nov 2026 Run
+                </div>
+                <div className="text-sm font-semibold text-white print:text-slate-900 mt-0.5">
+                  2,681 km (7 days)
+                </div>
+              </div>
+            </div>
+
+            {/* Visible Owner Contact Bar */}
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-white/10 print:border-slate-200 text-xs">
+              <span className="text-[#9eaab6] print:text-slate-600">
+                Author: <strong className="text-white print:text-slate-900">TheLongOwner</strong>{" "}
+                (single private owner, zero sponsorships)
+              </span>
+              <div className="flex items-center gap-2 no-print">
+                {!revealedEmail ? (
                   <button
                     type="button"
-                    onClick={handleCopyEmail}
-                    className="px-2 py-0.5 rounded-full bg-[#e4b04a] text-[#07090d] text-[10px] font-bold cursor-pointer"
+                    onClick={handleRevealEmail}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/5 border border-white/15 text-white hover:border-[#e4b04a] transition-colors cursor-pointer"
                   >
-                    {copiedEmail ? "Copied" : "Copy"}
+                    <Mail className="w-3.5 h-3.5 text-[#e4b04a]" />
+                    <span>Contact Owner</span>
                   </button>
-                </div>
-              )}
+                ) : (
+                  <div className="inline-flex items-center gap-1.5 pl-3 pr-1.5 py-1 rounded-full bg-white/10 border border-[#e4b04a]/45 text-white">
+                    <Mail className="w-3.5 h-3.5 text-[#e4b04a] shrink-0" />
+                    <a
+                      href={`mailto:${revealedEmail}`}
+                      onClick={() => trackEvent("field_report_contact_click", { action: "mailto" })}
+                      className="hover:text-[#e4b04a] transition-colors"
+                    >
+                      {revealedEmail}
+                    </a>
+                    <button
+                      type="button"
+                      onClick={handleCopyEmail}
+                      className="px-2 py-0.5 rounded-full bg-[#e4b04a] text-[#07090d] text-[10px] font-bold cursor-pointer"
+                    >
+                      {copiedEmail ? "Copied" : "Copy"}
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         </section>
@@ -418,31 +458,49 @@ export function FieldReportPage({
 
           <div className="grid sm:grid-cols-2 gap-4">
             {WHAT_WORKED.map((item) => (
-              <div
+              <article
                 key={item.id}
-                className="rounded-2xl border border-white/10 bg-[#11161f] print:bg-white print:border-slate-300 p-5 flex flex-col justify-between gap-4 print-avoid-break"
+                className="group rounded-2xl border border-white/10 bg-[#11161f] print:bg-white print:border-slate-300 overflow-hidden flex flex-col justify-between print-avoid-break hover:border-[#e4b04a]/40 transition-colors"
               >
-                <div className="space-y-1.5">
-                  <div className="text-[11px] font-mono uppercase tracking-wider text-[#e4b04a] print:text-amber-700">
-                    {item.metric}
-                  </div>
-                  <h3 className="text-base font-bold text-white print:text-slate-900">
-                    {item.title}
-                  </h3>
-                  <p className="text-xs sm:text-sm text-[#a8b4c4] print:text-slate-700 leading-relaxed">
-                    {item.detail}
-                  </p>
+                <div className="relative aspect-[16/9] w-full overflow-hidden bg-black">
+                  <img
+                    src={item.photo}
+                    alt={item.photoAlt}
+                    loading="lazy"
+                    decoding="async"
+                    className={`w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500 ${
+                      item.id === "work-sightlines" ? "object-bottom" : "object-center"
+                    }`}
+                  />
+                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#11161f] via-[#11161f]/15 to-transparent print:hidden" />
+                  <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-black/70 backdrop-blur-md border border-white/15 text-[10px] font-mono uppercase tracking-wider text-white/90">
+                    {item.photoBadge}
+                  </span>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => handleEvidenceClick(item.id, item.kind, item.discoveryId)}
-                  className="no-print self-start inline-flex items-center gap-1 text-xs font-semibold text-[#e4b04a] hover:underline cursor-pointer"
-                >
-                  <span>{item.linkLabel}</span>
-                  <ArrowUpRight className="w-3.5 h-3.5" />
-                </button>
-              </div>
+                <div className="p-5 flex-1 flex flex-col justify-between gap-4">
+                  <div className="space-y-1.5">
+                    <div className="text-[11px] font-mono uppercase tracking-wider text-[#e4b04a] print:text-amber-700">
+                      {item.metric}
+                    </div>
+                    <h3 className="text-base font-bold text-white print:text-slate-900">
+                      {item.title}
+                    </h3>
+                    <p className="text-xs sm:text-sm text-[#a8b4c4] print:text-slate-700 leading-relaxed">
+                      {item.detail}
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => handleEvidenceClick(item.id, item.kind, item.discoveryId)}
+                    className="no-print self-start inline-flex items-center gap-1 text-xs font-semibold text-[#e4b04a] hover:underline cursor-pointer"
+                  >
+                    <span>{item.linkLabel}</span>
+                    <ArrowUpRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </article>
             ))}
           </div>
         </section>
@@ -462,93 +520,108 @@ export function FieldReportPage({
             </p>
           </div>
 
-          <div className="space-y-3">
-            {FEEDBACK_CARDS.map((card) => {
-              const isKeep = card.type === "keep";
-              const isHighlighted = highlightedCardId === card.id;
+          <div className="grid lg:grid-cols-2 gap-4 items-start">
+            {(["keep", "change"] as const).map((groupType) => {
+              const isKeep = groupType === "keep";
+              const cards = FEEDBACK_CARDS.filter((c) => c.type === groupType);
               return (
-                <article
-                  key={card.id}
-                  id={card.id}
-                  className={`scroll-mt-24 rounded-2xl border p-5 transition-colors print-avoid-break ${
-                    isHighlighted
-                      ? "border-[#e4b04a] bg-[#e4b04a]/[0.08]"
-                      : isKeep
-                      ? "border-white/10 bg-[#11161f] print:bg-white print:border-slate-300"
-                      : "border-amber-500/25 bg-[#14151c] print:bg-amber-50/40 print:border-amber-400"
-                  }`}
-                >
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div className="space-y-1.5 flex-1 min-w-0">
-                      <div className="flex flex-wrap items-center gap-2 text-[10px] font-mono uppercase tracking-wider">
-                        <span
-                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border ${
-                            isKeep
-                              ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-400 print:text-emerald-800"
-                              : "border-amber-500/40 bg-amber-500/10 text-amber-300 print:text-amber-800"
-                          }`}
-                        >
-                          {isKeep ? (
-                            <ThumbsUp className="w-3 h-3" />
-                          ) : (
-                            <ThumbsDown className="w-3 h-3" />
-                          )}
-                          <span>{isKeep ? "Keep" : "Change"}</span>
-                        </span>
-                        <span className="text-[#9eaab6] print:text-slate-600">
-                          {card.category}
-                        </span>
-                      </div>
-
-                      <h3 className="text-base sm:text-lg font-bold text-white print:text-slate-900">
-                        {card.title}
-                      </h3>
-                      <p className="text-xs sm:text-sm text-[#b7c2d0] print:text-slate-700 leading-relaxed">
-                        {card.summary}
-                      </p>
-                      <p className="text-[11px] font-mono text-[#9eaab6] print:text-slate-600 pt-1">
-                        Road context: {card.roadMoment}
-                      </p>
-                    </div>
-
-                    <div className="no-print flex items-center gap-2 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => handleCopyCardLink(card)}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-white/12 bg-white/[0.04] text-[11px] font-medium text-white/80 hover:border-[#e4b04a] hover:text-[#e4b04a] transition-colors cursor-pointer"
-                      >
-                        {copiedCardId === card.id ? (
-                          <>
-                            <Check className="w-3 h-3 text-emerald-400" />
-                            <span>Copied</span>
-                          </>
-                        ) : (
-                          <>
-                            <Copy className="w-3 h-3" />
-                            <span>Copy card link</span>
-                          </>
-                        )}
-                      </button>
-                    </div>
+                <div key={groupType} className="space-y-3">
+                  <div
+                    className={`flex items-center justify-between px-3 py-2 rounded-xl border text-[11px] font-mono uppercase tracking-wider ${
+                      isKeep
+                        ? "border-emerald-500/30 bg-emerald-500/[0.06] text-emerald-400 print:text-emerald-800"
+                        : "border-amber-500/30 bg-amber-500/[0.06] text-amber-300 print:text-amber-800"
+                    }`}
+                  >
+                    <span className="inline-flex items-center gap-1.5">
+                      {isKeep ? (
+                        <ThumbsUp className="w-3.5 h-3.5" />
+                      ) : (
+                        <ThumbsDown className="w-3.5 h-3.5" />
+                      )}
+                      <span>{isKeep ? "What I’d Keep" : "What I’d Change"}</span>
+                    </span>
+                    <span>{cards.length} notes</span>
                   </div>
 
-                  {card.evidenceTarget && (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        handleEvidenceClick(
-                          card.id,
-                          card.evidenceTarget!.kind,
-                          card.evidenceTarget!.id
-                        )
-                      }
-                      className="no-print mt-3 inline-flex items-center gap-1 text-xs font-semibold text-[#e4b04a] hover:underline cursor-pointer"
-                    >
-                      <span>{card.evidenceTarget.label}</span>
-                      <ArrowUpRight className="w-3.5 h-3.5" />
-                    </button>
+                  {cards.map((card) => {
+                    const isHighlighted = highlightedCardId === card.id;
+                    return (
+                      <article
+                        key={card.id}
+                        id={card.id}
+                        className={`scroll-mt-24 rounded-2xl border p-4 sm:p-5 space-y-3 transition-colors print-avoid-break ${
+                          isHighlighted
+                            ? "border-[#e4b04a] bg-[#e4b04a]/[0.08]"
+                            : isKeep
+                            ? "border-white/10 bg-[#11161f] print:bg-white print:border-slate-300"
+                            : "border-amber-500/25 bg-[#14151c] print:bg-amber-50/40 print:border-amber-400"
+                        }`}
+                      >
+                        <div className="space-y-1.5">
+                          <div className="flex items-center justify-between gap-2 text-[10px] font-mono uppercase tracking-wider text-[#9eaab6] print:text-slate-600">
+                            <span>{card.category}</span>
+                            <button
+                              type="button"
+                              onClick={() => handleCopyCardLink(card)}
+                              className="no-print inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-white/12 bg-white/[0.04] text-[10px] font-medium normal-case tracking-normal text-white/80 hover:border-[#e4b04a] hover:text-[#e4b04a] transition-colors cursor-pointer shrink-0"
+                            >
+                              {copiedCardId === card.id ? (
+                                <>
+                                  <Check className="w-3 h-3 text-emerald-400" />
+                                  <span>Copied</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Copy className="w-3 h-3" />
+                                  <span>Copy link</span>
+                                </>
+                              )}
+                            </button>
+                          </div>
+
+                          <h3 className="text-base font-bold text-white print:text-slate-900 leading-snug">
+                            {card.title}
+                          </h3>
+                          <p className="text-xs sm:text-sm text-[#b7c2d0] print:text-slate-700 leading-relaxed">
+                            {card.summary}
+                          </p>
+                          <p className="text-[11px] font-mono text-[#9eaab6] print:text-slate-600 pt-1">
+                            Context: {card.roadMoment}
+                          </p>
+                        </div>
+
+                        {card.evidenceTarget && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleEvidenceClick(
+                                card.id,
+                                card.evidenceTarget!.kind,
+                                card.evidenceTarget!.id
+                              )
+                            }
+                            className="no-print inline-flex items-center gap-1 text-xs font-semibold text-[#e4b04a] hover:underline cursor-pointer"
+                          >
+                            <span>{card.evidenceTarget.label}</span>
+                            <ArrowUpRight className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </article>
+                    );
+                  })}
+
+                  {!isKeep && (
+                    <div className="rounded-2xl border border-white/10 bg-[#0d121a] print:bg-slate-50 print:border-slate-300 p-4 text-xs text-[#9eaab6] print:text-slate-700 leading-relaxed print-avoid-break">
+                      <span className="font-mono uppercase tracking-wider text-[10px] text-[#e4b04a] print:text-amber-800 block mb-1">
+                        Why only two critiques?
+                      </span>
+                      Over 25,249 km, nothing broke or rattled. Both notes focus on everyday
+                      usability — highway overtaking headroom and cleaner trip-data exports —
+                      rather than nitpicking brochure items.
+                    </div>
                   )}
-                </article>
+                </div>
               );
             })}
           </div>
@@ -563,6 +636,74 @@ export function FieldReportPage({
             <h2 className="text-2xl sm:text-3xl font-bold text-white print:text-slate-900 mt-1">
               Evidence & Methodology
             </h2>
+          </div>
+
+          {/* Interactive MID Cruise Telemetry Centerpiece (hidden in print) */}
+          <div className="no-print">
+            <MidClusterDiagram
+              layout="split"
+              footer={
+                <button
+                  type="button"
+                  onClick={() => handleEvidenceClick("report-mid-diagram", "diagrams")}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#e4b04a] hover:underline cursor-pointer"
+                >
+                  <span>Explore all 3 interactive diagrams</span>
+                  <ArrowUpRight className="w-3.5 h-3.5" />
+                </button>
+              }
+            />
+          </div>
+
+          {/* 8-Leg App Score Visual Bar Chart */}
+          <div className="rounded-2xl border border-white/10 bg-[#11161f] print:bg-white print:border-slate-300 p-5 space-y-4 print-avoid-break">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="text-sm font-bold uppercase tracking-wider text-white print:text-slate-900">
+                  Honda Connect Score Progression (Legs 01–08)
+                </h3>
+                <p className="text-[11px] text-[#9eaab6] print:text-slate-600 mt-0.5">
+                  In-app driving scores climbed from 84 leaving Punjab to three consecutive 99/100 stints into Bengaluru.
+                </p>
+              </div>
+              <span className="text-[10px] font-mono uppercase tracking-wider px-2.5 py-1 rounded-full border border-[#e4b04a]/35 bg-[#e4b04a]/10 text-[#e4b04a] print:text-amber-800 print:border-amber-400">
+                App scores ≠ safety ratings
+              </span>
+            </div>
+
+            <div className="grid grid-cols-4 sm:grid-cols-8 gap-2.5 items-end pt-1 tabular-nums">
+              {ROUTE_LEGS.map((leg) => {
+                const isPeak = leg.driveScore >= 99;
+                const barHeightPct = Math.max(28, ((leg.driveScore - 75) / 25) * 100);
+                return (
+                  <div key={leg.id} className="flex flex-col items-center gap-1.5">
+                    <span
+                      className={`text-xs font-bold ${
+                        isPeak ? "text-[#ffd100] print:text-amber-700" : "text-white print:text-slate-900"
+                      }`}
+                    >
+                      {leg.driveScore}
+                    </span>
+                    <div className="w-full h-24 rounded-lg bg-black/40 print:bg-slate-100 border border-white/5 print:border-slate-200 p-1 flex items-end">
+                      <div
+                        className={`w-full rounded-md ${
+                          isPeak
+                            ? "bg-gradient-to-t from-[#d97706] to-[#ffd100] print:bg-amber-500"
+                            : "bg-gradient-to-t from-[#2563eb] to-[#58a6ff] print:bg-blue-500"
+                        }`}
+                        style={{ height: `${barHeightPct}%` }}
+                      />
+                    </div>
+                    <span className="text-[10px] font-mono text-[#9eaab6] print:text-slate-600">
+                      L{leg.legNumber.replace(/\D/g, "")}
+                    </span>
+                    <span className="text-[9px] font-mono text-[#6f7d8e] print:text-slate-500">
+                      {leg.avgMileage}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
           </div>
 
           {/* Reconciled Distance Breakdown */}
@@ -634,7 +775,33 @@ export function FieldReportPage({
             <h3 className="text-sm font-bold uppercase tracking-wider text-white print:text-slate-900">
               Nov 2026 Highway Stint Summary
             </h3>
-            <div className="overflow-x-auto">
+
+            {/* Mobile stacked list (no horizontal scroll on phones) */}
+            <div className="sm:hidden print:hidden divide-y divide-white/[0.06] tabular-nums">
+              {ROUTE_LEGS.map((leg) => (
+                <div key={leg.id} className="py-3 space-y-1">
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <span className="font-mono text-[#e4b04a]">{leg.legNumber}</span>
+                    <span className="font-semibold text-white">
+                      Score {leg.driveScore}/100
+                    </span>
+                  </div>
+                  <div className="text-xs font-medium text-white">
+                    {leg.from} → {leg.to}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] font-mono text-[#a8b4c4]">
+                    <span>{leg.distanceKm.toFixed(2)} km</span>
+                    <span>•</span>
+                    <span>{leg.duration}</span>
+                    <span>•</span>
+                    <span className="text-emerald-400">{leg.avgMileage}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Desktop & Print table */}
+            <div className="hidden sm:block print:block overflow-x-auto">
               <table className="w-full text-left text-xs tabular-nums">
                 <thead>
                   <tr className="border-b border-white/10 print:border-slate-300 text-[#9eaab6] print:text-slate-600 font-mono text-[10px] uppercase">

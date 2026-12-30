@@ -189,6 +189,14 @@ export function App() {
                   setSelectedDiscoveryId(id);
                   navigate("journal", "drivelab");
                 }}
+                onOpenDiagrams={() => {
+                  setSelectedDiscoveryId(null);
+                  navigate("journal", "drivelab-diagrams");
+                }}
+                onOpenTelemetry={() => {
+                  setSelectedDiscoveryId(null);
+                  navigate("journal", "telemetry");
+                }}
                 onOpenRoute={() => navigate("journal", "expedition")}
               />
             </Suspense>
