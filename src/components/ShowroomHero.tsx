@@ -115,42 +115,47 @@ export function ShowroomHero({
               {/* Top Hero Split */}
               <div className="grid lg:grid-cols-12 gap-8 items-center">
                 <div className="lg:col-span-5 space-y-5">
-                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/5 border border-white/10 text-[11px] font-mono uppercase tracking-[0.18em] text-[#e4b04a]">
-                    <Sparkles className="w-3.5 h-3.5" />
-                    <span>Evidence-Based Ownership • Since Jan 2024</span>
+                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/5 border border-white/10 text-[11px] font-mono uppercase tracking-[0.14em] text-[#e4b04a]">
+                    <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                    <span>Independent Owner Project • Not affiliated with Honda</span>
                   </div>
 
-                  <h1 className="font-serif text-5xl sm:text-6xl xl:text-7xl font-semibold tracking-tight leading-[0.94] text-white">
-                    One Elevate.
+                  <h1 className="font-serif text-5xl sm:text-6xl xl:text-7xl font-semibold tracking-tight leading-[0.96] text-white">
+                    <span className="text-[#e4b04a]">25,249 km</span> in a
                     <br />
-                    <span className="text-[#e4b04a]">25,249 km</span> of truth.
+                    Honda Elevate ZX CVT
                   </h1>
 
                   <p className="text-sm sm:text-base text-[#b7c2d0] max-w-md leading-relaxed">
-                    Zero sponsorships. Zero brochure hype. Documenting one{" "}
-                    <span className="text-white font-medium">Honda Elevate ZX CVT</span>{" "}
-                    across India — culminating in the{" "}
+                    An independent Indian ownership journal: what held up, what I’d
+                    change, and what the trip logs show — culminating in the{" "}
                     <span className="text-white font-medium">
-                      2,681 km Nov 2026 Jalandhar → Bengaluru
+                      Nov 2026 Jalandhar → Bengaluru
                     </span>{" "}
-                    grand tour.
+                    run.
                   </p>
 
                   <div className="flex flex-wrap items-center gap-3 pt-1">
                     <a
-                      href="#expedition"
+                      href="#findings"
                       className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-white text-[#07090d] text-sm font-semibold hover:bg-[#e4b04a] transition-colors shadow-lg shadow-black/40"
                     >
-                      <span>Launch 3D Route Diorama</span>
+                      <span>Read the 3 Key Findings</span>
                       <ArrowUpRight className="w-4 h-4" />
                     </a>
-                      <button
-                        type="button"
-                        onClick={onToggleStudio}
-                        className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-white/5 border border-white/15 text-white text-sm font-medium hover:bg-white/10 transition-colors cursor-pointer"
-                      >
-                        <span>Walkaround & Hotspots</span>
-                      </button>
+                    <a
+                      href="#expedition"
+                      className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-white/5 border border-white/15 text-white text-sm font-medium hover:bg-white/10 transition-colors"
+                    >
+                      <span>Explore NH 44 Route</span>
+                    </a>
+                    <button
+                      type="button"
+                      onClick={onToggleStudio}
+                      className="text-xs font-medium text-white/65 hover:text-[#e4b04a] underline underline-offset-4 transition-colors cursor-pointer px-1"
+                    >
+                      Walkaround
+                    </button>
                   </div>
                 </div>
 
@@ -314,7 +319,7 @@ export function ShowroomHero({
                 </div>
               </div>
 
-              {/* Ownership Passport Strip */}
+              {/* Ownership Passport Strip (reconciled metrics + static dated milestone so it never flashes 0+) */}
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 pt-2">
                 <div className="rounded-2xl bg-[#11161f]/90 border border-white/10 border-l-4 border-l-[#34A853] p-4">
                   <div className="flex items-center gap-2 text-[11px] uppercase tracking-wider text-[#9eaab6]">
@@ -324,8 +329,8 @@ export function ShowroomHero({
                   <div className="text-lg sm:text-xl font-bold text-white mt-1">
                     {OWNERSHIP_PASSPORT.ownerSince}
                   </div>
-                  <div className="text-xs text-[#9eaab6] mt-0.5">
-                    <CountUp to={OWNERSHIP_PASSPORT.ownershipDays} />+ days logged
+                  <div className="text-xs text-[#9eaab6] mt-0.5 tabular-nums">
+                    {OWNERSHIP_PASSPORT.ownershipDays.toLocaleString("en-IN")} days through Nov 2026
                   </div>
                 </div>
 
@@ -338,7 +343,7 @@ export function ShowroomHero({
                     <CountUp from={22568} to={OWNERSHIP_PASSPORT.currentOdo} suffix=" km" />
                   </div>
                   <div className="text-xs text-[#9eaab6] mt-0.5">
-                    +2,681 km in Nov 2026 run
+                    22,568 → 25,249 km (+2,681 km)
                   </div>
                 </div>
 
@@ -358,15 +363,75 @@ export function ShowroomHero({
                 <div className="rounded-2xl bg-[#11161f]/90 border border-white/10 border-l-4 border-l-[#EA4335] p-4">
                   <div className="flex items-center gap-2 text-[11px] uppercase tracking-wider text-[#9eaab6]">
                     <ShieldCheck className="w-3.5 h-3.5 text-[#EA4335]" />
-                    <span>Honda Connect</span>
+                    <span>Honda Connect App</span>
                   </div>
                   <div className="text-lg sm:text-xl font-bold text-white mt-1 tabular-nums">
                     <CountUp from={40} to={98} /> • <CountUp from={40} to={99} /> •{" "}
                     <CountUp from={40} to={99} />
                   </div>
                   <div className="text-xs text-[#9eaab6] mt-0.5">
-                    Overall • Economy • Safety
+                    App scores: Overall • Eco • Safety
                   </div>
+                </div>
+              </div>
+
+              {/* Mileage Reconciliation Note + 3 Key Evidence Findings */}
+              <div id="findings" className="scroll-mt-24 space-y-3 pt-1">
+                <p className="text-[11px] font-mono text-[#9eaab6] leading-relaxed">
+                  Distance note: <span className="text-white/90">22,568 km</span> (departure odo) to{" "}
+                  <span className="text-white/90">25,249 km</span> (Bengaluru arrival odo) ={" "}
+                  <span className="text-white/90">2,681 km</span> total ·{" "}
+                  <span className="text-white/90">2,563.14 km</span> logged across 8 highway legs +{" "}
+                  <span className="text-white/90">117.86 km</span> local city errands between stints.
+                </p>
+
+                <div className="grid md:grid-cols-3 gap-3">
+                  <button
+                    type="button"
+                    onClick={() => onOpenDiscovery("bonnet-flanks")}
+                    className="text-left rounded-2xl bg-[#0d121a]/90 border border-white/10 hover:border-[#e4b04a]/50 p-4 transition-colors cursor-pointer group"
+                  >
+                    <div className="text-[10px] font-mono uppercase tracking-[0.16em] text-[#e4b04a]">
+                      01 · Observed Sightline
+                    </div>
+                    <div className="text-sm font-semibold text-white mt-1 group-hover:text-[#e4b04a] transition-colors">
+                      Easier to judge left-front clearance
+                    </div>
+                    <p className="text-xs text-[#9eaab6] mt-1 leading-relaxed">
+                      From my seating height, the raised bonnet edges acted as practical cues in narrow lanes and highway diversions.
+                    </p>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => onOpenDiscovery("i-vtec-cvt")}
+                    className="text-left rounded-2xl bg-[#0d121a]/90 border border-white/10 hover:border-[#e4b04a]/50 p-4 transition-colors cursor-pointer group"
+                  >
+                    <div className="text-[10px] font-mono uppercase tracking-[0.16em] text-[#34A853]">
+                      02 · Measured Economy
+                    </div>
+                    <div className="text-sm font-semibold text-white mt-1 group-hover:text-[#e4b04a] transition-colors">
+                      20.2 km/l cruise vs 16.0 km/l mixed
+                    </div>
+                    <p className="text-xs text-[#9eaab6] mt-1 leading-relaxed">
+                      MID showed 20.1–20.2 km/l at steady 78–82 km/h NH 44 cruising, while long-term 4,006 km Trip A settled at 16.0 km/l.
+                    </p>
+                  </button>
+
+                  <a
+                    href="#about"
+                    className="text-left rounded-2xl bg-[#0d121a]/90 border border-white/10 hover:border-[#e4b04a]/50 p-4 transition-colors group"
+                  >
+                    <div className="text-[10px] font-mono uppercase tracking-[0.16em] text-[#f59e0b]">
+                      03 · Honest Trade-Off
+                    </div>
+                    <div className="text-sm font-semibold text-white mt-1 group-hover:text-[#e4b04a] transition-colors">
+                      Calm CVT, modest mid-range punch
+                    </div>
+                    <p className="text-xs text-[#9eaab6] mt-1 leading-relaxed">
+                      Naturally aspirated 1.5L i-VTEC excels at smooth cruising, though quick highway overtakes need earlier throttle planning than turbo rivals.
+                    </p>
+                  </a>
                 </div>
               </div>
             </div>

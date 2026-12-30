@@ -713,7 +713,9 @@ export function LineupPage({ onNavigateHome, onJumpToElevateJournal }: LineupPag
                 <span>All 5 cars</span>
               </button>
             ) : (
-              <span className="sr-only">Honda Cars India Virtual Showroom</span>
+              <span className="inline-flex items-center px-3 py-1 rounded-full bg-black/60 border border-white/18 backdrop-blur-md text-[10px] font-mono uppercase tracking-[0.14em] text-white/75">
+                Independent Showcase · Not Official Honda Site
+              </span>
             )}
           </div>
 

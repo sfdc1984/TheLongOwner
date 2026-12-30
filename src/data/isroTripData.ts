@@ -69,7 +69,7 @@ export interface MapCorridorNode {
 
 export const VIKRAM1_EXPEDITION_META = {
   title: "Mission Vikram-1 • Bengaluru to Sriharikota",
-  vehicle: "Honda Elevate ZX CVT • PB08FH5426",
+  vehicle: "Honda Elevate ZX CVT • Owner Car",
   dates: "July 17 – 18, 2026",
   totalRoundTripKm: 774,
   outboundOdoSnapshot: "017,019 km",

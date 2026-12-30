@@ -123,14 +123,14 @@ export const SHOWROOM_BAYS: ShowroomBay[] = [
     shortTitle: "H-Point",
     tag: "Cabin Architecture",
     stat: "7h 34m",
-    statLabel: "Single final night stint without fatigue",
-    headline: "SUV command without the chair-leg tax.",
+    statLabel: "Single overnight stint logged on Leg 08",
+    headline: "SUV eye height with natural pedal reach.",
     summary:
-      "Honda calibrated the Elevate's hip point to blend tall sightlines with sedan-natural pedal reach — the difference you feel after 500 km, not 5 minutes.",
+      "Over 25,000 km I found the Elevate's seating position blends good forward visibility with a relaxed pedal angle — the difference stood out most on 400+ km stints.",
     proPoints: [
-      "Zero lower-back stiffness across 8 consecutive highway legs",
-      "Natural knee angle avoids accelerator-ankle strain in 8h stints",
-      "Tan leatherette bolstering stays supportive from 18°C Punjab mornings to 31°C Deccan afternoons",
+      "Minimal lower-back stiffness noted across 8 consecutive highway legs",
+      "Relaxed knee angle worked well on long steady-cruise stints",
+      "Tan leatherette bolstering stayed comfortable from 18°C Punjab mornings to 31°C Deccan afternoons",
     ],
     image: "media/photos/elevate-side-blr.jpg",
     studioAngleLabel: "Side Profile",
@@ -143,14 +143,14 @@ export const SHOWROOM_BAYS: ShowroomBay[] = [
     shortTitle: "Bonnet Flanks",
     tag: "Spatial Confidence",
     stat: "2,681 km",
-    statLabel: "Zero guesswork passing trucks & ghat hairpins",
-    headline: "Two sculpted bonnet lines replace width guesswork.",
+    statLabel: "Odo delta across Nov 2026 trip & city runs",
+    headline: "Two sculpted bonnet lines made width easier to judge.",
     summary:
-      "Visible from the driver's seat at almost every angle, the Elevate's raised bonnet flanks act as natural sightlines on single-lane diversions and tight city bays.",
+      "Visible from my seating position at most angles, the raised bonnet flanks helped me gauge left-front clearance on single-lane diversions and tight city bays.",
     proPoints: [
-      "Instant visual edge feedback when overtaking heavy haulers on NH 44",
-      "Effortless placement through Satpura ghat curves and toll lanes",
-      "Pairs cleanly with LaneWatch camera and tight urban parking bays",
+      "Found it easier to judge front width when passing heavy traffic on NH 44",
+      "Helpful reference points through Satpura ghat curves and toll lanes",
+      "Pairs cleanly with LaneWatch camera in urban parking bays",
     ],
     image: "media/photos/telangana-expressway.jpg",
     studioAngleLabel: "Bonnet Sightline",
@@ -266,9 +266,9 @@ export const STUDIO_ANGLES: StudioAngle[] = [
         id: "side-hpoint",
         x: 52.5,
         y: 51,
-        title: "Calibrated H-Point",
-        metric: "7h 34m Zero-Fatigue",
-        detail: "Blends commanding SUV eye height with natural sedan-like pedal reach for 400+ km stints.",
+        title: "Seating Position (H-Point)",
+        metric: "7h 34m Logged Stint",
+        detail: "Combines upright SUV visibility with a natural pedal reach — felt well-balanced across 400+ km stints.",
       },
       {
         id: "side-clearance",
@@ -293,7 +293,7 @@ export const STUDIO_ANGLES: StudioAngle[] = [
     label: "Front Stance",
     image: "media/photos/elevate-front-studio.jpg",
     caption: "Bold upright grille, twin-LED headlamps, and sculpted bonnet flank lines.",
-    metric: "PB08FH5426 • ZX CVT",
+    metric: "2024 Elevate ZX CVT • Owner Car",
     hotspots: [
       {
         id: "front-leds",
@@ -618,12 +618,12 @@ export const ROUTE_LEGS: RouteLeg[] = [
     landmarkTitle: "Hyderabad Outer Ring Road & Filter Coffee",
     landmarkBadge: "99 SCORE • 387.8 KM",
     story:
-      "Left Nirmal with a highway coffee stop, engaged Sport (S) mode at 116–120 km/h across Hyderabad's sweeping 8-lane Outer Ring Road, passed the 'Bengaluru 654 km' marker, and pushed deep into Rayalaseema by dusk.",
-    elevatePro: "Planted high-speed stability in Sport mode at 116–120 km/h on Hyderabad ORR.",
+      "Left Nirmal with a highway coffee stop, engaged Sport (S) mode across Hyderabad's sweeping 8-lane Outer Ring Road, passed the 'Bengaluru 654 km' marker, and pushed deep into Rayalaseema by dusk.",
+    elevatePro: "Planted expressway composure in Sport (S) mode across Hyderabad ORR sweeps.",
     photo: "media/photos/hyderabad-orr.jpg",
     secondaryPhoto: "media/photos/gantry-blr-654.jpg",
     video: "media/videos/hyderabad-orr-sweep.mp4",
-    videoLabel: "Hyderabad ORR Sweep • Sport Mode 116–120 km/h",
+    videoLabel: "Hyderabad ORR • Sport Mode Chassis Composure",
   },
   {
     id: "leg-8",
@@ -867,31 +867,31 @@ export const DISCOVERIES: DiscoveryArticle[] = [
     insightQuote:
       "When the car grades every harsh brake and corner, you naturally evolve into a smoother, safer, higher-mileage driver.",
     observation:
-      "Across the Jalandhar–Bengaluru logs (`PB08FH5426`), my Honda Connect trip score climbed steadily from 84 leaving Punjab, to 94 into Gwalior, 97–98 across MP, and locked at 99/100 for the final 1,003 km straight into Bengaluru.",
+      "Across the Jalandhar–Bengaluru logs, my Honda Connect app trip score climbed steadily from 84 leaving Punjab, to 94 into Gwalior, 97–98 across MP, and held at 99/100 for the final 1,003 km straight into Bengaluru.",
     engineeringExplained:
-      "Honda Connect evaluates five telemetry signals on every journey: braking smoothness, throttle modulation, cornering G-load, speed discipline, and seatbelt adherence — turning subjective driving feel into verifiable numbers.",
+      "Honda Connect calculates in-app driving scores from five signals on each journey: braking smoothness, throttle modulation, cornering load, speed discipline, and seatbelt adherence. These are app-generated driving metrics, not independent safety ratings.",
     validationPoints: [
       {
         num: "01",
-        title: "99/100 Economy Discipline",
+        title: "99/100 Economy App Score",
         detail: "Smooth throttle pacing yielded 20.1–20.2 km/l across MP & Telangana.",
       },
       {
         num: "02",
-        title: "99/100 Safety Streak",
+        title: "99/100 Safety App Score",
         detail: "Zero harsh braking or sharp-turn flags across 1,003 km from MH to BLR.",
       },
       {
         num: "03",
-        title: "Real Benchmark Proof",
-        detail: "Cross-checked with 28 Jun 2026 Chittoor run (207.08 km, Score 92) & 2,563 km Nov 2026 highway logs.",
+        title: "Cross-Checked Trip Logs",
+        detail: "Cross-checked with 28 Jun 2026 Chittoor run (207.08 km, Score 92) & 2,563.14 km Nov 2026 highway logs.",
       },
     ],
     tryItYourself:
       "Review one completed Honda Connect leg right after a long drive — spot the single harsh-brake moment and notice how anticipation fixes it next stint.",
-    evidenceTags: ["Telemetry", "Honda Connect", "PB08FH5426"],
+    evidenceTags: ["Telemetry", "Honda Connect", "Owner Logs"],
     photo: "media/photos/hc-trips-2.png",
-    photoCaption: "Real Honda Connect trip logs from PB08FH5426 showing 99/100 scores.",
+    photoCaption: "Real Honda Connect trip logs showing 99/100 app scores (plate redacted for sharing).",
   },
 ];
 
@@ -964,14 +964,14 @@ export const VIDEO_HIGHLIGHTS: VideoHighlight[] = [
   },
   {
     id: "vid-hyderabad-orr",
-    title: "Hyderabad ORR Sweep • Sport Mode",
+    title: "Hyderabad Outer Ring Road",
     location: "Outer Ring Road, Telangana",
     timestamp: "26 Nov 2026 • 14:48",
     src: "media/videos/hyderabad-orr-sweep.mp4",
     poster: "media/photos/hyderabad-orr.jpg",
-    caption: "Sweeping 8-lane expressway curves in Sport (S) mode at 116–120 km/h — rock-solid chassis composure.",
+    caption: "Sweeping 8-lane expressway curves in Sport (S) mode — steady chassis composure and linear steering weight.",
     coords: "17.52°N, 78.39°E",
-    tag: "Sport Mode • 116–120 km/h",
+    tag: "Expressway • Sport Mode",
   },
   {
     id: "vid-blr-arrival",

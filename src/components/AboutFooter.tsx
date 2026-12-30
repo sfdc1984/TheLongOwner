@@ -185,9 +185,9 @@ export function AboutFooter() {
           </div>
 
           <div className="pt-6 border-t border-white/10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs text-[#7c8999]">
-            <span>Independent. Unaffiliated. Driven entirely by real ownership.</span>
+            <span>Independent owner project. Not affiliated with Honda Cars India.</span>
             <span>
-              © 2026 TheLongOwner • Built with curiosity, 25,249+ km, and countless cups of chai.
+              © 2026 TheLongOwner • Built with curiosity, 25,249 km, and countless cups of chai.
             </span>
           </div>
         </div>

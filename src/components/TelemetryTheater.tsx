@@ -80,11 +80,11 @@ export function TelemetryTheater() {
               Ownership data, not marketing claims.
             </h2>
             <p className="text-sm sm:text-base text-[#a3b0c0] leading-relaxed">
-              Every braking input, acceleration curve, and trip speed is logged
-              automatically for <span className="font-mono text-white">PB08FH5426</span>.
-              Across the Jalandhar → Bengaluru push, scores climbed steadily and locked at{" "}
+              Braking smoothness, throttle pacing, and trip efficiency logged via
+              the Honda Connect app across the Jalandhar → Bengaluru run. App scores
+              climbed steadily and held at{" "}
               <span className="text-[#ffd100] font-semibold">99 / 100</span> over the final
-              1,003 km straight into Bengaluru.
+              1,003 km into Bengaluru (app driving scores, not safety ratings).
             </p>
           </div>
 

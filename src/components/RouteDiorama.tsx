@@ -120,10 +120,10 @@ export function RouteDiorama() {
               Jalandhar → Bengaluru on NH 44
             </h2>
             <p className="text-sm sm:text-base text-[#a9b6c7] leading-relaxed">
-              Seven days, eight documented highway stints, and{" "}
-              <span className="text-white font-medium">2,563.14 km</span> of cross-country
-              tarmac logged via Honda Connect (<span className="font-mono text-white">PB08FH5426</span>). Click any waypoint or launch Auto-Drive
-              to watch the Elevate travel south across India.
+              Seven days, eight documented highway stints totaling{" "}
+              <span className="text-white font-medium">2,563.14 km</span> (plus{" "}
+              <span className="text-white font-medium">117.86 km</span> of local city runs for{" "}
+              <span className="text-white font-medium">2,681 km</span> total odometer delta). Click any waypoint or launch Auto-Drive to follow the route south across India.
             </p>
           </div>
 
@@ -537,7 +537,7 @@ export function RouteDiorama() {
                     Real Navigation & Ownership Map Logs
                   </div>
                   <h3 className="text-xl font-semibold text-white mt-0.5">
-                    Jalandhar → Bengaluru All-India GPS Track (PB08FH5426)
+                    Jalandhar → Bengaluru All-India GPS Track
                   </h3>
                 </div>
                 <button
