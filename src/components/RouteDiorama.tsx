@@ -271,10 +271,10 @@ export function RouteDiorama() {
             </div>
           </div>
 
-          {/* Main Diorama Canvas + Diegetic Popup Split */}
-          <div className="relative grid lg:grid-cols-12 min-h-[580px] bg-[#161d18]">
+          {/* Main Diorama Canvas + Diegetic Popup Split (locked height so arrows never jump between Leg 01–08) */}
+          <div className="relative grid lg:grid-cols-12 lg:h-[680px] bg-[#161d18]">
             {/* Left / Center Real Three.js 3D Tilt-Shift Terrain World */}
-            <div className="lg:col-span-7 relative overflow-hidden min-h-[420px] sm:min-h-[560px]">
+            <div className="lg:col-span-7 relative overflow-hidden h-[420px] sm:h-[520px] lg:h-full">
               {/* Tilt-shift depth-of-field soft edge vignette */}
               <div className="pointer-events-none absolute inset-x-0 top-0 h-14 bg-gradient-to-b from-[#161d18]/80 to-transparent z-20" />
               <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#161d18]/90 to-transparent z-20" />
@@ -353,8 +353,9 @@ export function RouteDiorama() {
               </div>
             </div>
 
-            {/* Right Diegetic Cream Landmark Story Card (Route 66 Hertz Card inspired) */}
-            <div className="lg:col-span-5 bg-[#12171f]/95 border-t lg:border-t-0 lg:border-l border-white/10 p-5 sm:p-6 flex flex-col justify-between gap-5">
+            {/* Right Diegetic Cream Landmark Story Card (fixed inner height on desktop, smooth scroll if text is long) */}
+            <div className="lg:col-span-5 h-full min-h-0 bg-[#12171f]/95 border-t lg:border-t-0 lg:border-l border-white/10 p-5 sm:p-6 flex flex-col justify-between gap-4 overflow-hidden">
+              <div className="flex-1 min-h-0 overflow-y-auto pr-0.5">
               <AnimatePresence mode="wait">
                 <motion.div
                   key={activeLeg.id}
@@ -478,6 +479,7 @@ export function RouteDiorama() {
                   </div>
                 </motion.div>
               </AnimatePresence>
+              </div>
 
               {/* 8-Leg Quick Switcher Timeline */}
               <div className="space-y-2 pt-2 border-t border-white/10">

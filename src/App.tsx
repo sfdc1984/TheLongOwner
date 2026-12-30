@@ -8,6 +8,11 @@ import { TelemetryTheater } from "./components/TelemetryTheater";
 import { VideoCinema } from "./components/VideoCinema";
 import { AboutFooter } from "./components/AboutFooter";
 import { ScrollTelemetryHUD } from "./components/ScrollTelemetryHUD";
+import { trackPageView } from "./utils/analytics";
+
+const FieldReportPage = lazy(() =>
+  import("./pages/FieldReportPage").then((m) => ({ default: m.FieldReportPage }))
+);
 
 const MerchandisePage = lazy(() =>
   import("./pages/MerchandisePage").then((m) => ({ default: m.MerchandisePage }))
@@ -21,6 +26,7 @@ const SriharikotaTripPage = lazy(() =>
 
 const ROUTE_TITLES: Record<AppRoute, string> = {
   journal: "TheLongOwner — Honda Elevate ZX CVT | 25,249+ km Ownership Journal",
+  report: "25,249 km Elevate ZX CVT Field Report — TheLongOwner",
   sriharikota: "Vikram-1 Launch Run · Sriharikota — TheLongOwner",
   lineup: "Honda Showroom & ALPHA 360° — TheLongOwner",
   merchandise: "Honda Collection Merchandise — TheLongOwner",
@@ -39,6 +45,7 @@ function RouteFallback() {
 
 function getRouteFromHash(): AppRoute {
   const h = window.location.hash.toLowerCase();
+  if (h.startsWith("#/field-report") || h.startsWith("#/report")) return "report";
   if (h.startsWith("#/sriharikota") || h.startsWith("#/vikram-1")) return "sriharikota";
   if (h.startsWith("#/merchandise")) return "merchandise";
   if (h.startsWith("#/honda-lineup") || h.startsWith("#/honda-alpha")) return "lineup";
@@ -60,7 +67,19 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    document.title = ROUTE_TITLES[route];
+    const title = ROUTE_TITLES[route];
+    document.title = title;
+    const hashPath =
+      route === "report"
+        ? "/field-report"
+        : route === "sriharikota"
+        ? "/sriharikota"
+        : route === "lineup"
+        ? "/honda-lineup"
+        : route === "merchandise"
+        ? "/merchandise"
+        : "/";
+    trackPageView(hashPath, title);
   }, [route]);
 
   useEffect(() => {
@@ -73,6 +92,12 @@ export function App() {
   }, [route, pendingSectionId]);
 
   const navigate = useCallback((nextRoute: AppRoute, sectionId?: string) => {
+    if (nextRoute === "report") {
+      window.location.hash = "#/field-report";
+      setRoute("report");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
     if (nextRoute === "sriharikota") {
       window.location.hash = "#/sriharikota";
       setRoute("sriharikota");
@@ -130,6 +155,7 @@ export function App() {
             <ShowroomHero
               studioMode={studioMode}
               onToggleStudio={() => setStudioMode((v) => !v)}
+              onOpenReport={() => navigate("report")}
               onOpenDiscovery={(id) => {
                 setSelectedDiscoveryId(id);
                 document.getElementById("drivelab")?.scrollIntoView({ behavior: "smooth" });
@@ -143,6 +169,21 @@ export function App() {
             <TelemetryTheater />
             <VideoCinema onOpenSriharikota={() => navigate("sriharikota")} />
             <AboutFooter />
+          </main>
+        )}
+
+        {route === "report" && (
+          <main id="main-content">
+            <Suspense fallback={<RouteFallback />}>
+              <FieldReportPage
+                onNavigateHome={() => navigate("journal", "showroom")}
+                onOpenDiscovery={(id) => {
+                  setSelectedDiscoveryId(id);
+                  navigate("journal", "drivelab");
+                }}
+                onOpenRoute={() => navigate("journal", "expedition")}
+              />
+            </Suspense>
           </main>
         )}
 

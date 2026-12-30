@@ -67,3 +67,24 @@
 ::-webkit-scrollbar-thumb:hover {
   background: #e4b04a;
 }
+
+/* Clean white-paper PDF export when using Print / Save PDF on Field Report */
+@media print {
+  html,
+  body {
+    background: #ffffff !important;
+    color: #111827 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  header,
+  .no-print {
+    display: none !important;
+  }
+
+  .print-avoid-break {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}

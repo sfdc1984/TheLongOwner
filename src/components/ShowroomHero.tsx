@@ -21,12 +21,14 @@ import { CountUp } from "./CountUp";
 interface ShowroomHeroProps {
   studioMode: boolean;
   onToggleStudio: () => void;
+  onOpenReport: () => void;
   onOpenDiscovery: (id: string) => void;
 }
 
 export function ShowroomHero({
   studioMode,
   onToggleStudio,
+  onOpenReport,
   onOpenDiscovery,
 }: ShowroomHeroProps) {
   const [activeBayIdx, setActiveBayIdx] = useState(0);
@@ -136,13 +138,14 @@ export function ShowroomHero({
                   </p>
 
                   <div className="flex flex-wrap items-center gap-3 pt-1">
-                    <a
-                      href="#findings"
-                      className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-white text-[#07090d] text-sm font-semibold hover:bg-[#e4b04a] transition-colors shadow-lg shadow-black/40"
+                    <button
+                      type="button"
+                      onClick={onOpenReport}
+                      className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-white text-[#07090d] text-sm font-semibold hover:bg-[#e4b04a] transition-colors shadow-lg shadow-black/40 cursor-pointer"
                     >
-                      <span>Read the 3 Key Findings</span>
+                      <span>Read the Field Report</span>
                       <ArrowUpRight className="w-4 h-4" />
-                    </a>
+                    </button>
                     <a
                       href="#expedition"
                       className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-white/5 border border-white/15 text-white text-sm font-medium hover:bg-white/10 transition-colors"
@@ -404,7 +407,7 @@ export function ShowroomHero({
 
                   <button
                     type="button"
-                    onClick={() => onOpenDiscovery("i-vtec-cvt")}
+                    onClick={() => onOpenDiscovery("honda-connect-insights")}
                     className="text-left rounded-2xl bg-[#0d121a]/90 border border-white/10 hover:border-[#e4b04a]/50 p-4 transition-colors cursor-pointer group"
                   >
                     <div className="text-[10px] font-mono uppercase tracking-[0.16em] text-[#34A853]">

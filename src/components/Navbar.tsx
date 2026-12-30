@@ -10,9 +10,10 @@ import {
   ShoppingBag,
   Rocket,
   ChevronDown,
+  FileText,
 } from "lucide-react";
 
-export type AppRoute = "journal" | "sriharikota" | "lineup" | "merchandise";
+export type AppRoute = "journal" | "report" | "sriharikota" | "lineup" | "merchandise";
 
 interface NavbarProps {
   route: AppRoute;
@@ -144,6 +145,24 @@ export function Navbar({
               isLightHeader ? "bg-black/15" : "bg-white/15"
             }`}
           />
+
+          <a
+            href="#/field-report"
+            onClick={(e) => {
+              e.preventDefault();
+              onNavigate("report");
+            }}
+            className={`inline-flex items-center gap-1.5 px-2.5 xl:px-3 py-1.5 rounded-full text-xs font-semibold transition-colors whitespace-nowrap border ${
+              route === "report"
+                ? "bg-[#e4b04a] text-[#07090d] border-[#e4b04a] shadow-sm"
+                : isLightHeader
+                ? "border-black/15 text-[#111318] hover:bg-black/5"
+                : "border-[#e4b04a]/40 bg-[#e4b04a]/10 text-[#e4b04a] hover:bg-[#e4b04a] hover:text-[#07090d]"
+            }`}
+          >
+            <FileText className="w-3.5 h-3.5" />
+            <span>Field Report</span>
+          </a>
 
           <a
             href="#/sriharikota"
@@ -328,6 +347,22 @@ export function Navbar({
                   {item.label}
                 </a>
               ))}
+
+              <button
+                type="button"
+                onClick={() => {
+                  onNavigate("report");
+                  setMobileOpen(false);
+                }}
+                className={`mt-1 px-3 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2 cursor-pointer ${
+                  route === "report"
+                    ? "bg-[#e4b04a] text-[#07090d]"
+                    : "bg-[#e4b04a]/12 border border-[#e4b04a]/40 text-[#e4b04a]"
+                }`}
+              >
+                <FileText className="w-4 h-4" />
+                <span>25,249 km Field Report</span>
+              </button>
 
               <button
                 type="button"
