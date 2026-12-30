@@ -361,7 +361,7 @@ export function Navbar({
                 }`}
               >
                 <FileText className="w-4 h-4" />
-                <span>25,249 km Field Report</span>
+                <span>Field Report</span>
               </button>
 
               <button
