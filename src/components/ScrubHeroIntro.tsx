@@ -28,19 +28,15 @@ const HERO_CLIPS: HeroClip[] = [
     id: "tirupati-clean",
     label: "Tirupati Bypass",
     meta: "Clean Bonnet View • Empty Window (0–6s)",
-    src: "media/isro/videos/tirupati-bypass-afternoon.mp4",
+    src: "media/videos/hero-tirupati-trim.mp4",
     poster: "media/videos/hero-poster-tirupati.jpg",
-    trimStart: 0,
-    trimEnd: 6,
   },
   {
     id: "pulicat-lake",
     label: "Pulicat Bridge",
     meta: "Sriharikota Causeway • Sticker-Free Bonnet",
-    src: "media/isro/videos/pulicat-lake-approach.mp4",
+    src: "media/videos/hero-pulicat-trim.mp4",
     poster: "media/videos/hero-poster-pulicat.jpg",
-    trimStart: 0,
-    trimEnd: 4.5,
   },
 ];
 
@@ -94,6 +90,7 @@ export function ScrubHeroIntro({
   const [progress, setProgress] = useState(0);
   const [timeText, setTimeText] = useState("00:00.0");
   const [durationText, setDurationText] = useState("--:--.-");
+  const [isBuffering, setIsBuffering] = useState(true);
 
   const sectionRef = useRef<HTMLElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -124,6 +121,7 @@ export function ScrubHeroIntro({
     pendingRatioRef.current = null;
     seekingRef.current = false;
     targetTimeRef.current = 0;
+    setIsBuffering(true);
 
     const formatTime = (secs: number) => {
       const m = Math.floor(secs / 60);
@@ -239,10 +237,18 @@ export function ScrubHeroIntro({
     };
     const onSeeked = () => {
       seekingRef.current = false;
+      setIsBuffering(false);
       const video = videoRef.current;
       if (video && Math.abs(video.currentTime - targetTimeRef.current) >= 0.015) {
         flushSeek();
       }
+    };
+    const onCanPlay = () => {
+      setIsBuffering(false);
+      flushSeek();
+    };
+    const onWaiting = () => {
+      setIsBuffering(true);
     };
     const onLoadedMeta = () => {
       const video = videoRef.current;
@@ -275,11 +281,15 @@ export function ScrubHeroIntro({
       video.playsInline = true;
       video.setAttribute("webkit-playsinline", "true");
       video.addEventListener("seeked", onSeeked);
+      video.addEventListener("canplay", onCanPlay);
+      video.addEventListener("loadeddata", onCanPlay);
+      video.addEventListener("waiting", onWaiting);
       video.addEventListener("loadedmetadata", onLoadedMeta);
       if (video.readyState === 0) {
         video.load();
       } else {
         onLoadedMeta();
+        if (video.readyState >= 2) setIsBuffering(false);
       }
       // Attempt silent prime right away on mount
       primeVideo();
@@ -295,6 +305,9 @@ export function ScrubHeroIntro({
     return () => {
       if (video) {
         video.removeEventListener("seeked", onSeeked);
+        video.removeEventListener("canplay", onCanPlay);
+        video.removeEventListener("loadeddata", onCanPlay);
+        video.removeEventListener("waiting", onWaiting);
         video.removeEventListener("loadedmetadata", onLoadedMeta);
       }
       if (section) {
@@ -418,13 +431,19 @@ export function ScrubHeroIntro({
                 key={c.id}
                 type="button"
                 onClick={() => setClipIdx(idx)}
-                className={`px-3 py-1 rounded-full text-[11px] font-mono transition-colors cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-mono transition-colors cursor-pointer ${
                   idx === clipIdx
                     ? "bg-[#e4b04a] text-[#07090d] font-bold"
                     : "bg-black/55 backdrop-blur-md border border-white/15 text-white/80 hover:border-white/45"
                 }`}
               >
-                {c.label}
+                {idx === clipIdx && isBuffering && (
+                  <span
+                    className="w-1.5 h-1.5 rounded-full bg-[#07090d] animate-ping"
+                    aria-hidden="true"
+                  />
+                )}
+                <span>{c.label}</span>
               </button>
             ))}
           </div>
