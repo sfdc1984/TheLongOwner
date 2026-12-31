@@ -99,6 +99,10 @@ export function ScrubHeroIntro({
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const seekingRef = useRef(false);
   const targetTimeRef = useRef(0);
+  const primedRef = useRef(false);
+  const primingRef = useRef(false);
+  const pendingRatioRef = useRef<number | null>(null);
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
 
   const clip = HERO_CLIPS[clipIdx];
   const { displayed, done } = useTypewriter(INTRO_LINE, 26, 360);
@@ -115,20 +119,16 @@ export function ScrubHeroIntro({
       window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     if (reduced) return;
 
+    primedRef.current = false;
+    primingRef.current = false;
+    pendingRatioRef.current = null;
+    seekingRef.current = false;
+    targetTimeRef.current = 0;
+
     const formatTime = (secs: number) => {
       const m = Math.floor(secs / 60);
       const s = secs % 60;
       return `${String(m).padStart(2, "0")}:${s.toFixed(1).padStart(4, "0")}`;
-    };
-
-    const flushSeek = () => {
-      const video = videoRef.current;
-      if (!video || !Number.isFinite(video.duration) || video.duration <= 0) return;
-      if (seekingRef.current) return;
-      const next = targetTimeRef.current;
-      if (Math.abs(video.currentTime - next) < 0.015) return;
-      seekingRef.current = true;
-      video.currentTime = next;
     };
 
     const getBounds = (video: HTMLVideoElement) => {
@@ -138,14 +138,76 @@ export function ScrubHeroIntro({
       return { start, end, span };
     };
 
+    const flushSeek = () => {
+      const video = videoRef.current;
+      if (!video || !Number.isFinite(video.duration) || video.duration <= 0) return;
+      if (seekingRef.current) return;
+      const next = targetTimeRef.current;
+      if (Math.abs(video.currentTime - next) < 0.015) return;
+      seekingRef.current = true;
+      try {
+        video.currentTime = next;
+      } catch {
+        seekingRef.current = false;
+      }
+    };
+
+    // iOS Safari won't decode/paint frames for a paused video until it has played once
+    // (even muted). Priming play->pause unlocks instant scrubbing on iPhone.
+    const primeVideo = () => {
+      const video = videoRef.current;
+      if (!video || primedRef.current || primingRef.current) return;
+      primingRef.current = true;
+      video.muted = true;
+      video.defaultMuted = true;
+      video.playsInline = true;
+      if (video.readyState === 0) {
+        video.load();
+      }
+      const p = video.play();
+      if (p && typeof p.then === "function") {
+        p.then(() => {
+          primingRef.current = false;
+          primedRef.current = true;
+          video.pause();
+          if (Number.isFinite(video.duration) && video.duration > 0) {
+            const { start, span } = getBounds(video);
+            const resumeTime =
+              pendingRatioRef.current !== null
+                ? start + pendingRatioRef.current * span
+                : targetTimeRef.current || start;
+            pendingRatioRef.current = null;
+            targetTimeRef.current = resumeTime;
+            flushSeek();
+          }
+        }).catch(() => {
+          primingRef.current = false;
+          // Will retry on next user gesture (touchstart / pointerdown / click)
+        });
+      } else {
+        primingRef.current = false;
+      }
+    };
+
     const applyClientX = (clientX: number) => {
       const video = videoRef.current;
       const section = sectionRef.current;
-      if (!video || !section || !Number.isFinite(video.duration) || video.duration <= 0) return;
+      if (!video || !section) return;
       const rect = section.getBoundingClientRect();
       // Slight 2% edge buffer so reaching near the window edge cleanly snaps to 0% or 100%
       const raw = (clientX - rect.left) / Math.max(1, rect.width);
       const ratio = raw <= 0.02 ? 0 : raw >= 0.98 ? 1 : raw;
+
+      if (!Number.isFinite(video.duration) || video.duration <= 0) {
+        pendingRatioRef.current = ratio;
+        setProgress(ratio * 100);
+        primeVideo();
+        return;
+      }
+
+      if (!primedRef.current) {
+        primeVideo();
+      }
       const { start, span } = getBounds(video);
       const clamped = start + ratio * span;
       targetTimeRef.current = clamped;
@@ -155,11 +217,25 @@ export function ScrubHeroIntro({
     };
 
     const onMouseMove = (e: MouseEvent) => applyClientX(e.clientX);
+    const onPointerDown = () => primeVideo();
     const onTouchStart = (e: TouchEvent) => {
-      if (e.touches[0]) applyClientX(e.touches[0].clientX);
+      primeVideo();
+      if (e.touches[0]) {
+        touchStartRef.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+      }
     };
     const onTouchMove = (e: TouchEvent) => {
-      if (e.touches[0]) applyClientX(e.touches[0].clientX);
+      const t = e.touches[0];
+      if (!t || !touchStartRef.current) return;
+      const dx = Math.abs(t.clientX - touchStartRef.current.x);
+      const dy = Math.abs(t.clientY - touchStartRef.current.y);
+      // Only scrub on intentional horizontal/diagonal drags, not straight vertical scrolls
+      if (dx > 8 && dx >= dy * 0.7) {
+        applyClientX(t.clientX);
+      }
+    };
+    const onTouchEnd = () => {
+      touchStartRef.current = null;
     };
     const onSeeked = () => {
       seekingRef.current = false;
@@ -172,29 +248,48 @@ export function ScrubHeroIntro({
       const video = videoRef.current;
       if (!video || !Number.isFinite(video.duration)) return;
       const { start, span } = getBounds(video);
-      targetTimeRef.current = start;
+      const ratio = pendingRatioRef.current ?? 0;
+      const initTime = start + ratio * span;
+      targetTimeRef.current = initTime;
       seekingRef.current = false;
-      setProgress(0);
-      setTimeText("00:00.0");
+      setProgress(ratio * 100);
+      setTimeText(formatTime(ratio * span));
       setDurationText(formatTime(span));
-      try {
-        video.currentTime = Math.min(start + 0.05, video.duration);
-      } catch {
-        // ignore seek before ready
+      if (primedRef.current) {
+        flushSeek();
+      } else {
+        try {
+          video.currentTime = Math.min(initTime + 0.05, video.duration);
+        } catch {
+          // ignore seek before ready
+        }
       }
     };
 
     const section = sectionRef.current;
     const video = videoRef.current;
     if (video) {
+      // Set imperatively so iOS Safari honors autoplay-muted unlock reliably
+      video.muted = true;
+      video.defaultMuted = true;
+      video.playsInline = true;
+      video.setAttribute("webkit-playsinline", "true");
       video.addEventListener("seeked", onSeeked);
       video.addEventListener("loadedmetadata", onLoadedMeta);
-      if (video.readyState >= 1) onLoadedMeta();
+      if (video.readyState === 0) {
+        video.load();
+      } else {
+        onLoadedMeta();
+      }
+      // Attempt silent prime right away on mount
+      primeVideo();
     }
     if (section) {
       section.addEventListener("mousemove", onMouseMove, { passive: true });
+      section.addEventListener("pointerdown", onPointerDown, { passive: true });
       section.addEventListener("touchstart", onTouchStart, { passive: true });
       section.addEventListener("touchmove", onTouchMove, { passive: true });
+      section.addEventListener("touchend", onTouchEnd, { passive: true });
     }
 
     return () => {
@@ -204,8 +299,10 @@ export function ScrubHeroIntro({
       }
       if (section) {
         section.removeEventListener("mousemove", onMouseMove);
+        section.removeEventListener("pointerdown", onPointerDown);
         section.removeEventListener("touchstart", onTouchStart);
         section.removeEventListener("touchmove", onTouchMove);
+        section.removeEventListener("touchend", onTouchEnd);
       }
     };
   }, [clipIdx]);
