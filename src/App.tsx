@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, lazy, Suspense } from "react";
 import { MotionConfig } from "framer-motion";
 import { Navbar, type AppRoute } from "./components/Navbar";
+import { ScrubHeroIntro } from "./components/ScrubHeroIntro";
 import { ShowroomHero } from "./components/ShowroomHero";
 import { SecondTestDrive } from "./components/SecondTestDrive";
 import { RouteDiorama } from "./components/RouteDiorama";
@@ -13,6 +14,9 @@ import { trackPageView } from "./utils/analytics";
 
 const FieldReportPage = lazy(() =>
   import("./pages/FieldReportPage").then((m) => ({ default: m.FieldReportPage }))
+);
+const HeroLabPage = lazy(() =>
+  import("./pages/HeroLabPage").then((m) => ({ default: m.HeroLabPage }))
 );
 
 const MerchandisePage = lazy(() =>
@@ -31,6 +35,7 @@ const ROUTE_TITLES: Record<AppRoute, string> = {
   sriharikota: "Vikram-1 Launch Run · Sriharikota — TheLongOwner",
   lineup: "Honda Showroom & ALPHA 360° — TheLongOwner",
   merchandise: "Honda Collection Merchandise — TheLongOwner",
+  herolab: "Hero Lab Preview — TheLongOwner",
 };
 
 function RouteFallback() {
@@ -47,6 +52,7 @@ function RouteFallback() {
 function getRouteFromHash(): AppRoute {
   const h = window.location.hash.toLowerCase();
   if (h.startsWith("#/field-report") || h.startsWith("#/report")) return "report";
+  if (h.startsWith("#/hero-lab")) return "herolab";
   if (h.startsWith("#/sriharikota") || h.startsWith("#/vikram-1")) return "sriharikota";
   if (h.startsWith("#/merchandise")) return "merchandise";
   if (h.startsWith("#/honda-lineup") || h.startsWith("#/honda-alpha")) return "lineup";
@@ -79,6 +85,8 @@ export function App() {
         ? "/honda-lineup"
         : route === "merchandise"
         ? "/merchandise"
+        : route === "herolab"
+        ? "/hero-lab"
         : "/";
     trackPageView(hashPath, title);
   }, [route]);
@@ -117,6 +125,12 @@ export function App() {
       window.scrollTo({ top: 0, behavior: "smooth" });
       return;
     }
+    if (nextRoute === "herolab") {
+      window.location.hash = "#/hero-lab";
+      setRoute("herolab");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
 
     const wasJournal = route === "journal";
     if (!wasJournal) {
@@ -144,15 +158,23 @@ export function App() {
           Skip to main content
         </a>
         {route === "journal" && <ScrollTelemetryHUD />}
-        <Navbar
-          route={route}
-          onNavigate={navigate}
-          studioMode={studioMode}
-          onToggleStudio={() => setStudioMode((v) => !v)}
-        />
+        {route !== "herolab" && (
+          <Navbar
+            route={route}
+            onNavigate={navigate}
+            studioMode={studioMode}
+            onToggleStudio={() => setStudioMode((v) => !v)}
+          />
+        )}
 
         {route === "journal" && (
           <main id="main-content">
+            <ScrubHeroIntro
+              onOpenReport={() => navigate("report")}
+              onJumpToSection={(sectionId) => {
+                document.getElementById(sectionId)?.scrollIntoView({ behavior: "smooth" });
+              }}
+            />
             <ShowroomHero
               studioMode={studioMode}
               onToggleStudio={() => setStudioMode((v) => !v)}
@@ -228,6 +250,18 @@ export function App() {
               <MerchandisePage
                 onNavigateHome={() => navigate("journal", "showroom")}
                 onOpenSriharikota={() => navigate("sriharikota")}
+              />
+            </Suspense>
+          </main>
+        )}
+
+        {route === "herolab" && (
+          <main id="main-content">
+            <Suspense fallback={<RouteFallback />}>
+              <HeroLabPage
+                onOpenReport={() => navigate("report")}
+                onOpenSection={(sectionId) => navigate("journal", sectionId)}
+                onBackHome={() => navigate("journal", "showroom")}
               />
             </Suspense>
           </main>

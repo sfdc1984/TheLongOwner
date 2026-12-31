@@ -119,18 +119,18 @@ export function ShowroomHero({
                 <div className="lg:col-span-5 space-y-5">
                   <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/5 border border-white/10 text-[11px] font-mono uppercase tracking-[0.14em] text-[#e4b04a]">
                     <Sparkles className="w-3.5 h-3.5 shrink-0" />
-                    <span>Independent Owner Project • Not affiliated with Honda</span>
+                    <span>Garage Walkaround • Six Owner Bays</span>
                   </div>
 
-                  <h1 className="font-serif text-5xl sm:text-6xl xl:text-7xl font-semibold tracking-tight leading-[0.96] text-white">
-                    <span className="text-[#e4b04a]">25,249 km</span> in a
+                  <h2 className="font-serif text-4xl sm:text-5xl xl:text-6xl font-semibold tracking-tight leading-[1.02] text-white">
+                    Inside the <span className="text-[#e4b04a]">garage</span>
                     <br />
-                    Honda Elevate ZX CVT
-                  </h1>
+                    after two years.
+                  </h2>
 
                   <p className="text-sm sm:text-base text-[#b7c2d0] max-w-md leading-relaxed">
-                    An independent Indian ownership journal: what held up, what I’d
-                    change, and what the trip logs show — culminating in the{" "}
+                    Pick any bay to inspect what actually stood out on my Elevate ZX CVT —
+                    from bonnet sightlines to highway economy — culminating in the{" "}
                     <span className="text-white font-medium">
                       Nov 2026 Jalandhar → Bengaluru
                     </span>{" "}

@@ -13,7 +13,7 @@ import {
   FileText,
 } from "lucide-react";
 
-export type AppRoute = "journal" | "report" | "sriharikota" | "lineup" | "merchandise";
+export type AppRoute = "journal" | "report" | "sriharikota" | "lineup" | "merchandise" | "herolab";
 
 interface NavbarProps {
   route: AppRoute;
