@@ -1213,7 +1213,38 @@ export function SriharikotaTripPage({ onNavigateHome }: SriharikotaTripPageProps
         </section>
 
         {/* Clean Route Bypass Summary Strip */}
-        <section className="rounded-3xl bg-[#0e141e] border border-teal-400/25 p-6 sm:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+        <section className="rounded-3xl overflow-hidden bg-[#0e141e] border border-teal-400/25">
+          <div
+            onClick={() =>
+              setLightbox({
+                src: "media/isro/photos/39-eastern-ghats-paddy-fields.jpg",
+                title: "Eastern Ghats & Paddy Fields — NH 71 Corridor",
+                subtitle: "18 Jul Return • Tirupati Bypass",
+              })
+            }
+            className="group relative aspect-[16/7] sm:aspect-[21/6.5] w-full overflow-hidden bg-black cursor-pointer border-b border-teal-400/20"
+          >
+            <img
+              src="media/isro/photos/39-eastern-ghats-paddy-fields.jpg"
+              alt="Green paddy fields and misty Eastern Ghats ridge seen from the NH 71 Tirupati Bypass corridor"
+              loading="lazy"
+              decoding="async"
+              className="w-full h-full object-cover object-[50%_58%] group-hover:scale-[1.02] transition-transform duration-500"
+            />
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0e141e] via-[#0e141e]/15 to-transparent" />
+            <div className="absolute top-3 left-3">
+              <span className="px-2.5 py-1 rounded-full bg-black/70 backdrop-blur-md border border-white/15 text-[10px] font-mono uppercase tracking-wider text-teal-200">
+                NH 71 Corridor • Eastern Ghats
+              </span>
+            </div>
+            <div className="absolute top-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity">
+              <span className="w-7 h-7 rounded-full bg-black/75 border border-white/20 flex items-center justify-center text-white">
+                <Maximize2 className="w-3.5 h-3.5" />
+              </span>
+            </div>
+          </div>
+
+          <div className="p-6 sm:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
           <div className="space-y-2 max-w-2xl">
             <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-teal-300">
               <Compass className="w-4 h-4" />
@@ -1241,6 +1272,7 @@ export function SriharikotaTripPage({ onNavigateHome }: SriharikotaTripPageProps
               <MapPin className="w-3.5 h-3.5 text-orange-400" />
               <span>BLR Loop Closed</span>
             </div>
+          </div>
           </div>
         </section>
       </div>
